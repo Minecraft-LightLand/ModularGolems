@@ -661,7 +661,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 				break;
 			}
 			if (e instanceof MetalGolemEntity metal
-					&& metal.hasShoulderSaddle()) {
+					&& metal.hasGolemSaddle()) {
 				mount = e;
 			}
 		}
