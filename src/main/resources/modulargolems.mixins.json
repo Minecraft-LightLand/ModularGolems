@@ -30,6 +30,11 @@
 		"compat.RaygunGunOffsetMixin",
 		"compat.SoulPillarExplosionEntityAppearanceMixin",
 		"compat.SoulTridentTextureMixin"
+		"SoulTridentTextureMixin",
+		"SoulPillarExplosionEntityAppearanceMixin",
+		"ItemTickableSoundMixin",
+		"RaygunGunOffsetMixin",
+		"GolemRideCameraMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0
