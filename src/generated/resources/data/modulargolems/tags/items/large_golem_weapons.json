@@ -67,6 +67,10 @@
       "required": false
     },
     {
+      "id": "cataclysm:ancient_spear",
+      "required": false
+    },
+    {
       "id": "cataclysm:brontes",
       "required": false
     },

@@ -148,6 +148,7 @@ public class MGTagGen {
 					.addOptional(ModItems.VOID_ASSULT_SHOULDER_WEAPON.getId())
 					.addOptional(ModItems.ASTRAPE.getId())
 					.addOptional(ModItems.CERAUNUS.getId())
+					.addOptional(ModItems.ANCIENT_SPEAR.getId())
 					.addOptional(ModItems.BRONTES.getId());
 		}
 		if (ModList.get().isLoaded(L2Weaponry.MODID)) {

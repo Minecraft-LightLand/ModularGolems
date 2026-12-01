@@ -24,6 +24,11 @@ public final class GolemUseItemHook {
 	 * 由对应兼容模块注册，避免公共代码直接引用可选 mod 的类。
 	 */
 	public static Predicate<ItemStack> SKIP_INVENTORY_TICK = stack -> false;
+	/**
+	 * 这些物品的 {@code Item#onUseTick} 不要在客户端跑：它们会喷固定配色的粒子，
+	 * 盖掉兼容层按形态（如腾炎傀儡的灵魂形态）算出来的配色。
+	 */
+	public static Predicate<ItemStack> SKIP_USE_TICK = stack -> false;
 
 	private GolemUseItemHook() {
 	}

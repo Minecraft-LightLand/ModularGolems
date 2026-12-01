@@ -35,6 +35,12 @@ public class CataEventHandler {
 	public static void onLivingTick(LivingEvent.LivingTickEvent event) {
 		if (event.getEntity() instanceof AbstractGolemEntity<?, ?> golem) {
 			VortexField.tick(golem);
+			// 壁垒护手冲刺后的撞击结算：傀儡不用灾变的 ChargeCapability
+			// （它的 tick 只要 horizontalCollision 就立刻取消，大型傀儡起步即碰撞），
+			// 所以冲出去之后由这里补上「真撞到才响」的判定。
+			if (!golem.level().isClientSide() && golem.getPersistentData().getInt("BulwarkDashStart") != 0) {
+				dev.xkmc.cataclysm_mux.MWCataProxy.bulwarkImpactTick(golem);
+			}
 		}
 	}
 
