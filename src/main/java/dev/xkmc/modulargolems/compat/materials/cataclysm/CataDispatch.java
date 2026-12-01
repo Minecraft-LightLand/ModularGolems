@@ -22,6 +22,12 @@ public class CataDispatch extends ModDispatch {
 		super(() -> CataClient::new);
 		CataCompatRegistry.register();
 		MinecraftForge.EVENT_BUS.register(CataEventHandler.class);
+		// 把腾炎（ignis）状态判定交给 mob_weapon_api：炎葬法阵的蓝焰形态等需要它
+		// 注意用 visualFinal 而不是 ignisBlue：外观模式（初始/最终/跟随血量）会影响技能特效配色，
+		// 其它 ignis 技能全都走 visualFinal，这里若直接用真实判定，切成「最终形态」时武器特效不会跟着变蓝。
+		dev.xkmc.mob_weapon_api.integration.cataclysm.WeaponStates.setIgnisBlue(
+				e -> dev.xkmc.modulargolems.content.entity.common.GolemFormAppearance.visualFinal(
+						e, CataDispatch.ignisBlue(e), dev.xkmc.modulargolems.compat.materials.cataclysm.armor.CataArmorHelper.TWO_THIRDS));
 		// 调试：记录灾变 Boss 每次切换 attackState（用于识别招式）
 		net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(CataBossDebug::onLivingTick);
 	}

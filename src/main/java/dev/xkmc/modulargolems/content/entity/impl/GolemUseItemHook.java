@@ -28,6 +28,11 @@ public final class GolemUseItemHook {
 	 * 所有已注册的处理器，按注册顺序依次执行。
 	 */
 	public static final List<Handler> HANDLERS = new ArrayList<>();
+	/**
+	 * 这些物品的 {@code Item#onUseTick} 不要在客户端跑：它们会喷固定配色的粒子，
+	 * 盖掉兼容层按形态（如腾炎傀儡的灵魂形态）算出来的配色。
+	 */
+	public static Predicate<ItemStack> SKIP_USE_TICK = stack -> false;
 
 	private GolemUseItemHook() {
 	}

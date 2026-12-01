@@ -84,7 +84,12 @@ public interface GolemUseItemImpl extends TransientStateContainer.View {
 			}
 			int elapsed = getClientUseTick();
 			setClientUseTick(elapsed + 1);
-			stack.getItem().onUseTick(golem.level(), golem, stack, stack.getUseDuration() - elapsed);
+			// 有些物品的 onUseTick 会在客户端自己喷「固定颜色」的粒子（灾变献祭者的 masseffectParticle
+			// 就是普通 FLAME），会把兼容层按形态算出来的灵魂火焰粒子盖掉。这类物品由
+			// {@link GolemUseItemHook#SKIP_USE_TICK} 跳过，粒子统一由兼容层生成。
+			if (!GolemUseItemHook.SKIP_USE_TICK.test(stack)) {
+				stack.getItem().onUseTick(golem.level(), golem, stack, stack.getUseDuration() - elapsed);
+			}
 			// 玩家手持物品时背包会 tick 它，但 AC 的射线枪 / 方铅护手除外——
 			// 它们的 {@code UseTime} 必须只有<b>一个</b>写入者，否则两处各写一次，
 			// {@code PrevUseTime} 与 {@code UseTime} 会被反复拉开：

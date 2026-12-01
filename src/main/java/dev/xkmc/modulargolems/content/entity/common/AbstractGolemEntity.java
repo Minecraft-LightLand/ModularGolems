@@ -894,6 +894,21 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		return getMode() == GolemModes.STAND || entityData().get(AbstractGolemEntity.IS_IN_RANGE_ATTACK) || hasRangeAttack();
 	}
 
+	/**
+	 * 傀儡是否<b>真的</b>处于远程作战状态：待命模式，或正在用远程武器出手。
+	 * <p>
+	 * 与 {@link #isInRangedMode()} 的区别是<b>不看 {@link #hasRangeAttack()}</b>。后者只表示「手里有能远程用的武器」，
+	 * 拿着 OFFENSIVE 武器（神怒长槊 / 霆浪锚戟 / 擎雷巨锤 / 漩涡护手…）时它也恒为真，于是：
+	 * <ul>
+	 *   <li>{@code BaseChargeGoal.canStartCharge} 认为「处于远程模式」→ 冲锋技能永不触发；</li>
+	 *   <li>{@code GolemMeleeGoal.tickMove} 的 hasRange 恒真 → 近战 goal 无条件后撤，贴不上也打不着。</li>
+	 * </ul>
+	 * 冲锋/大跳/近战追击这些「需要贴身」的行为应当用本方法判断。
+	 */
+	public boolean isRangedCombat() {
+		return getMode() == GolemModes.STAND || entityData().get(AbstractGolemEntity.IS_IN_RANGE_ATTACK);
+	}
+
 	public void setInRangeAttack(boolean flag) {
 		entityData().set(AbstractGolemEntity.IS_IN_RANGE_ATTACK, flag);
 	}

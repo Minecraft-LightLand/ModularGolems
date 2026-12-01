@@ -134,6 +134,18 @@ public class GolemMeleeGoal extends Goal implements IMeleeGoal {
 		ItemStack stack = golem.getMainHandItem();
 		var status = WeaponRegistry.HOLD.getProperties(stack);
 		if (status.isEmpty() || !status.get().isMelee()) return false;
+		// 只有「纯近战型」（MELEE 且非 RANGED，如绞肉锯）才让位：它靠持续旋转输出，不能让近战 goal 抢。
+		// OFFENSIVE（神怒长槊 / 擎雷巨锤 / 漩涡护手 / 断魂战戟 / 守卫者护手）带远程形态，
+		// 近战射程内必须让近战 goal 活着 —— 大跳在 doRealAttack 里、冲锋 Goal 也依赖近战 goal，
+		// 让位就等于把跳斩和冲锋全禁掉（这正是之前「只能冲锋、不会大跳」的原因）。
+		if (status.get().isRanged()) return false;
+		// 让位前还要确认这把 HOLD 武器「现在真的能用」：歼灭战锤/献祭者需要副手持同一件武器，
+		// 且长冷却期间也不该让位，否则近战 goal 一让位、hold goal 又激活不了，傀儡只会原地拉扯/后退。
+		var behavior = WeaponRegistry.HOLD.get(golem, stack);
+		if (behavior.isEmpty() || !(golem instanceof dev.xkmc.mob_weapon_api.api.ai.IWeaponHolder holder)) return false;
+		if (!behavior.get().isValid(holder.toUser(), stack)) return false;
+		// 贴身就该出手的武器（守卫者护手）：近战射程内不让位，交给 melee 打
+		if (behavior.get().preferMeleeWhenClose() && getAttackReachSqr(target) >= golem.distanceToSqr(target)) return false;
 		// 只要 melee 够得着就让位：任何会「挥击」的距离都改成开转，避免最边缘拉扯+挥击
 		return getAttackReachSqr(target) >= golem.distanceToSqr(target);
 	}
@@ -217,7 +229,11 @@ public class GolemMeleeGoal extends Goal implements IMeleeGoal {
 		double end = Math.sqrt(reach);
 		double far = end - 0.5;
 		this.repathDelay = Math.max(this.repathDelay - 1, 0);
-		boolean hasRange = golem.hasRangeAttack() || jump.shouldRetreat(target, dist, end);
+		// 用 isRangedCombat() 而非 hasRangeAttack()：后者只表示「手里有能远程用的武器」，
+		// 手持 OFFENSIVE 武器（神怒长槊 / 霆浪锚戟 / 擎雷巨锤 / 漩涡护手 / 壁垒护手…）时恒为真，
+		// 于是近战 goal 无条件后撤 —— 冲锋/大跳进不了身、贴上了也打不着，
+		// 表现就是「一直后退、不放技能、也不近战」。
+		boolean hasRange = golem.isRangedCombat() || jump.shouldRetreat(target, dist, end);
 		if (dist < far && end > 2.4 || hasRange) {
 			if (!golem.getNavigation().isDone())
 				golem.getNavigation().stop();

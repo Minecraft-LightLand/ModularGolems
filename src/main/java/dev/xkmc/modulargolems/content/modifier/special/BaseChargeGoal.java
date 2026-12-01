@@ -166,7 +166,9 @@ public abstract class BaseChargeGoal extends Goal implements ICooldownSkill {
 		// 冲锋的公共前置：骑乘/载客/远程模式（含停留模式）一律不放。
 		// 原先每个冲锋 Goal 都抄一遍这三条，这里统一收口；
 		// 水上/空中变体（如 riptide）覆写本方法即可。
-		if (golem.isRidingGolemCombo() || !golem.getPassengers().isEmpty() || golem.isInRangedMode()) return false;
+		// 用 isRangedCombat() 而非 isInRangedMode()：后者在手持 OFFENSIVE 武器（神怒长槊 / 霆浪锚戟 / 擎雷巨锤等）时
+		// 因 hasRangeAttack() 恒真，会把冲锋技能永久锁死。
+		if (golem.isRidingGolemCombo() || !golem.getPassengers().isEmpty() || golem.isRangedCombat()) return false;
 		return golem.onGround();
 	}
 

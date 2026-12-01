@@ -217,12 +217,12 @@ dependencies {
         jarJar.ranged(it, "[0.3.7,)")
     }
 
-    implementation fg.deobf(jarJar("dev.xkmc.mob_weapon_api:mob_weapon_api:0.2.25+1")) {
+    implementation fg.deobf(jarJar("dev.xkmc.mob_weapon_api:mob_weapon_api:0.2.25+5")) {
         transitive = false
         jarJar.ranged(it, "[0.2.25,)")
     }
 
-    implementation fg.deobf(jarJar("dev.xkmc.cataclysm_mux:cataclysm_mux:0.0.8")) {
+    implementation fg.deobf(jarJar("dev.xkmc.cataclysm_mux:cataclysm_mux:0.0.9")) {
         transitive = false
         jarJar.ranged(it, "[0.0.8,)")
     }

@@ -27,13 +27,24 @@ import net.minecraftforge.common.ForgeMod;
 public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoal<E> {
 
 	private int meleeAttackTime = -1;
+	/** 自己数「已蓄力多少 tick」。不依赖 {@code getTicksUsingItem()}：傀儡的 useItem 状态是自定义同步的，
+	 *  vanilla 的计数在服务端并不可靠，会导致「一直蓄力却永远到不了 holdTime」。 */
+	private int usingTicks;
 
 	public GolemHoldAttackGoal(E mob, IMeleeGoal melee, double speed) {
 		super(mob, melee, speed);
 	}
 
-	private boolean isMelee(ItemStack stack) {
-		return getWeaponStatus(stack).map(WeaponStatus::isMelee).orElse(false);
+	/**
+	 * 是否为「纯近战型」HOLD 武器（{@code MELEE}，且<b>不是</b> {@code OFFENSIVE}）。
+	 * <p>
+	 * 只有这类武器（绞肉锯）才该用 melee 命中距离当射程、贴身拉扯、且必须近身才启动。
+	 * {@code OFFENSIVE}（神怒长槊 / 霆浪锚戟 / 漩涡护手 / 壁垒护手 / 断魂战戟）本身带远程形态，
+	 * 若也按近战处理，会出现「射程被压到 melee 距离 → 远距离 hold goal 不启动 → 近战 goal 因
+	 * hasRangeAttack 一直后退 → 永远够不着也永远不放大招」的死循环。
+	 */
+	private boolean isMeleeOnly(ItemStack stack) {
+		return getWeaponStatus(stack).map(s -> s.isMelee() && !s.isRanged()).orElse(false);
 	}
 
 	/** 近战 HOLD 的射程 = melee 实际命中距离（ENTITY_REACH² + 目标宽度）外加缓冲。
@@ -41,7 +52,7 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 	@Override
 	public double range(ItemStack stack) {
 		double base = super.range(stack);
-		if (isMelee(stack)) {
+		if (isMeleeOnly(stack)) {
 			LivingEntity target = mob.getTarget();
 			if (target != null) {
 				double reach = mob.getAttributeValue(ForgeMod.ENTITY_REACH.get());
@@ -54,7 +65,7 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 	/** 近战 HOLD 也保持距离（range() 已是边缘距，能保证 withInRange），否则会贴脸而不是拉扯。 */
 	@Override
 	protected boolean keepDistance(ItemStack stack) {
-		if (isMelee(stack)) return true;
+		if (isMeleeOnly(stack)) return true;
 		return super.keepDistance(stack);
 	}
 
@@ -66,19 +77,43 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 		if (!mob.onGround()) return false;
 		if (mob instanceof AbstractGolemEntity<?, ?> g && EarthquakeHelper.isBusy(g)) return false;
 		ItemStack stack = mob.getItemInHand(holder.getWeaponHand());
-		if (isMelee(stack)) {
+		if (isMeleeOnly(stack)) {
 			LivingEntity target = mob.getTarget();
 			if (target == null) return false;
 			double r = range(stack) + 0.5;
-			boolean ret = mob.distanceToSqr(target) < r * r;
-			return ret;
+			return mob.distanceToSqr(target) < r * r;
 		}
+		// 贴身就该出手的武器（守卫者护手）：进了近战射程就<b>不要启动</b>。
+		// 只在 canContinueToUse 里拦会变成「启动→立刻停→再启动」的高频抖动，
+		// 且抖动期间 melee goal 一直被同优先级的 hold goal 挤掉，表现为「贴身也不攻击」。
+		var weapon = get(stack);
+		LivingEntity target = mob.getTarget();
+		if (weapon.isPresent() && weapon.get().preferMeleeWhenClose() && target != null
+				&& melee.canReachTarget(target)) return false;
 		return true;
+	}
+
+	/**
+	 * 贴身就该出手的武器（守卫者护手）：进入近战射程后<b>整个 goal 退出</b>。
+	 * 只调 {@code stopUsingItem()} 不够 —— hold goal 与 melee goal 同占 MOVE+LOOK，
+	 * hold goal 只要还活着，melee goal 就不会 tick，表现为「贴脸了也不攻击」。
+	 */
+	@Override
+	public boolean canContinueToUse() {
+		ItemStack stack = mob.getItemInHand(holder.getWeaponHand());
+		var weapon = get(stack);
+		LivingEntity target = mob.getTarget();
+		if (weapon.isPresent() && weapon.get().preferMeleeWhenClose() && target != null && target.isAlive()
+				&& melee.canReachTarget(target)) {
+			return false;
+		}
+		return super.canContinueToUse();
 	}
 
 	@Override
 	public void stop() {
 		meleeAttackTime = -1;
+		usingTicks = 0;
 		super.stop();
 	}
 
@@ -87,7 +122,7 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 	@Override
 	protected void strafing() {
 		ItemStack stack = mob.getItemInHand(holder.getWeaponHand());
-		if (!isMelee(stack)) {
+		if (!isMeleeOnly(stack)) {
 			super.strafing();
 			return;
 		}
@@ -99,8 +134,11 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 		double dist = Math.sqrt(mob.distanceToSqr(target));
 		double end = range(stack) - 0.5;   // melee 实际命中距离
 		double far = end - 0.5;
-		boolean hasRange = mob instanceof AbstractGolemEntity<?, ?> ag && ag.hasRangeAttack();
-		if (dist < far && end > 2.4 || hasRange) {
+		boolean hasRange = mob instanceof AbstractGolemEntity<?, ?> ag && ag.isRangedCombat();
+		// 只有「已经进入拉扯距离」才后退。原条件是 `dist < far && end > 2.4 || hasRange`，
+		// 只要 hasRangeAttack 为真（傀儡带远程能力时常驻为真）就无条件后退 —— 距离再远也后退，
+		// 表现为手持近战 HOLD 武器（绞肉锯 / 歼灭战锤 / 守卫者护手等）的傀儡无限后撤、永远不贴脸。
+		if (dist < far && end > 2.4) {
 			if (!mob.getNavigation().isDone()) mob.getNavigation().stop();
 			mob.getMoveControl().strafe(hasRange || dist < far - 1 ? -1F : -0.5F, 0);
 		} else if (dist > far) {
@@ -119,17 +157,24 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 		if (weapon.isEmpty()) return;
 		if (weapon.get().canMelee()) doMelee();
 		strafing();
+		// 近战型 HOLD 武器「只要够得着就只想挥砍」才是 bug：doMelee() 每次命中都会把 meleeTime 拉满，
+		// 下面的 meleeFinished() 分支永远进不去 → 技能永远不触发（断魂战戟 / 漩涡护手 / 神怒长槊等）。
+		// 因此行为层统一 canMelee()=false（见 mob_weapon_api 的 cataclysm 行为），由 hold 分支负责出招。
 		LivingEntity target = mob.getTarget();
 		boolean invalidTarget = target == null || !target.isAlive();
 		double r = range(stack) + 0.5;
 		boolean withInRange = !invalidTarget && mob.distanceToSqr(target) < r * r;
 		var user = holder.toUser();
+		boolean preferMelee = weapon.get().preferMeleeWhenClose() && !invalidTarget && melee.canReachTarget(target);
 		if (mob.isUsingItem()) {
 			boolean infiniteUse = weapon.get().infiniteUse(mob, stack);
-			if (seeTime < -60 || infiniteUse && !withInRange) {
+			if (preferMelee) {
+				// 贴身了：交回近战 goal（守卫者护手：远距牵引、近身揍）
+				mob.stopUsingItem();
+			} else if (seeTime < -60 || infiniteUse && !withInRange) {
 				mob.stopUsingItem();
 			} else if (seeTime > 0 && !invalidTarget) {
-				int i = mob.getTicksUsingItem();
+				int i = ++usingTicks;
 				if (!infiniteUse && i >= weapon.get().holdTime(mob, stack)) {
 					meleeAttackTime = weapon.get().trigger(user, stack, target, i);
 					mob.stopUsingItem();
@@ -137,7 +182,8 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 					weapon.get().tickUsing(user, stack, i);
 				}
 			}
-		} else if (meleeFinished() && --meleeAttackTime <= 0 && seeTime >= -60 && withInRange) {
+		} else if (!preferMelee && meleeFinished() && --meleeAttackTime <= 0 && seeTime >= -60 && withInRange) {
+			usingTicks = 0;
 			mob.startUsingItem(holder.getWeaponHand());
 			weapon.get().startHolding(user.user(), stack, holder.getWeaponHand());
 		}
