@@ -4,6 +4,7 @@ import dev.xkmc.l2serial.network.SerialPacketBase;
 import dev.xkmc.modulargolems.content.capability.GolemConfigEntry;
 import dev.xkmc.modulargolems.content.capability.GolemConfigStorage;
 import dev.xkmc.modulargolems.content.menu.config.ConfigMenuProvider;
+import dev.xkmc.modulargolems.content.menu.config.ParamConfigMenuProvider;
 import dev.xkmc.modulargolems.content.menu.filter.ItemConfigMenuProvider;
 import dev.xkmc.modulargolems.content.menu.path.PathConfigMenuProvider;
 import dev.xkmc.modulargolems.content.menu.target.TargetConfigMenuProvider;
@@ -20,6 +21,7 @@ public record OpenConfigMenuToServer(
 
 	public enum Type {
 		TOGGLE(ConfigMenuProvider::fromPacket),
+		PARAM(ParamConfigMenuProvider::fromPacket),
 		ITEM(ItemConfigMenuProvider::fromPacket),
 		TARGET(TargetConfigMenuProvider::fromPacket),
 		PATH(PathConfigMenuProvider::fromPacket);

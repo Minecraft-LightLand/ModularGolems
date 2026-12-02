@@ -17,6 +17,7 @@ import java.util.Locale;
 public enum MGLangData {
 	HEALTH("tooltip.health", "Health: %s/%s", 2, null),
 	SLOT("tooltip.slot", "Remaining Upgrade Slot: %s", 1, null),
+	BOUND_GOLEM("tooltip.bound_golem", "Bound to: %s", 1, ChatFormatting.GRAY),
 	SHIFT("tooltip.shift", "Press SHIFT to show modifier details", 0, ChatFormatting.GRAY),
 	POTION_ATTACK("tooltip.potion_attack", "Inflict %s to enemies attacking or attacked.", 1, ChatFormatting.GREEN),
 	POTION_DEFENSE("tooltip.potion_defense", "Golem gain %s.", 1, ChatFormatting.GREEN),
@@ -150,15 +151,25 @@ public enum MGLangData {
 	SLOT_DOG_ARMOR("slot.dog_armor", "Dog Armor Slot", 0, ChatFormatting.YELLOW),
 	SLOT_DOG_ARMOR_DESC("slot.dog_armor_desc", "Place dog armor here.", 0, ChatFormatting.GRAY),
 
-	CONFIG_SET("config.set", "Insert to set config", 0, null),
+	CONFIG_SET("config.set", "Golems inserted here will be bound to this config card", 0, null),
 	CONFIG_MODE("config.mode", "Default Mode", 0, null),
 	CONFIG_POS("config.pos", "Summon to", 0, null),
 	CONFIG_LOCK("config.lock", "Lock Interaction", 0, null),
+	CONFIG_FOLLOW_DISTANCE("config.follow_distance", "Follow Distance", 0, null),
+	CONFIG_STOP_DISTANCE("config.stop_distance", "Stop Distance", 0, null),
+	CONFIG_TELEPORT_DISTANCE("config.teleport_distance", "Teleport Back Distance", 0, null),
+	CONFIG_WANDER_RADIUS("config.wander_radius", "Wander Radius", 0, null),
+	CONFIG_DEFAULT_VALUE("config.default_value", "Default: %s", 1, null),
+	CONFIG_FOLLOW_DISTANCE_TOOLTIP("config.follow_distance_tooltip", "Distance at which the golem starts following its follow target.", 0, null),
+	CONFIG_STOP_DISTANCE_TOOLTIP("config.stop_distance_tooltip", "Distance at which the golem stops approaching its follow target.", 0, null),
+	CONFIG_TELEPORT_DISTANCE_TOOLTIP("config.teleport_distance_tooltip", "If the golem is farther than this from its follow target, it teleports back to the target.", 0, null),
+	CONFIG_WANDER_RADIUS_TOOLTIP("config.wander_radius_tooltip", "Activity radius before the golem wanders back to its origin in wander mode.", 0, null),
+	CONFIG_LOCK_TOOLTIP("config.lock_tooltip", "Once locked, the golem cannot be interacted with", 0, null),
 	CONFIG_TO_POSITION("config.pos_original", "Original Position", 0, ChatFormatting.AQUA),
 	CONFIG_TO_TARGET("config.pos_target", "Pointed Position", 0, ChatFormatting.AQUA),
-	CONFIG_MODE_TOOLTIP("config.mode_tooltip", "The default mode golem will take when summoned. Does not affect golem in world already. Retrieved golems will take this mode instead of old mode when summoned.", 0, ChatFormatting.GRAY),
-	CONFIG_TO_POSITION_TOOLTIP("config.pos_original_tooltip", "If golem is retrieved, summon this golem to the original position. It would not take effect if the golem is fresh. If the original position is too far away, summon would fail.", 0, ChatFormatting.GRAY),
-	CONFIG_TO_TARGET_TOOLTIP("config.pos_target_tooltip", "Summon golem to the position player points to.", 0, ChatFormatting.GRAY),
+	CONFIG_MODE_TOOLTIP("config.mode_tooltip", "The default mode golem will take when summoned. Does not affect golem in world already. Retrieved golems will take this mode instead of old mode when summoned.", 0, null),
+	CONFIG_TO_POSITION_TOOLTIP("config.pos_original_tooltip", "If golem is retrieved, summon this golem to the original position. It would not take effect if the golem is fresh. If the original position is too far away, summon would fail.", 0, null),
+	CONFIG_TO_TARGET_TOOLTIP("config.pos_target_tooltip", "Summon golem to the position player points to.", 0, null),
 
 	UI_WHITELIST("config.whitelist", "Using whitelist. Click to switch to blacklist.", 0, null),
 	UI_BLACKLIST("config.blacklist", "Using blacklist. Click to switch to whitelist.", 0, null),
@@ -169,6 +180,7 @@ public enum MGLangData {
 	UI_TARGET_RESET("config.reset", "Reset", 0, null),
 
 	TAB_TOGGLE("tab.toggle", "General Config", 0, null),
+	TAB_PARAM("tab.param", "Parameter Config", 0, null),
 	TAB_PICKUP("tab.pickup", "Pickup Filter Config", 0, null),
 	TAB_TARGET("tab.target", "Target Filter Config", 0, null),
 	TAB_PATH("tab.path", "Patrol Path Config", 0, null),
@@ -177,6 +189,7 @@ public enum MGLangData {
 
 	TAB_UPGRADES("tab.upgrades", "Golem Upgrades", 0, null),
 	RECALL("msg.recall", "Recall Golem", 0, null),
+	OPEN_EQUIPMENT("tooltip.open_equipment", "Click to open golem equipment", 0, null),
 	RECALL_FAIL("msg.recall_fail", "Golem not found or cannot be recalled now", 0, ChatFormatting.RED),
 	SKILL_CD("msg.skill_cd", "Skill Cooldowns:", 0, ChatFormatting.GRAY),
 	SKILL_CD_LINE("msg.skill_cd_line", "- %s: %ss", 2, ChatFormatting.GRAY),
@@ -303,6 +316,8 @@ public enum MGLangData {
 		pvd.add("golem_material." + ModularGolems.MODID + ".gold", "Gold");
 		pvd.add("golem_material." + ModularGolems.MODID + ".netherite", "Netherite");
 		pvd.add("golem_material." + ModularGolems.MODID + ".sculk", "Sculk");
+		pvd.add("golem_material." + ModularGolems.MODID + ".empty", "Blank");
+		pvd.add("jei.modulargolems.golem_part_drop", "Golem Part Drops");
 
 		pvd.add("curios.identifier.golem_skin", "Humanoid Golem Skin");
 		pvd.add("curios.identifier.golem_route", "Golem Patrol Path");

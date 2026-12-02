@@ -343,4 +343,8 @@ public class MetalGolemEntity extends SweepGolemEntity<MetalGolemEntity, MetalGo
 		return 20;
 	}
 
+
+	public boolean hasShoulderSaddle() {
+		return false; // no saddle implementation as of now
+	}
 }

@@ -16,6 +16,7 @@ public class MGDataMapGen {
 	public static void genDataMap(RegistrateDataMapProvider pvd) {
 		pvd.builder(L2Tabs.ICON.reg())
 				.add(GolemTabRegistry.CONFIG_TOGGLE.id(), GolemItems.CARD[0].get(), false)
+				.add(GolemTabRegistry.CONFIG_PARAM.id(), Items.LECTERN, false)
 				.add(GolemTabRegistry.CONFIG_ITEM.id(), Items.HOPPER, false)
 				.add(GolemTabRegistry.CONFIG_TARGET.id(), Items.BELL, false)
 				.add(GolemTabRegistry.CONFIG_PATH.id(), Items.DIRT_PATH, false)
@@ -37,6 +38,7 @@ public class MGDataMapGen {
 
 		pvd.builder(L2Tabs.ORDER.reg())
 				.add(GolemTabRegistry.CONFIG_TOGGLE.id(), 0, false)
+				.add(GolemTabRegistry.CONFIG_PARAM.id(), 5, false)
 				.add(GolemTabRegistry.CONFIG_ITEM.id(), 10, false)
 				.add(GolemTabRegistry.CONFIG_TARGET.id(), 20, false)
 				.add(GolemTabRegistry.CONFIG_PATH.id(), 30, false)

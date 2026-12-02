@@ -16,6 +16,7 @@
     "modulargolems:golem_dead": 200,
     "modulargolems:golem_retrieve": 300,
     "modulargolems:item_filter": 10,
+    "modulargolems:param": 5,
     "modulargolems:path": 30,
     "modulargolems:table_anvil": 500,
     "modulargolems:table_assemble": 50,

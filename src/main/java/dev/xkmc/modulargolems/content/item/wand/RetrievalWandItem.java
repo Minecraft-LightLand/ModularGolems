@@ -47,6 +47,8 @@ public class RetrievalWandItem extends BaseWandItem implements GolemInteractItem
 				return InteractionResultHolder.pass(stack);
 			}
 			boolean success = false;
+			// 先处理犬形，让它能带着所有骑手一起被绑定回收到物品。
+			list.sort(java.util.Comparator.comparingInt(e -> e instanceof dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity ? 0 : 1));
 			for (var golem : list) {
 				success |= attemptRetrieve(level, user, golem);
 			}
@@ -66,9 +68,11 @@ public class RetrievalWandItem extends BaseWandItem implements GolemInteractItem
 	}
 
 	public static boolean attemptRetrieve(Level level, Player user, AbstractGolemEntity<?, ?> golem) {
+		if (golem.isRemoved()) return false;
 		if (!ConfigCard.getFilter(user).test(golem)) return false;
 		if (!golem.canModify(user)) return false;
 		if (!(user instanceof ServerPlayer sp)) return true;
+		if (GolemTransportHandler.retrieveRiddenGroup(sp, user, golem)) return true;
 		golem.unRide();
 		GolemTransportHandler.addGolemToPlayer(sp, golem.toItem(user), golem);
 		return true;

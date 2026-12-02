@@ -133,6 +133,7 @@ public class GolemItems {
 	public static final DCVal<GolemUpgrade> UPGRADE = DC.reg("upgrades", GolemUpgrade.class, true);
 	public static final DCVal<GolemConfigKey> CONFIG_KEY = DC.reg("config_key", GolemConfigKey.class, true);
 	public static final DCVal<GolemEquipments> EQUIPMENTS = DC.reg("equipments", GolemEquipments.class, true);
+	public static final DCVal<GolemBond> BOND = DC.reg("bond", GolemBond.class, true);
 	public static final DCVal<GolemIcon> DC_ICON = DC.reg("golem_as_icon", GolemIcon.class, true);
 	public static final DCVal<Double> DC_DISP_HP = DC.doubleVal("display_health");
 	public static final DCVal<UUID> DC_OWNER = DC.uuid("owner");

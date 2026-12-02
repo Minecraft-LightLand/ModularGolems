@@ -11,6 +11,7 @@ import dev.xkmc.modulargolems.content.client.tracker.GolemInvTab;
 import dev.xkmc.modulargolems.content.client.tracker.TrackerTab;
 import dev.xkmc.modulargolems.content.menu.attribute.AttributeTab;
 import dev.xkmc.modulargolems.content.menu.config.ConfigToggleTab;
+import dev.xkmc.modulargolems.content.menu.config.ParamConfigTab;
 import dev.xkmc.modulargolems.content.menu.equipment.EquipmentTab;
 import dev.xkmc.modulargolems.content.menu.filter.ConfigItemTab;
 import dev.xkmc.modulargolems.content.menu.path.ConfigPathTab;
@@ -36,6 +37,10 @@ public class GolemTabRegistry {
 	public static final Val<TabToken<ConfigGroup, ConfigToggleTab>> CONFIG_TOGGLE =
 			TAB_REG.reg("toggles", () -> CONFIG.registerTab(
 					() -> ConfigToggleTab::new, MGLangData.TAB_TOGGLE.get()));
+
+	public static final Val<TabToken<ConfigGroup, ParamConfigTab>> CONFIG_PARAM =
+			TAB_REG.reg("param", () -> CONFIG.registerTab(
+					() -> ParamConfigTab::new, MGLangData.TAB_PARAM.get()));
 
 	public static final Val<TabToken<ConfigGroup, ConfigItemTab>> CONFIG_ITEM =
 			TAB_REG.reg("item_filter", () -> CONFIG.registerTab(

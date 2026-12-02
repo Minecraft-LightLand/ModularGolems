@@ -7,6 +7,7 @@ import dev.xkmc.l2core.init.reg.simple.SR;
 import dev.xkmc.l2core.init.reg.simple.Val;
 import dev.xkmc.l2core.serial.recipe.AbstractShapedRecipe;
 import dev.xkmc.l2core.serial.recipe.AbstractSmithingRecipe;
+import dev.xkmc.modulargolems.content.menu.config.ParamConfigScreen;
 import dev.xkmc.modulargolems.content.menu.config.ToggleGolemConfigMenu;
 import dev.xkmc.modulargolems.content.menu.config.ToggleGolemConfigScreen;
 import dev.xkmc.modulargolems.content.menu.equipment.EquipmentsMenu;
@@ -66,6 +67,10 @@ public class GolemMiscs {
 
 	public static final MenuEntry<ToggleGolemConfigMenu> CONFIG_TOGGLE =
 			REGISTRATE.menu("config_toggle", ToggleGolemConfigMenu::fromNetwork, () -> ToggleGolemConfigScreen::new)
+					.register();
+
+	public static final MenuEntry<ToggleGolemConfigMenu> CONFIG_PARAM =
+			REGISTRATE.menu("config_param", ToggleGolemConfigMenu::fromNetwork, () -> ParamConfigScreen::new)
 					.register();
 
 	public static final MenuEntry<ItemConfigMenu> CONFIG_PICKUP =

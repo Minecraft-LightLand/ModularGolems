@@ -4,6 +4,7 @@ import dev.xkmc.l2core.base.menu.base.BaseContainerScreen;
 import dev.xkmc.l2core.base.menu.base.PredSlot;
 import dev.xkmc.l2tabs.tabs.core.ITabScreen;
 import dev.xkmc.l2tabs.tabs.core.TabManager;
+import dev.xkmc.modulargolems.content.client.tracker.GolemInfoScreen;
 import dev.xkmc.modulargolems.content.core.GolemMenuControl;
 import dev.xkmc.modulargolems.content.entity.common.GolemFormAppearance;
 import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
@@ -31,6 +32,17 @@ public class EquipmentsScreen extends BaseContainerScreen<EquipmentsMenu> implem
 
 	public EquipmentsScreen(EquipmentsMenu cont, Inventory plInv, Component title) {
 		super(cont, plInv, title);
+	}
+
+	@Override
+	public void onClose() {
+		var back = GolemInfoScreen.returnScreen;
+		if (back != null) {
+			GolemInfoScreen.returnScreen = null;
+			Minecraft.getInstance().setScreen(back);
+			return;
+		}
+		super.onClose();
 	}
 
 	@Override

@@ -11,10 +11,12 @@ import dev.xkmc.modulargolems.content.core.GolemType;
 import dev.xkmc.modulargolems.content.core.IGolemPart;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.common.GolemFlags;
+import dev.xkmc.modulargolems.content.item.data.GolemBond;
 import dev.xkmc.modulargolems.content.item.data.GolemConfigKey;
 import dev.xkmc.modulargolems.content.item.data.GolemHolderMaterial;
 import dev.xkmc.modulargolems.content.item.data.GolemIcon;
 import dev.xkmc.modulargolems.content.item.data.GolemUpgrade;
+import dev.xkmc.modulargolems.content.item.wand.GolemTransportHandler;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
 import dev.xkmc.modulargolems.content.item.upgrade.UpgradeSort;
 import dev.xkmc.modulargolems.init.data.MGLangData;
@@ -121,6 +123,74 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 		setHealth(stack, hp);
 		Optional.ofNullable(entity.getCustomName()).ifPresent(e -> stack.set(DataComponents.CUSTOM_NAME, e));
 		return stack;
+	}
+
+	// ------ 傀儡组 ------
+
+	/** 建组：把 {@code others} 精简成「物品 + 名字 + 配置卡」写进本物品。 */
+	public static void setBonds(ItemStack stack, List<ItemStack> others, java.util.UUID groupId) {
+		ArrayList<ItemStack> list = new ArrayList<>();
+		for (ItemStack other : others) {
+			// 只存"成员标识 + 名字 + 配置"就够了：真正的召唤是拿背包里那件实物，
+			// 靠 itemId 匹配；不存其它成员的完整物品快照（里面那一大坨 golem_entity 用不到）。
+			ItemStack mini = new ItemStack(other.getItem());
+			var bond = GolemItems.BOND.get(other);
+			if (bond != null) mini.set(GolemItems.BOND, new GolemBond(groupId, bond.itemId(), new ArrayList<>()));
+			// 保留配置卡信息，否则成员筛选（ConfigCard）会失效
+			var cfg = GolemItems.CONFIG_KEY.get(other);
+			if (cfg != null) mini.set(GolemItems.CONFIG_KEY, cfg);
+			// 必须走 getHoverName()：GolemHolder 重写了 getName()，按材料动态生成
+			// 「Iron Humanoid Golem」这类名字，它<b>不在</b> CUSTOM_NAME 组件里。
+			// 直接读 CUSTOM_NAME 会拿到 null，mini 就只剩物品默认名（内部名）。
+			mini.set(DataComponents.CUSTOM_NAME, other.getHoverName().copy());
+			list.add(mini);
+		}
+		var self = GolemItems.BOND.get(stack);
+		// itemId 缺失时补一个：召唤要靠它匹配背包里那件实物
+		var selfId = self == null || self.itemId() == null ? java.util.UUID.randomUUID() : self.itemId();
+		GolemItems.BOND.set(stack, new GolemBond(groupId, selfId, list));
+	}
+
+	public static List<ItemStack> getBonds(ItemStack stack) {
+		var bond = GolemItems.BOND.get(stack);
+		if (bond == null) return List.of();
+		return bond.others();
+	}
+
+	@Nullable
+	public static java.util.UUID getBondId(ItemStack stack) {
+		var bond = GolemItems.BOND.get(stack);
+		return bond == null ? null : bond.groupId();
+	}
+
+	@Nullable
+	public static java.util.UUID getBondItemId(ItemStack stack) {
+		var bond = GolemItems.BOND.get(stack);
+		return bond == null ? null : bond.itemId();
+	}
+
+	public static void setBondItemId(ItemStack stack, java.util.UUID itemId) {
+		var bond = GolemItems.BOND.get(stack);
+		// 没有组时也要能打 itemId：回收流程会先给每件物品发 itemId，再统一 setBonds
+		GolemItems.BOND.set(stack, bond == null
+				? new GolemBond(null, itemId, new ArrayList<>())
+				: new GolemBond(bond.groupId(), itemId, bond.others()));
+	}
+
+	/**
+	 * 解除组关系，但<b>保留 itemId</b>。
+	 * <p>
+	 * 与 1.20 的 {@code tag.remove(KEY_BOND_ID)} 对应：回收流程会先给每件物品发 itemId，
+	 * 再复制出「已解除组」的副本作为 {@code others} 传给 setBonds；若这里把 itemId 一起清掉，
+	 * others 里的成员就会丢失标识，召唤时再也匹配不到背包里那件实物。
+	 */
+	public static void clearBound(ItemStack stack) {
+		var bond = GolemItems.BOND.get(stack);
+		if (bond == null) return;
+		// 只解除组关系，<b>必须保留 itemId</b>：回收流程先给每件物品发 itemId，
+		// 再复制出「已解除组」的副本作为 others 传给 setBonds；
+		// 若这里把 itemId 一起清掉，others 里的成员就丢失标识，召唤时匹配不到背包里的实物。
+		GolemItems.BOND.set(stack, new GolemBond(null, bond.itemId(), new ArrayList<>()));
 	}
 
 	public static float getHealth(ItemStack stack) {
@@ -244,7 +314,8 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 	public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
 		Level level = player.level();
 		Vec3 pos = target.position();
-		if (summon(stack, level, pos, player, e -> e.checkRide(target))) {
+		// 召唤到可骑乘实体上时不展开绑定组：避免一次右键放出一整组，并防止回收时吞掉手持物品
+		if (summon(stack, level, pos, player, e -> e.checkRide(target), false)) {
 			if (!level.isClientSide()) {
 				player.setItemInHand(hand, ItemStack.EMPTY);
 			}
@@ -305,6 +376,17 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 	}
 
 	public boolean summon(ItemStack stack, Level level, Vec3 pos, @Nullable Player player, @Nullable Consumer<AbstractGolemEntity<?, ?>> callback) {
+		return summon(stack, level, pos, player, callback, true);
+	}
+
+	/**
+	 * @param processBound 放置到地面时展开绑定组；右键可骑乘实体召唤坐骑时不展开，
+	 *                     否则会把绑定的整组都拉出来，且回收时会把手里这件也吞掉。
+	 */
+	public boolean summon(ItemStack stack, Level level, Vec3 pos, @Nullable Player player,
+						  @Nullable Consumer<AbstractGolemEntity<?, ?>> callback, boolean processBound) {
+		List<ItemStack> bounds = getBonds(stack);
+		java.util.UUID bondId = getBondId(stack);
 		var data = GolemItems.ENTITY.get(stack);
 		if (data != null && getMaxHealth(stack) >= 0) {
 			if (getHealth(stack) <= 0)
@@ -325,6 +407,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 				if (callback != null) {
 					callback.accept(golem);
 				}
+				if (processBound) summonBound(stack, bounds, level, player, golem, bondId);
 			}
 			return true;
 		}
@@ -346,10 +429,45 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 				if (callback != null) {
 					callback.accept(golem);
 				}
+				if (processBound) summonBound(stack, bounds, level, player, golem, bondId);
 			}
 			return true;
 		}
 		return false;
+	}
+
+	private static void summonBound(ItemStack main, List<ItemStack> bounds, Level level, @Nullable Player player,
+									 AbstractGolemEntity<?, ?> mainGolem, @Nullable java.util.UUID bondId) {
+		clearBound(main);
+		if (bounds.isEmpty() || level.isClientSide()) return;
+		List<AbstractGolemEntity<?, ?>> spawned = new ArrayList<>();
+		spawned.add(mainGolem);
+		for (ItemStack bound : bounds) {
+			ItemStack actual = player == null ? bound.copy()
+					: GolemTransportHandler.takeBondItem(player, bondId, getBondItemId(bound), main);
+			if (actual.isEmpty()) continue;
+			clearBound(actual);
+			if (actual.getItem() instanceof GolemHolder<?, ?> holder) {
+				holder.summon(actual, level, mainGolem.position(), player, spawned::add);
+			}
+		}
+		// 组里只要有犬形（或带肩鞍的大型傀儡）就让其它成员骑上去
+		AbstractGolemEntity<?, ?> mount = null;
+		for (var e : spawned) {
+			if (e instanceof dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity) {
+				mount = e;
+				break;
+			}
+			if (e instanceof dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity metal
+					&& metal.hasShoulderSaddle()) {
+				mount = e;
+			}
+		}
+		if (mount != null) {
+			for (var e : spawned) {
+				if (e != mount) e.startRiding(mount);
+			}
+		}
 	}
 
 	@Nullable
@@ -470,7 +588,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 			if (reforge > 0) {
 				list.add(MGLangData.MELTDOWN.get(reforge));
 			}
-			var config = getGolemConfig(stack);
+		var config = getGolemConfig(stack);
 
 			if (level == null || config.isEmpty()) {
 				list.add(MGLangData.NO_CONFIG.get());
@@ -529,6 +647,11 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 					if (level.getGameTime() / 30 % size != index - 1) continue;
 				}
 				list.addAll(k.getDetail(v));
+			}
+		}
+		for (ItemStack bound : getBonds(stack)) {
+			if (!bound.isEmpty()) {
+				list.add(MGLangData.BOUND_GOLEM.get(bound.getHoverName()).withStyle(ChatFormatting.GRAY));
 			}
 		}
 	}

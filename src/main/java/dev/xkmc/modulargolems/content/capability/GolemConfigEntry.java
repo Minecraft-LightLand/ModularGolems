@@ -4,8 +4,11 @@ import dev.xkmc.l2serial.serialization.marker.SerialClass;
 import dev.xkmc.l2serial.serialization.marker.SerialField;
 import dev.xkmc.modulargolems.init.ModularGolems;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,6 +34,18 @@ public class GolemConfigEntry {
 	public boolean summonToPosition;
 	@SerialField
 	public boolean locked;
+	/** 跟随距离；0 = 使用全局默认（MGConfig.startFollowRadius）。 */
+	@SerialField
+	public double followDistance;
+	/** 回传距离；0 = 使用全局默认（MGConfig.maxWanderRadius）。 */
+	@SerialField
+	public double teleportDistance;
+	/** 游荡半径；0 = 使用全局默认（MGConfig.stopWanderRadius）。 */
+	@SerialField
+	public double wanderRadius;
+	/** 停止距离；0 = 使用默认 3 格。 */
+	@SerialField
+	public double stopDistance;
 
 	@SerialField
 	public PickupFilterConfig pickupFilter = new PickupFilterConfig();
@@ -54,6 +69,11 @@ public class GolemConfigEntry {
 	public Component getDisplayName() {
 		if (name == null) {
 			name = Component.literal("Unnamed");
+		}
+		if (name.getStyle().getColor() == null) {
+			// 配置卡名称默认继承物品名（无样式），这里按卡片颜色上色
+			return name.copy().withStyle(Style.EMPTY.withColor(
+					TextColor.fromRgb(DyeColor.byId(color).getTextColor())));
 		}
 		return name;
 	}
