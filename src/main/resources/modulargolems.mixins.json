@@ -13,6 +13,7 @@
 		"EntityMixin",
 		"ExperienceOrbAccessor",
 		"FlameStrikeExplodeMixin",
+		"ForgeInternalHandlerAccessor",
 		"GolemPassengerPickMixin",
 		"GumballEntityMixin",
 		"IgnisExplosionMixin",

@@ -7,12 +7,20 @@ import dev.xkmc.modulargolems.compat.materials.eeeab.annihilator.AnnihilatorLase
 import dev.xkmc.modulargolems.compat.materials.eeeab.realm.AnnihilationMissileModifier;
 import dev.xkmc.modulargolems.compat.materials.eeeab.realm.RealmWardenBladeModifier;
 import dev.xkmc.modulargolems.compat.materials.eeeab.realm.RealmWardenJumpSmashModifier;
+import dev.xkmc.modulargolems.content.item.equipments.realm.RealmAnnihilationSaw;
+import dev.xkmc.modulargolems.content.item.equipments.realm.RealmWardenAxe;
 import dev.xkmc.modulargolems.content.item.upgrade.CraftMaterialItem;
 import dev.xkmc.modulargolems.content.item.upgrade.RepairMaterialItem;
 import dev.xkmc.modulargolems.init.ModularGolems;
+import dev.xkmc.modulargolems.init.data.MGTagGen;
 import dev.xkmc.modulargolems.init.registrate.GolemItems;
+import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraftforge.client.model.generators.ItemModelBuilder;
+import net.minecraftforge.client.model.generators.ModelFile;
+import net.minecraftforge.client.model.generators.loaders.SeparateTransformsModelBuilder;
 
 import static dev.xkmc.modulargolems.init.registrate.GolemModifiers.reg;
 
@@ -27,6 +35,9 @@ public class EEEABCompatRegistry {
 			.properties(p -> p.fireImmune().noSave().noSummon().sized(0, 0))
 			.renderer(() -> MGGuardianLaserRenderer::new)
 			.register();
+
+	public static final ItemEntry<RealmWardenAxe> REALM_WARDEN_AXE;
+	public static final ItemEntry<RealmAnnihilationSaw> REALM_ANNIHILATION_SAW;
 
 	public static final ItemEntry<RepairMaterialItem> REALM_CUBE;
 	public static final ItemEntry<CraftMaterialItem> REALM_CONSTRUCT;
@@ -43,6 +54,21 @@ public class EEEABCompatRegistry {
 	 */
 
 	static {
+		// 界域联动：大型傀儡专属武器。注册在本模组的 compat registry 里，
+		// 而不是 GolemItems —— 它们只在 eeeabsmobs 加载时存在。
+		REALM_WARDEN_AXE = ModularGolems.REGISTRATE.item("realm_warden_axe", p -> new RealmWardenAxe(p.stacksTo(1).fireResistant()))
+				.model((ctx, pvd) -> pvd.getBuilder(ctx.getName())
+						.guiLight(BlockModel.GuiLight.FRONT)
+						.customLoader(SeparateTransformsModelBuilder::begin)
+						.base(new ItemModelBuilder(null, pvd.existingFileHelper)
+								.parent(new ModelFile.UncheckedModelFile(ModularGolems.loc("custom/" + ctx.getName()))))
+						.perspective(ItemDisplayContext.GUI, new ItemModelBuilder(null, pvd.existingFileHelper)
+								.parent(pvd.getExistingFile(pvd.mcLoc("item/generated")))
+								.texture("layer0", pvd.modLoc("item/equipments/" + ctx.getName() + "_icon"))))
+				.defaultLang().tag(MGTagGen.LARGE_GOLEM_WEAPONS).register();
+		REALM_ANNIHILATION_SAW = ModularGolems.REGISTRATE.item("realm_annihilation_saw", p -> new RealmAnnihilationSaw(p.stacksTo(1).fireResistant()))
+				.model((ctx, pvd) -> pvd.generated(ctx, pvd.modLoc("item/equipments/" + ctx.getName() + "_icon")))
+				.defaultLang().tag(MGTagGen.LARGE_GOLEM_WEAPONS).register();
 		REALM_CUBE = GolemItems.item(EEEABDispatch.MODID, "realm_cube", RepairMaterialItem::new);
 		REALM_CONSTRUCT = GolemItems.item(EEEABDispatch.MODID, "realm_construct", CraftMaterialItem::new);
 
