@@ -9,6 +9,7 @@ import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
 import dev.xkmc.modulargolems.content.item.equipments.IAttackListenerWeapon;
 import dev.xkmc.modulargolems.content.item.equipments.MetalGolemWeaponItem;
 import dev.xkmc.modulargolems.init.data.MGLangData;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
@@ -70,7 +71,7 @@ public class RealmWardenAxe extends MetalGolemWeaponItem implements IAttackListe
 	@Override
 	public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> list, TooltipFlag flag) {
 		super.appendHoverText(stack, level, list, flag);
-		list.add(MGLangData.REALM_WARDEN.get());
+		list.add(MGLangData.REALM_WARDEN.get().withStyle(ChatFormatting.GOLD));
 	}
 
 }
