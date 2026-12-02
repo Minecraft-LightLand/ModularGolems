@@ -1,3 +1,10 @@
+2.7.8
+- fix bug that parts can be crafted in bulk without consuming extra material
+- config card overhaul
+- allow retrieved mount groups to be summoned in original mount pair
+- JEI display for slicing axe drop
+- legendary monster and cataclysm compat skills tweak
+
 2.7.7
 - More Cataclysm and Legendary Monster material armors
 - Support for AlexCaves weapons
