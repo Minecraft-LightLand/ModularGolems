@@ -35,10 +35,17 @@ public class CraftEventListeners {
 			var mat = GolemMaterial.getMaterial(block);
 			if (mat.isEmpty()) return;
 			if (!GolemMaterialConfig.mayApply(part, mat.get())) return;
+			// 胚料可堆叠（最多 16 个），而铁砧会把左侧整摞一次性消耗掉
+			// （AnvilMenu#onTake 里是 inputSlots.setItem(0, EMPTY)，不是按 1 个扣）。
+			// 所以产出数量必须与左侧一致、材料也按整摞扣，
+			// 否则 16 个胚料只扣一份材料就变成 16 个部件。
+			// 材料不够整摞时不出结果（铁砧不显示可合成），避免产出少于输入、剩下的凭空消失。
+			int count = stack.getCount();
+			if (block.getCount() < part.count * count) return;
 			ItemStack new_stack = stack.copy();
 			GolemPart.setMaterial(new_stack, mat.get());
 			event.setOutput(new_stack);
-			event.setMaterialCost(part.count);
+			event.setMaterialCost(part.count * count);
 			event.setCost(1);
 		}
 		// 若左侧为GolemHolder
