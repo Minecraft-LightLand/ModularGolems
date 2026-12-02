@@ -159,6 +159,19 @@ public abstract class SweepGolemEntity<T extends SweepGolemEntity<T, P>, P exten
 		return weaponManager.isRangedModeAvailable(getMainHandItem()) ||
 				weaponManager.isRangedModeAvailable(getAltWeaponHand().getItem());
 	}
+	/**
+	 * 手里是否握着<b>纯远程</b>且当前可用的武器（射线枪、恐惧之弓、潮汐法杖…）。
+	 * <p>
+	 * 与 {@link #hasRangeAttack()} 的区别是排除 {@code OFFENSIVE} 武器：那些武器既能挥砍又能远程，
+	 * 傀儡应当继续贴身与冲锋，不能因此把冲锋技能锁死。
+	 * <p>
+	 * 冲锋 / 后撤这类「必须贴身」的行为用本方法判断；{@link #hasRangeAttack()} 仍然只表示
+	 * 「有远程能力」，供需要远程补刀的地方使用。
+	 */
+	public boolean hasPureRangedWeapon() {
+		return weaponManager.isPureRangedModeAvailable(getMainHandItem()) ||
+				weaponManager.isPureRangedModeAvailable(getAltWeaponHand().getItem());
+	}
 
 	// weapon switch
 

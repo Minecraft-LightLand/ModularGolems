@@ -134,7 +134,7 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 		double dist = Math.sqrt(mob.distanceToSqr(target));
 		double end = range(stack) - 0.5;   // melee 实际命中距离
 		double far = end - 0.5;
-		boolean hasRange = mob instanceof AbstractGolemEntity<?, ?> ag && ag.isRangedCombat();
+		boolean hasRange = mob instanceof AbstractGolemEntity<?, ?> ag && ag.shouldAvoidMelee();
 		// 只有「已经进入拉扯距离」才后退。原条件是 `dist < far && end > 2.4 || hasRange`，
 		// 只要 hasRangeAttack 为真（傀儡带远程能力时常驻为真）就无条件后退 —— 距离再远也后退，
 		// 表现为手持近战 HOLD 武器（绞肉锯 / 歼灭战锤 / 守卫者护手等）的傀儡无限后撤、永远不贴脸。

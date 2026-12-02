@@ -55,7 +55,7 @@ public class EnderGuardianHugAttackGoal extends Goal implements ICooldownSkill {
 
 	@Override
 	public boolean canUse() {
-		if (golem.isRidingGolemCombo() || !golem.getPassengers().isEmpty() || golem.isRangedCombat()) return false;
+		if (golem.isRidingGolemCombo() || !golem.getPassengers().isEmpty() || golem.shouldAvoidMelee()) return false;
 		// EarthquakeHelper's busy flag is the global lock every charge and leap skill holds; running
 		// alongside one of them means both fight over the position this skill repositions
 		if (EarthquakeHelper.isBusy(golem)) return false;
