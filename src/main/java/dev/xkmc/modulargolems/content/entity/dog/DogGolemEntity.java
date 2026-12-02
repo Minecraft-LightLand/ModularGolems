@@ -452,6 +452,15 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 		}
 		return super.hasRangeAttack();
 	}
+	@Override
+	public boolean hasPureRangedWeapon() {
+		for (var e : getPassengers()) {
+			if (e instanceof SweepGolemEntity<?, ?> h) {
+				return h.hasPureRangedWeapon();
+			}
+		}
+		return super.hasPureRangedWeapon();
+	}
 
 	@Override
 	public int getPreviewScale() {

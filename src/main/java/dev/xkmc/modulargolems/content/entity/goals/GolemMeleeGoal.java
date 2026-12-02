@@ -229,11 +229,12 @@ public class GolemMeleeGoal extends Goal implements IMeleeGoal {
 		double end = Math.sqrt(reach);
 		double far = end - 0.5;
 		this.repathDelay = Math.max(this.repathDelay - 1, 0);
-		// 用 isRangedCombat() 而非 hasRangeAttack()：后者只表示「手里有能远程用的武器」，
+		// 用 shouldAvoidMelee() 而非 hasRangeAttack()：后者只表示「手里有能远程用的武器」，
 		// 手持 OFFENSIVE 武器（神怒长槊 / 霆浪锚戟 / 擎雷巨锤 / 漩涡护手 / 壁垒护手…）时恒为真，
 		// 于是近战 goal 无条件后撤 —— 冲锋/大跳进不了身、贴上了也打不着，
 		// 表现就是「一直后退、不放技能、也不近战」。
-		boolean hasRange = golem.isRangedCombat() || jump.shouldRetreat(target, dist, end);
+		// 它同时覆盖「手持射线枪这类纯远程武器」的情况：那时确实该保持距离。
+		boolean hasRange = golem.shouldAvoidMelee() || jump.shouldRetreat(target, dist, end);
 		if (dist < far && end > 2.4 || hasRange) {
 			if (!golem.getNavigation().isDone())
 				golem.getNavigation().stop();

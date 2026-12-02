@@ -45,7 +45,7 @@ public class PoseidonRiptideChargeAttackGoal extends BaseChargeGoal {
 	/** riptide 是水中/雨中冲锋，覆写掉基类的「必须落地」判定。 */
 	@Override
 	protected boolean canStartCharge(AbstractGolemEntity<?, ?> golem) {
-		if (golem.isRidingGolemCombo() || !golem.getPassengers().isEmpty() || golem.isRangedCombat()) return false;
+		if (golem.isRidingGolemCombo() || !golem.getPassengers().isEmpty() || golem.shouldAvoidMelee()) return false;
 		return golem.isInWaterRainOrBubble();
 	}
 
