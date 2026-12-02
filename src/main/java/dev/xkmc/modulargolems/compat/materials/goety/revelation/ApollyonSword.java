@@ -13,6 +13,7 @@ import dev.xkmc.modulargolems.content.item.equipments.MetalGolemWeaponItem;
 import dev.xkmc.modulargolems.init.ModularGolems;
 import dev.xkmc.modulargolems.init.data.MGLangData;
 import dev.xkmc.modulargolems.init.data.MGTagGen;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -96,8 +97,8 @@ public class ApollyonSword extends MetalGolemWeaponItem implements IAttackListen
 	@Override
 	public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> list, TooltipFlag flag) {
 		super.appendHoverText(stack, level, list, flag);
-		list.add(MGLangData.APOCALYPTIUM_SWORD.get());
-		list.add(MGLangData.APOCALYPTIUM_DASH.get());
+		list.add(MGLangData.APOCALYPTIUM_SWORD.get().withStyle(ChatFormatting.GOLD));
+		list.add(MGLangData.APOCALYPTIUM_DASH.get().withStyle(ChatFormatting.GOLD));
 	}
 
 	/**

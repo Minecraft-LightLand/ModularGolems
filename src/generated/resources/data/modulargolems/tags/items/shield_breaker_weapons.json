@@ -60,6 +60,10 @@
     {
       "id": "modulargolems:stellar_apocalypse",
       "required": false
+    },
+    {
+      "id": "modulargolems:realm_warden_axe",
+      "required": false
     }
   ]
 }

@@ -6,6 +6,7 @@ import dev.xkmc.modulargolems.content.item.equipments.MetalGolemArmorItem;
 import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.init.data.MGLangData;
 import dev.xkmc.modulargolems.init.registrate.GolemTypes;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -29,7 +30,7 @@ public class ApollyonArmorItem extends MetalGolemArmorItem {
 	public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> list, TooltipFlag flag) {
 		super.appendHoverText(stack, level, list, flag);
 		int bonus = (int) (MGConfig.COMMON.soulHealingArmorBonus.get().floatValue() * 100);
-		list.add(MGLangData.APOCALYPTIUM_ARMOR.get(bonus));
+		list.add(MGLangData.APOCALYPTIUM_ARMOR.get(bonus).withStyle(ChatFormatting.GOLD));
 	}
 
 	@Override

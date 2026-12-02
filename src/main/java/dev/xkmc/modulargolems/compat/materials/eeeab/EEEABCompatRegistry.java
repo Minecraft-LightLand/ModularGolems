@@ -90,6 +90,11 @@ public class EEEABCompatRegistry {
 	}
 
 	public static void register() {
+		// 戍卫战斧属于破盾武器：与 GolemWeaponType 里非剑类武器同一处理。
+		// tag 决定两件事——MetalGolemWeaponItem#appendHoverText 是否显示「破盾」描述，
+		// 以及 #canDisableShield 是否真的能破盾。
+		MGTagGen.OPTIONAL_ITEM.add(pvd -> pvd.addTag(MGTagGen.SHIELD_BREAKER_WEAPONS)
+				.addOptional(REALM_WARDEN_AXE.getId()));
 	}
 
 }
