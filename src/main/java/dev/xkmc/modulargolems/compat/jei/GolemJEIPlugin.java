@@ -1,7 +1,5 @@
 package dev.xkmc.modulargolems.compat.jei;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import dev.xkmc.l2serial.util.Wrappers;
 import dev.xkmc.modulargolems.compat.curio.CurioCompatRegistry;
 import dev.xkmc.modulargolems.content.config.GolemMaterial;
@@ -14,6 +12,7 @@ import dev.xkmc.modulargolems.content.item.golem.GolemHolder;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemPartType;
 import dev.xkmc.modulargolems.content.item.golem.GolemPart;
 import dev.xkmc.modulargolems.content.item.upgrade.UpgradeItem;
+import dev.xkmc.modulargolems.content.network.DropPartDataToClient;
 import dev.xkmc.modulargolems.content.menu.config.ToggleGolemConfigScreen;
 import dev.xkmc.modulargolems.content.menu.equipment.EquipmentsScreen;
 import dev.xkmc.modulargolems.content.menu.filter.ItemConfigScreen;
@@ -29,6 +28,7 @@ import dev.xkmc.modulargolems.content.recipe.GolemReplaceRecipe;
 import dev.xkmc.modulargolems.content.recipe.GolemSmithAddSlotRecipe;
 import dev.xkmc.modulargolems.init.ModularGolems;
 import dev.xkmc.modulargolems.init.data.MGTagGen;
+import dev.xkmc.modulargolems.init.loot.DropPartModifier;
 import dev.xkmc.modulargolems.init.registrate.GolemItems;
 import dev.xkmc.modulargolems.init.registrate.GolemTypes;
 import mezz.jei.api.IModPlugin;
@@ -45,8 +45,6 @@ import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.ISubtypeRegistration;
 import mezz.jei.api.registration.IVanillaCategoryExtensionRegistration;
-import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -58,13 +56,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.server.MinecraftServer;
-import net.minecraftforge.server.ServerLifecycleHooks;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.Rect2i;
 
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -214,40 +208,33 @@ public class GolemJEIPlugin implements IModPlugin {
 		return sb.toString();
 	}
 
-	/** 傀儡部件掉落：自动扫描运行期所有 {@code loot_modifiers/*.json}，取 {@code type==modulargolems:slicing} 的掉落修改器解析 (entity, material)。
-	 *  这样各 compat / 附属模组通过数据包新增的斩铁巨斧切片掉落会自动出现在 JEI，无需硬编码维护。 */
+	/**
+	 * 傀儡部件掉落：读取服务端同步过来的斩铁巨斧掉落定义，解析 (entity, material)。
+	 * <p>
+	 * 数据由 {@code GolemEventListeners#onDatapackSync} 在数据包同步时发送：
+	 * 服务端的 {@code LootModifierManager} 已解析全部 {@code loot_modifiers/*.json}，
+	 * 直接筛出 {@code DropPartModifier} 即可。客户端不能自己扫资源包——
+	 * 客户端资源管理器只挂 {@code assets/}，读不到 {@code data/}。
+	 */
 	private static List<GolemPartDropJeiRecipe> partDropRecipes(GolemMaterialConfig config) {
 		List<GolemPartDropJeiRecipe> list = new ArrayList<>();
 		List<ResourceLocation> mats = config.getAllMaterials();
 		Set<String> seen = new HashSet<>();
-		MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-		if (server == null) server = Minecraft.getInstance().getSingleplayerServer();
-		if (server == null) return list; // 无本地服务端数据（如连独立服务器）时无法读取掉落定义
-		ResourceManager rm = server.getResourceManager();
-		Map<ResourceLocation, Resource> resources = rm.listResources("loot_modifiers", rl -> rl.getPath().endsWith(".json"));
-		for (Map.Entry<ResourceLocation, Resource> entry : resources.entrySet()) {
-			try (var in = entry.getValue().open()) {
-				JsonObject json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
-				if (!json.has("type") || !"modulargolems:slicing".equals(json.get("type").getAsString())) continue;
-				if (!json.has("entity") || !json.has("material")) continue;
-				ResourceLocation erl = ResourceLocation.tryParse(json.get("entity").getAsString());
-				ResourceLocation mrl = ResourceLocation.tryParse(json.get("material").getAsString());
-				if (erl == null || mrl == null) continue;
-				if (!mats.contains(mrl)) continue;
-				if (!ForgeRegistries.ENTITY_TYPES.containsKey(erl)) continue;
-				if (!seen.add(erl + "|" + mrl)) continue;
-				EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(erl);
-				if (type == null) continue;
-				List<ItemStack> drops = new ArrayList<>();
-				Set<Item> di = new HashSet<>();
-				for (MetalGolemPartType t : MetalGolemPartType.values()) {
-					ItemStack stack = GolemPart.setMaterial(t.toItem().getDefaultInstance(), mrl);
-					if (di.add(stack.getItem())) drops.add(stack);
-				}
-				if (!drops.isEmpty()) list.add(new GolemPartDropJeiRecipe(type, drops));
-			} catch (Exception ex) {
-				// skip malformed / unreadable loot modifier
+		for (DropPartModifier mod : DropPartDataToClient.CACHE) {
+			ResourceLocation mrl = mod.material();
+			if (!mats.contains(mrl)) continue;
+			ResourceLocation erl = mod.entity();
+			if (!ForgeRegistries.ENTITY_TYPES.containsKey(erl)) continue;
+			if (!seen.add(erl + "|" + mrl)) continue;
+			EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(erl);
+			if (type == null) continue;
+			List<ItemStack> drops = new ArrayList<>();
+			Set<Item> di = new HashSet<>();
+			for (MetalGolemPartType t : MetalGolemPartType.values()) {
+				ItemStack stack = GolemPart.setMaterial(t.toItem().getDefaultInstance(), mrl);
+				if (di.add(stack.getItem())) drops.add(stack);
 			}
+			if (!drops.isEmpty()) list.add(new GolemPartDropJeiRecipe(type, drops));
 		}
 		return list;
 	}

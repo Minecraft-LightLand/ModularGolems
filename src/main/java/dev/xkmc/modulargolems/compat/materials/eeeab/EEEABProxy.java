@@ -223,7 +223,7 @@ public class EEEABProxy {
 		var axeBase = GolemItems.METALGOLEM_WEAPON[GolemWeaponType.AXE.ordinal()][VanillaGolemWeaponMaterial.NETHERITE.ordinal()].get();
 
 		// 歼灭刃锯：复用 eeeabsmobs:chainsword 的合成图案，仅把下界合金剑换成 MG 下界合金傀儡大剑
-		RecipeGen.unlock(pvd, ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, GolemItems.REALM_ANNIHILATION_SAW.get())::unlockedBy,
+		RecipeGen.unlock(pvd, ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, EEEABCompatRegistry.REALM_ANNIHILATION_SAW.get())::unlockedBy,
 						ItemInit.ANCIENT_DRIVE_CRYSTAL.get())
 				.pattern(" BA").pattern("BGC").pattern("NC ")
 				.define('A', ItemInit.ANCIENT_DRIVE_CRYSTAL.get())
@@ -238,12 +238,12 @@ public class EEEABProxy {
 						Ingredient.of(ItemInit.RELICRON_UPGRADE_SMITHING_TEMPLATE.get()),
 						Ingredient.of(sawBase),
 						Ingredient.of(ItemInit.CHAIN_GEAR.get()),
-						RecipeCategory.COMBAT, GolemItems.REALM_ANNIHILATION_SAW.get())::unlocks,
+						RecipeCategory.COMBAT, EEEABCompatRegistry.REALM_ANNIHILATION_SAW.get())::unlocks,
 						sawBase)
 				.save(ConditionalRecipeWrapper.mod(pvd, EEEABDispatch.MODID), ModularGolems.loc("realm_annihilation_saw_smithing"));
 
 		// 戍卫战斧：复用 eeeabsmobs:doombolt_battleaxe 的合成图案，仅把下界合金斧换成 MG 下界合金傀儡战斧
-		RecipeGen.unlock(pvd, ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, GolemItems.REALM_WARDEN_AXE.get())::unlockedBy,
+		RecipeGen.unlock(pvd, ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, EEEABCompatRegistry.REALM_WARDEN_AXE.get())::unlockedBy,
 						ItemInit.ANCIENT_DRIVE_CRYSTAL.get())
 				.pattern(" BA").pattern("BGB").pattern("NB ")
 				.define('A', ItemInit.ANCIENT_DRIVE_CRYSTAL.get())
@@ -257,7 +257,7 @@ public class EEEABProxy {
 						Ingredient.of(ItemInit.RELICRON_UPGRADE_SMITHING_TEMPLATE.get()),
 						Ingredient.of(axeBase),
 						Ingredient.of(ItemInit.GUARDIAN_CUBE.get()),
-						RecipeCategory.COMBAT, GolemItems.REALM_WARDEN_AXE.get())::unlocks,
+						RecipeCategory.COMBAT, EEEABCompatRegistry.REALM_WARDEN_AXE.get())::unlocks,
 						axeBase)
 				.save(ConditionalRecipeWrapper.mod(pvd, EEEABDispatch.MODID), ModularGolems.loc("realm_warden_axe_smithing"));
 	}

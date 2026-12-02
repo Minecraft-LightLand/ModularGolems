@@ -4,19 +4,26 @@ import dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity;
 import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
 import dev.xkmc.modulargolems.content.item.equipments.IGolemEquipmentItem;
+import dev.xkmc.modulargolems.content.network.DropPartDataToClient;
 import dev.xkmc.modulargolems.events.event.GolemEquipItemEvent;
 import dev.xkmc.modulargolems.events.event.GolemThrowableEvent;
 import dev.xkmc.modulargolems.init.ModularGolems;
 import dev.xkmc.modulargolems.init.data.MGTagGen;
+import dev.xkmc.modulargolems.init.loot.DropPartModifier;
+import dev.xkmc.modulargolems.mixin.ForgeInternalHandlerAccessor;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.TridentItem;
+import net.minecraftforge.event.OnDatapackSyncEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static net.minecraft.world.entity.LivingEntity.getEquipmentSlotForItem;
 
@@ -77,6 +84,26 @@ public class GolemEventListeners {
 				ans.pickup = AbstractArrow.Pickup.DISALLOWED;
 				return ans;
 			});
+		}
+	}
+
+	/**
+	 * 数据包同步时把服务端解析出的斩铁巨斧掉落定义发给客户端，供 JEI 展示。
+	 * <p>
+	 * 客户端的资源管理器只挂 {@code assets/}，扫不到 {@code data/loot_modifiers}；
+	 * 服务端的 {@code LootModifierManager} 已经把全部掉落修改器解析成对象，直接筛选即可。
+	 */
+	@SubscribeEvent
+	public static void onDatapackSync(OnDatapackSyncEvent event) {
+		List<DropPartModifier> list = new ArrayList<>();
+		for (var e : ForgeInternalHandlerAccessor.callGetLootModifierManager().getAllLootMods()) {
+			if (e instanceof DropPartModifier mod) list.add(mod);
+		}
+		DropPartDataToClient packet = new DropPartDataToClient(list);
+		if (event.getPlayer() == null) {
+			ModularGolems.HANDLER.toAllClient(packet);
+		} else {
+			ModularGolems.HANDLER.toClientPlayer(packet, event.getPlayer());
 		}
 	}
 }

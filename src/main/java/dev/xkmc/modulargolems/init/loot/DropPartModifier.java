@@ -38,6 +38,14 @@ public class DropPartModifier extends LootModifier {
 		this.material = material;
 	}
 
+	public ResourceLocation entity() {
+		return entity;
+	}
+
+	public ResourceLocation material() {
+		return material;
+	}
+
 	@Override
 	protected @NotNull ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> loot, LootContext ctx) {
 		if (!ctx.hasParam(LootContextParams.THIS_ENTITY)) return loot;
