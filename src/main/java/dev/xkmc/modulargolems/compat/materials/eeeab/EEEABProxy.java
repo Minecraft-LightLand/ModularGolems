@@ -201,6 +201,24 @@ public class EEEABProxy {
 		}
 	}
 
+	/** 歼击者锯刃的命中音效 + 斩击粒子（{@code CHAINSWORD_HIT_CUT} / {@code HIT_CUT}）。 */
+	public static void chainswordHitEffect(LivingEntity golem, Vec3 pos, float speed) {
+		try {
+			EEEABProxyImpl.chainswordHitEffect(golem, pos, speed);
+		} catch (Throwable t) {
+			failed("chainswordHitEffect", t);
+		}
+	}
+
+	/** 谴雷战斧的「左键近战命中」音效（{@code giant_axe_hit}）。 */
+	public static void giantAxeHitSound(LivingEntity golem, Vec3 pos) {
+		try {
+			EEEABProxyImpl.giantAxeHitSound(golem, pos);
+		} catch (Throwable t) {
+			failed("giantAxeHitSound", t);
+		}
+	}
+
 	public static void genRecipe(RegistrateRecipeProvider pvd) {
 
 		RecipeGen.unlock(pvd, ShapedRecipeBuilder.shaped(RecipeCategory.MISC, EEEABCompatRegistry.REALM_CUBE, 9)::unlockedBy,

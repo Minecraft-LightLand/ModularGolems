@@ -3,6 +3,7 @@ package dev.xkmc.modulargolems.content.item.equipments.realm;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.mob_weapon_api.api.projectile.ProjectileWeaponUser;
 import dev.xkmc.mob_weapon_api.api.simple.IInfiniteHoldBehavior;
+import dev.xkmc.modulargolems.compat.materials.eeeab.EEEABProxy;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -46,11 +47,19 @@ public class RealmAnnihilationSawBehavior implements IInfiniteHoldBehavior {
 		if (dmg <= 0) return;
 		// 以「被攻击的目标」为中心做范围攻击（半径 = 武器 +2 sweep），而不是以傀儡自身为中心。
 		AABB box = target.getBoundingBox().inflate(SWEEP_RADIUS);
+		boolean hit = false;
 		for (Entity e : golem.level().getEntities(golem, box)) {
 			if (e instanceof LivingEntity le && golem.canAttack(le)) {
 				le.invulnerableTime = 0;
-				le.hurt(golem.level().damageSources().mobAttack(golem), dmg);
+				// 用 hurt 的返回值判定，免疫 / 无敌帧被拒时不播音效
+				if (le.hurt(golem.level().damageSources().mobAttack(golem), dmg)) hit = true;
 			}
+		}
+		// 只在真的切到东西时出音效与斩击粒子，避免空挥一直响；
+		// 位置取目标中心（锯刃的打击点），粒子速度用 1.0 与 eeeab 一致；
+		// 音效与命中一一对应（同一个 INTERVAL 节奏），不会出现「切了却听不到」的错位
+		if (hit) {
+			EEEABProxy.chainswordHitEffect(golem, target.getBoundingBox().getCenter(), 1.0F);
 		}
 	}
 }
