@@ -153,7 +153,7 @@ public class GolemModifiers {
 
 		EMERGENCY_ESCAPE = reg("emergency_escape", () -> new EmergencyEscapeModifier(StatFilterType.HEALTH, 9),
 				"Emergency Escape",
-				"When health drops below %s of max health, highlights itself and teleports to the owner after %s seconds. Only the first upgrade consumes an upgrade slot.");
+				"When health drops below %s of max health, highlights itself and returns to the owner's inventory after %s seconds. Does nothing when the owner is absent. Only the first upgrade consumes an upgrade slot.");
 
 		GUARDIAN_RESCUE = reg("guardian_rescue", () -> new GuardianRescueModifier(StatFilterType.HEALTH, 1),
 				"Lone Rescue",
