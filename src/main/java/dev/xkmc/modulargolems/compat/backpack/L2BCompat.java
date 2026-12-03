@@ -6,6 +6,7 @@ import dev.xkmc.modulargolems.compat.curio.CurioCompatRegistry;
 import dev.xkmc.modulargolems.content.capability.GolemTracker;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.item.golem.GolemHolder;
+import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
@@ -62,7 +63,7 @@ public class L2BCompat {
 	 * 已经丢到地上的不会出现在这里，因此不会被重复放出。
 	 */
 	@Nullable
-	public static ItemStack takeBondPartner(ServerPlayer player, java.util.UUID id, java.util.UUID itemId, ItemStack main) {
+	public static ItemStack takeBondPartner(ServerPlayer player, UUID id, UUID itemId, ItemStack main) {
 		if (id == null || itemId == null) return null;
 		var inv = player.getInventory();
 		for (int i = 0; i < inv.getContainerSize(); i++) {
@@ -101,7 +102,7 @@ public class L2BCompat {
 	}
 
 	@Nullable
-	private static ItemStack takeBond(ItemStack stack, java.util.UUID id, java.util.UUID itemId, ItemStack main) {
+	private static ItemStack takeBond(ItemStack stack, UUID id, UUID itemId, ItemStack main) {
 		if (stack == main || stack.isEmpty()) return null;
 		if (!id.equals(GolemHolder.getBondId(stack))) return null;
 		if (!itemId.equals(GolemHolder.getBondItemId(stack))) return null;

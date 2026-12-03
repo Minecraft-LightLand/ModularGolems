@@ -19,6 +19,11 @@ import dev.xkmc.modulargolems.compat.materials.alexscaves.client.RaygunBeamRende
 import dev.xkmc.modulargolems.compat.materials.alexscaves.modifier.PolarizeModifier;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.impl.GolemUseItemHook;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.nbt.CompoundTag;
@@ -72,7 +77,7 @@ public class ACDispatch extends ModDispatch {
 	}
 
 	/** 正在开火的傀儡 id，用来只播一次"开始使用"音效。 */
-	private static final java.util.Set<Integer> RAYGUN_ACTIVE = new java.util.HashSet<>();
+	private static final Set<Integer> RAYGUN_ACTIVE = new HashSet<>();
 	/**
 	 * 让渲染用的 {@code UseTime} 与 {@code PrevUseTime} 始终相等。
 	 * <p>
@@ -209,7 +214,7 @@ public class ACDispatch extends ModDispatch {
 	 * <p>
 	 * 所以直接复用磁力极化那套 {@link GolemPolarizeSound}：独立维护一条循环音，按红/蓝极性切换。
 	 */
-	private static final java.util.Map<Integer, GolemPolarizeSound> SHIELD_SOUNDS = new java.util.HashMap<>();
+	private static final Map<Integer, GolemPolarizeSound> SHIELD_SOUNDS = new HashMap<>();
 
 	private static void playShieldSound(AbstractGolemEntity<?, ?> golem) {
 		ItemStack shield = ItemStack.EMPTY;
@@ -231,7 +236,7 @@ public class ACDispatch extends ModDispatch {
 		if (sound != null) sound.stopSound();
 		GolemPolarizeSound created = new GolemPolarizeSound(golem, azure, g -> g.isAggressive() && hasShield(g));
 		SHIELD_SOUNDS.put(golem.getId(), created);
-		net.minecraft.client.Minecraft.getInstance().getSoundManager().play(created);
+		Minecraft.getInstance().getSoundManager().play(created);
 	}
 
 	private static boolean hasShield(AbstractGolemEntity<?, ?> golem) {

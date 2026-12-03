@@ -9,7 +9,9 @@ import dev.xkmc.modulargolems.util.GolemCombatHelper;
 import dev.xkmc.modulargolems.util.GolemTargetUtil;
 import dev.xkmc.modulargolems.util.SkillSound;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -95,8 +97,8 @@ public class LineCloudAttackGoal extends BaseRangedAttackGoal {
 		double z = baseZ + dirZ * dist;
 		double y = topY + LineCloudModifier.CLOUD_HEIGHT;
 		LMProxy.spawnCloudGolemCloud(x, y, z, golem.level());
-		double ground = golem.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-				net.minecraft.util.Mth.floor(x), net.minecraft.util.Mth.floor(z));
+		double ground = golem.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+				Mth.floor(x), Mth.floor(z));
 		pending.add(new PendingDrop(x, ground, z, FALL_TICKS));
 		dropped++;
 	}

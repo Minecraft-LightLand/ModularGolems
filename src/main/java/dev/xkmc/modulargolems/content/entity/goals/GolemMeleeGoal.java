@@ -1,5 +1,6 @@
 package dev.xkmc.modulargolems.content.entity.goals;
 
+import dev.xkmc.mob_weapon_api.api.ai.IWeaponHolder;
 import dev.xkmc.mob_weapon_api.api.goals.IMeleeGoal;
 import dev.xkmc.mob_weapon_api.registry.WeaponRegistry;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
@@ -142,7 +143,7 @@ public class GolemMeleeGoal extends Goal implements IMeleeGoal {
 		// 让位前还要确认这把 HOLD 武器「现在真的能用」：歼灭战锤/献祭者需要副手持同一件武器，
 		// 且长冷却期间也不该让位，否则近战 goal 一让位、hold goal 又激活不了，傀儡只会原地拉扯/后退。
 		var behavior = WeaponRegistry.HOLD.get(golem, stack);
-		if (behavior.isEmpty() || !(golem instanceof dev.xkmc.mob_weapon_api.api.ai.IWeaponHolder holder)) return false;
+		if (behavior.isEmpty() || !(golem instanceof IWeaponHolder holder)) return false;
 		if (!behavior.get().isValid(holder.toUser(), stack)) return false;
 		// 贴身就该出手的武器（守卫者护手）：近战射程内不让位，交给 melee 打
 		if (behavior.get().preferMeleeWhenClose() && getAttackReachSqr(target) >= golem.distanceToSqr(target)) return false;

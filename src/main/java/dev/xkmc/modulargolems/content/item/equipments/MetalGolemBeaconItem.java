@@ -3,6 +3,7 @@ package dev.xkmc.modulargolems.content.item.equipments;
 import com.google.common.collect.ImmutableMultimap;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.init.data.MGLangData;
+import dev.xkmc.modulargolems.util.RomanNumerals;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
@@ -30,7 +31,7 @@ public class MetalGolemBeaconItem extends MetalGolemArmorItem implements TickEqu
 		MutableComponent lang = Component.translatable(eff.getDescriptionId());
 		if (amp > 0) {
 			lang = Component.translatable("potion.withAmplifier", lang,
-					Component.literal(dev.xkmc.modulargolems.util.RomanNumerals.of(amp + 1)));
+					Component.literal(RomanNumerals.of(amp + 1)));
 		}
 		return lang.withStyle(eff.getCategory().getTooltipFormatting());
 	}

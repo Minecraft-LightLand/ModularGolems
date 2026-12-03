@@ -4,6 +4,7 @@ import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.xkmc.modulargolems.init.GolemParticles;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -60,7 +61,7 @@ public record GolemAfterimageOptions(int entityId, int r, int g, int b, int life
 
 	@Override
 	public @NotNull ParticleType<GolemAfterimageOptions> getType() {
-		return dev.xkmc.modulargolems.init.GolemParticles.AFTERIMAGE.get();
+		return GolemParticles.AFTERIMAGE.get();
 	}
 
 }

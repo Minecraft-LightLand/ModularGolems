@@ -1,5 +1,6 @@
 package dev.xkmc.modulargolems.compat.materials.cataclysm.modifiers;
 
+import com.github.L_Ender.cataclysm.init.ModSounds;
 import dev.xkmc.cataclysm_mux.GolemCataProxy;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.CataArmorHelper;
 import dev.xkmc.modulargolems.content.core.StatFilterType;
@@ -9,6 +10,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -51,7 +53,7 @@ public class AncientRemnantSteleModifier extends GolemModifier {
 
 	public static void addStele(LivingEntity user, LivingEntity target, int lv) {
 		// 本体巨石攻击（attackState 17, attackTicks 16）播的是灾变自己的 REMNANT_ROAR，不是原版劫掠兽。
-		user.level().playSound(null, user.getX(), user.getY(), user.getZ(), com.github.L_Ender.cataclysm.init.ModSounds.REMNANT_ROAR.get(), net.minecraft.sounds.SoundSource.HOSTILE, 3.0F, 1.1F);
+		user.level().playSound(null, user.getX(), user.getY(), user.getZ(), ModSounds.REMNANT_ROAR.get(), SoundSource.HOSTILE, 3.0F, 1.1F);
 		float rot = user.getRandom().nextFloat() * Mth.TWO_PI;
 		int branches = 8, perBranch = 16;
 		double initialRadius = 2.0, radiusInc = 0.75, curve = 0.6;

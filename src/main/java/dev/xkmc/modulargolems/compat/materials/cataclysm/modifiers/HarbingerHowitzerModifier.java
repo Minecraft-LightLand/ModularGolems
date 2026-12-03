@@ -29,8 +29,8 @@ public class HarbingerHowitzerModifier extends GolemModifier {
 	}
 
 	@Override
-	public java.util.List<MutableComponent> getDetail(int v) {
-		return java.util.List.of(Component.translatable(getDescriptionId() + ".desc",
+	public List<MutableComponent> getDetail(int v) {
+		return List.of(Component.translatable(getDescriptionId() + ".desc",
 				CataArmorHelper.healthPct(CataArmorHelper.HALF_HEALTH)).withStyle(ChatFormatting.GREEN));
 	}
 

@@ -8,10 +8,13 @@ import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
 import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
 import dev.xkmc.modulargolems.util.GolemTargetUtil;
 import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -122,7 +125,7 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 		if (timer > 0) return;
 		data.remove(KEY_SLAM);
 		// 砸地时移除跟随的落地 telegraph
-		if (data.hasUUID(KEY_TELEGRAPH_ENTITY) && golem.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+		if (data.hasUUID(KEY_TELEGRAPH_ENTITY) && golem.level() instanceof ServerLevel sl) {
 			var telegraph = sl.getEntity(data.getUUID(KEY_TELEGRAPH_ENTITY));
 			if (telegraph != null) telegraph.discard();
 		}
@@ -141,7 +144,7 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 		data.putInt(KEY_EXPLOSION, EXPLOSION_DELAY);
 	}
 
-	private void telegraphTick(AbstractGolemEntity<?, ?> golem, net.minecraft.nbt.CompoundTag data) {
+	private void telegraphTick(AbstractGolemEntity<?, ?> golem, CompoundTag data) {
 		int timer = data.getInt(KEY_TELEGRAPH);
 		if (timer <= 0) {
 			data.remove(KEY_TELEGRAPH);
@@ -158,9 +161,9 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 	}
 
 	/** 让落地 telegraph 跟随傀儡（砸地范围随傀儡移动）。 */
-	private void followTelegraph(AbstractGolemEntity<?, ?> golem, net.minecraft.nbt.CompoundTag data) {
+	private void followTelegraph(AbstractGolemEntity<?, ?> golem, CompoundTag data) {
 		if (!data.hasUUID(KEY_TELEGRAPH_ENTITY)) return;
-		if (!(golem.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+		if (!(golem.level() instanceof ServerLevel sl)) return;
 		var telegraph = sl.getEntity(data.getUUID(KEY_TELEGRAPH_ENTITY));
 		if (telegraph == null || telegraph.isRemoved()) {
 			data.remove(KEY_TELEGRAPH_ENTITY);
@@ -170,7 +173,7 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 		telegraph.setPos(pos.x, pos.y, pos.z);
 	}
 
-	private void airTelegraphTick(AbstractGolemEntity<?, ?> golem, net.minecraft.nbt.CompoundTag data) {
+	private void airTelegraphTick(AbstractGolemEntity<?, ?> golem, CompoundTag data) {
 		int timer = data.getInt(KEY_AIR_TELEGRAPH);
 		if (timer <= 0) {
 			data.remove(KEY_AIR_TELEGRAPH);
@@ -266,7 +269,7 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 	}
 
 	private static float attack(AbstractGolemEntity<?, ?> golem) {
-		return (float) golem.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+		return (float) golem.getAttributeValue(Attributes.ATTACK_DAMAGE);
 	}
 
 	private static List<LivingEntity> targetsInRange(AbstractGolemEntity<?, ?> golem, double range) {

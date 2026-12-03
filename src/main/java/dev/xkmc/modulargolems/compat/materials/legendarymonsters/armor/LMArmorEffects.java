@@ -3,6 +3,7 @@ package dev.xkmc.modulargolems.compat.materials.legendarymonsters.armor;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.targeting.TargetManager;
 import dev.xkmc.modulargolems.util.GolemTargetUtil;
+import net.miauczel.legendary_monsters.entity.AnimatedMonster.Projectile.ElectricityEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -130,7 +131,7 @@ public class LMArmorEffects {
 
 	/** ElectricityEntity 在自身惯性(0.85)下 deltaMovement 收敛到的水平巡航速度。 */
 	private static double waveCruiseSpeed(Entity e) {
-		if (e instanceof net.miauczel.legendary_monsters.entity.AnimatedMonster.Projectile.ElectricityEntity ee) {
+		if (e instanceof ElectricityEntity ee) {
 			double p = Math.sqrt(ee.xPower * ee.xPower + ee.zPower * ee.zPower);
 			if (p > 1.0E-6) return p * 0.85 / 0.15;
 		}

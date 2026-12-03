@@ -12,6 +12,8 @@ import dev.xkmc.modulargolems.content.core.GolemType;
 import dev.xkmc.modulargolems.content.core.IGolemPart;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.common.GolemFlags;
+import dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity;
+import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
 import dev.xkmc.modulargolems.content.item.upgrade.IUpgradeItem;
 import dev.xkmc.modulargolems.content.item.wand.GolemTransportHandler;
 import dev.xkmc.modulargolems.content.item.upgrade.UpgradeSort;
@@ -214,7 +216,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 		return stack;
 	}
 
-	public static void setBonds(ItemStack stack, List<ItemStack> others, java.util.UUID id) {
+	public static void setBonds(ItemStack stack, List<ItemStack> others, UUID id) {
 		CompoundTag tag = stack.getOrCreateTag();
 		ListTag list = new ListTag();
 		for (ItemStack other : others) {
@@ -222,7 +224,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 			// 靠 golem_bond_item_id 匹配；不存其它成员的完整物品快照（里面那一大坨 golem_entity 用不到）。
 			ItemStack mini = new ItemStack(other.getItem());
 			CompoundTag t = new CompoundTag();
-			java.util.UUID itemId = getBondItemId(other);
+			UUID itemId = getBondItemId(other);
 			if (itemId != null) t.putUUID(KEY_BOND_ITEM_ID, itemId);
 			// 保留配置卡信息，否则成员筛选（ConfigCard.getStackFilter）会失效
 			if (other.getTag() != null && other.getTag().contains(KEY_CONFIG, Tag.TAG_COMPOUND)) {
@@ -250,17 +252,17 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 		return ans;
 	}
 
-	public static java.util.UUID getBondId(ItemStack stack) {
+	public static UUID getBondId(ItemStack stack) {
 		CompoundTag tag = stack.getTag();
 		return tag != null && tag.hasUUID(KEY_BOND_ID) ? tag.getUUID(KEY_BOND_ID) : null;
 	}
 
-	public static java.util.UUID getBondItemId(ItemStack stack) {
+	public static UUID getBondItemId(ItemStack stack) {
 		CompoundTag tag = stack.getTag();
 		return tag != null && tag.hasUUID(KEY_BOND_ITEM_ID) ? tag.getUUID(KEY_BOND_ITEM_ID) : null;
 	}
 
-	public static void setBondItemId(ItemStack stack, java.util.UUID id) {
+	public static void setBondItemId(ItemStack stack, UUID id) {
 		stack.getOrCreateTag().putUUID(KEY_BOND_ITEM_ID, id);
 	}
 
@@ -582,7 +584,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 		CompoundTag root = stack.getTag();
 		if (root == null) return false;
 		List<ItemStack> bounds = getBonds(stack);
-		java.util.UUID bondId = getBondId(stack);
+		UUID bondId = getBondId(stack);
 		if (root.contains(KEY_ENTITY) && getMaxHealth(stack) >= 0) {
 			if (getHealth(stack) <= 0)
 				return false;
@@ -635,7 +637,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 	}
 
 	private static void summonBound(ItemStack main, List<ItemStack> bounds, Level level, @Nullable Player player,
-									AbstractGolemEntity<?, ?> mainGolem, @Nullable java.util.UUID bondId) {
+									AbstractGolemEntity<?, ?> mainGolem, @Nullable UUID bondId) {
 		clearBound(main);
 		if (bounds.isEmpty() || level.isClientSide()) return;
 		List<AbstractGolemEntity<?, ?>> spawned = new ArrayList<>();
@@ -651,11 +653,11 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 		}
 		AbstractGolemEntity<?, ?> mount = null;
 		for (var e : spawned) {
-			if (e instanceof dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity) {
+			if (e instanceof DogGolemEntity) {
 				mount = e;
 				break;
 			}
-			if (e instanceof dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity metal
+			if (e instanceof MetalGolemEntity metal
 					&& metal.hasShoulderSaddle()) {
 				mount = e;
 			}

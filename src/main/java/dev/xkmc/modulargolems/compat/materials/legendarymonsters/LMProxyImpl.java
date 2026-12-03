@@ -2,6 +2,8 @@ package dev.xkmc.modulargolems.compat.materials.legendarymonsters;
 
 import net.miauczel.legendary_monsters.Particle.ModParticles;
 import net.miauczel.legendary_monsters.Particle.custom.Circle;
+import net.miauczel.legendary_monsters.Particle.custom.SoulSweepParticle;
+import net.miauczel.legendary_monsters.Particle.custom.SoulSweepRedParticle;
 import net.miauczel.legendary_monsters.effect.ModEffects;
 import net.miauczel.legendary_monsters.entity.AnimatedMonster.Effect.CameraShakeEntity;
 import net.miauczel.legendary_monsters.entity.AnimatedMonster.AnimatedEntity.FallingSoulBladeEntity;
@@ -38,8 +40,11 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
 import dev.xkmc.modulargolems.content.modifier.special.ChargeHelper;
 import net.minecraft.world.phys.Vec3;
@@ -300,7 +305,7 @@ public class LMProxyImpl {
 					anims[i], i == 2 ? 50 : 45);
 			level.addFreshEntity(clone);
 		}
-		playAt(golem, net.minecraft.sounds.SoundEvents.END_PORTAL_SPAWN, 1.0f, 1.0f);   // boss state24 召唤音
+		playAt(golem, SoundEvents.END_PORTAL_SPAWN, 1.0f, 1.0f);   // boss state24 召唤音
 	}
 
 	/** 克隆爆发的收尾：冲锋撞到目标后的一记臂刃范围斩（Boss state24 tick100）。 */
@@ -1162,8 +1167,8 @@ public class LMProxyImpl {
 		// 之前用 getBbWidth() 会让金属傀儡的刀光宽度翻倍，看着比 boss 大一圈。
 		float size = golem.getScale() * scale;
 		ParticleOptions data = paladinPhaseTwo(golem)
-				? new net.miauczel.legendary_monsters.Particle.custom.SoulSweepRedParticle.SweepData(size, yaw, pitch)
-				: new net.miauczel.legendary_monsters.Particle.custom.SoulSweepParticle.SweepData(size, yaw, pitch);
+				? new SoulSweepRedParticle.SweepData(size, yaw, pitch)
+				: new SoulSweepParticle.SweepData(size, yaw, pitch);
 		sl.sendParticles(data, golem.getX(), d1, golem.getZ(), 1, 0, 0, 0, 0);
 	}
 	/** 锯齿剑刃（Boss strikeZigzagXBlades）：12 条放射 × 每条 8 格，锯齿左右偏 2 格。红色版随阶段。 */
@@ -1433,7 +1438,7 @@ public class LMProxyImpl {
 		if (!(golem instanceof AbstractGolemEntity<?, ?> ag)) return null;
 		if (!LMArmorHelper.paladinHelmet(ag)) return null;
 		LivingEntity main = golem instanceof Mob mob ? mob.getTarget() : null;
-		var list = golem.level().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(LivingEntity.class),
+		var list = golem.level().getEntities(EntityTypeTest.forClass(LivingEntity.class),
 				golem.getBoundingBox().inflate(32),
 				e -> e != golem && GolemTargetUtil.canTarget(ag, e));
 		list.sort(Comparator.comparing((LivingEntity e) -> e == main ? 0 : 1));
@@ -1513,7 +1518,7 @@ public class LMProxyImpl {
 	/** 堕魂掷戟（Boss state38 t28）：投出灵魂三叉戟。 */
 	public static void paladinThrowTrident(LivingEntity golem, LivingEntity target, int lv) {
 		if (golem.level().isClientSide) return;
-		SoulTridentEntity trident = new SoulTridentEntity(golem.level(), golem, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TRIDENT));
+		SoulTridentEntity trident = new SoulTridentEntity(golem.level(), golem, new ItemStack(Items.TRIDENT));
 		double dx = target.getX() - golem.getX();
 		// 照 Boss throwSoulTrident：瞄准身体 1/3 高度（不是眼睛），散布随难度递减
 		double dy = target.getY(0.3333333333333333D) - trident.getY();

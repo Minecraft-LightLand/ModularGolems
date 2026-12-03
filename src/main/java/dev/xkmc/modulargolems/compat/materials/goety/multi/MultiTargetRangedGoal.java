@@ -3,6 +3,7 @@ package dev.xkmc.modulargolems.compat.materials.goety.multi;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.targeting.TargetManager;
 import dev.xkmc.modulargolems.content.modifier.special.BaseRangedAttackGoal;
+import dev.xkmc.modulargolems.content.modifier.special.BurstRangedGoal;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.entity.EntityTypeTest;
 
@@ -12,7 +13,7 @@ import java.util.LinkedList;
 import java.util.Optional;
 
 /**
- * @deprecated 已并入 {@link dev.xkmc.modulargolems.content.modifier.special.BurstRangedGoal}：
+ * @deprecated 已并入 {@link BurstRangedGoal}：
  * 在 {@code BurstRangedGoal} 的构造器里调用 {@code useMultiTargetSemantics()} 即可得到本类的语义
  * （有几个目标打几发、按优先级索敌、要求视线、逐 tick 连发）。
  * <p>

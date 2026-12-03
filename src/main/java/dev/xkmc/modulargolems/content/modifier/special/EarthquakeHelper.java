@@ -2,6 +2,7 @@ package dev.xkmc.modulargolems.content.modifier.special;
 
 import dev.xkmc.l2serial.util.Wrappers;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import dev.xkmc.modulargolems.content.entity.goals.GolemMeleeGoal;
 import dev.xkmc.modulargolems.content.entity.mode.GolemModes;
 import dev.xkmc.modulargolems.util.SkillSound;
 import net.minecraft.ChatFormatting;
@@ -38,7 +39,7 @@ public class EarthquakeHelper {
 	}
 
 	/**
-	 * 技能互斥锁，存放在 {@link dev.xkmc.modulargolems.content.entity.goals.GolemMeleeGoal} 上，
+	 * 技能互斥锁，存放在 {@link GolemMeleeGoal} 上，
 	 * 这里只做转发，保留旧调用点不变。
 	 */
 	public static boolean isBusy(AbstractGolemEntity<?, ?> golem) {

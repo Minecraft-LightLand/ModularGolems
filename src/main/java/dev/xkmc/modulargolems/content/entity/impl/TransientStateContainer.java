@@ -2,6 +2,7 @@ package dev.xkmc.modulargolems.content.entity.impl;
 
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 
+import java.util.Set;
 import javax.annotation.Nullable;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,7 +16,7 @@ public class TransientStateContainer {
 	 * Lightweight boolean flags shared by skills that need a global busy lock across golem types
 	 * (for example the leap / breath skills). Not serialised, so never saved or synced.
 	 */
-	private final java.util.Set<String> transientFlags = ConcurrentHashMap.newKeySet();
+	private final Set<String> transientFlags = ConcurrentHashMap.newKeySet();
 
 	private final ConcurrentHashMap<String, Object> transientState = new ConcurrentHashMap<>();
 

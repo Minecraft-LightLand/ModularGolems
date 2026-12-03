@@ -3,15 +3,19 @@ package dev.xkmc.modulargolems.compat.materials.legendarymonsters.cloud;
 import dev.xkmc.modulargolems.compat.materials.legendarymonsters.LMProxy;
 import dev.xkmc.modulargolems.compat.materials.legendarymonsters.armor.LMArmorHelper;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import dev.xkmc.modulargolems.content.entity.targeting.TargetManager;
 import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
 import dev.xkmc.modulargolems.content.modifier.special.BaseRangedAttackGoal;
 import dev.xkmc.modulargolems.util.GolemTargetUtil;
 import dev.xkmc.modulargolems.util.SkillSound;
+import java.util.Comparator;
+import java.util.Optional;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.level.entity.EntityTypeTest;
 
 /**
  * 雷电拳：照 Cloud_Golem state31 的三段雷击 —— 第一段一列、第二段三列、第三段双列。
@@ -112,12 +116,12 @@ public class ThunderAttackGoal extends BaseRangedAttackGoal {
 	/** 收集副目标：主目标优先，其余按 target 优先级排序（照虚空符文 collectTargets）。 */
 	private static List<LivingEntity> collectTargets(AbstractGolemEntity<?, ?> golem, LivingEntity main) {
 		var list = golem.level().getEntities(
-				net.minecraft.world.level.entity.EntityTypeTest.forClass(LivingEntity.class),
+				EntityTypeTest.forClass(LivingEntity.class),
 				golem.getBoundingBox().inflate(ThunderModifier.SEARCH_RANGE),
 				e -> GolemTargetUtil.canTarget(golem, e));
-		list.sort(java.util.Comparator.comparing((LivingEntity e) -> e == main ? 0 : 1)
-				.thenComparing(e -> java.util.Optional.ofNullable(
-						dev.xkmc.modulargolems.content.entity.targeting.TargetManager.predicateTarget(golem, e)
+		list.sort(Comparator.comparing((LivingEntity e) -> e == main ? 0 : 1)
+				.thenComparing(e -> Optional.ofNullable(
+						TargetManager.predicateTarget(golem, e)
 				).map(Enum::ordinal).orElse(100)));
 		List<LivingEntity> ans = new ArrayList<>();
 		for (var e : list) {

@@ -7,6 +7,7 @@ import dev.xkmc.modulargolems.content.core.StatFilterType;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
 import dev.xkmc.modulargolems.init.data.MGConfig;
+import dev.xkmc.modulargolems.util.RomanNumerals;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -47,7 +48,7 @@ public class RadiationModifier extends GolemModifier {
 	@Override
 	public List<MutableComponent> getDetail(int v) {
 		var val = Component.translatable(ACEffectRegistry.IRRADIATED.get().getDescriptionId());
-		val = Component.translatable("potion.withAmplifier", val, Component.literal(dev.xkmc.modulargolems.util.RomanNumerals.of((v * 2 - 1) + 1)));
+		val = Component.translatable("potion.withAmplifier", val, Component.literal(RomanNumerals.of((v * 2 - 1) + 1)));
 		val = Component.translatable("potion.withDuration", val, Component.literal(StringUtil.formatTickDuration(time())));
 		val = val.withStyle(ChatFormatting.RED);
 		var atk = Component.literal(Math.round(atk() * 100) + "%").withStyle(ChatFormatting.AQUA);

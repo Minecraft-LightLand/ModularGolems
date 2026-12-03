@@ -1,6 +1,7 @@
 package dev.xkmc.modulargolems.content.modifier.special;
 
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
@@ -28,7 +29,7 @@ public abstract class BaseChargeGoal extends Goal implements ICooldownSkill {
 	 * 否则 Goal 同帧调用 tick() 时会因仍在 onGround 而误判为已落地，导致刚起跳就冲锋。 */
 	private boolean backstepAirborne;
 	/** 后撤步落地后要冲锋的目标；非空表示下一帧应调用子类的 begin。 */
-	protected net.minecraft.world.entity.LivingEntity pendingChargeTarget;
+	protected LivingEntity pendingChargeTarget;
 
 	/**
 	 * 进入段间等待。下一段应当在 {@link #isDashGapDone} 返回 true 后开始。
@@ -50,7 +51,7 @@ public abstract class BaseChargeGoal extends Goal implements ICooldownSkill {
 	 * 目标太近时起点后撤步。返回 true 表示已经起跳（这一帧不要 begin，等 {@link #tickBackstep} 落地）。
 	 * 触发距离沿用 {@link BackstepHelper#canUse}：非远程模式下按傀儡自身 reach - 0.5 判定。
 	 */
-	protected boolean startBackstep(AbstractGolemEntity<?, ?> golem, net.minecraft.world.entity.LivingEntity target) {
+	protected boolean startBackstep(AbstractGolemEntity<?, ?> golem, LivingEntity target) {
 		if (this.backstep != null) return true;
 		BackstepHelper b = chargeBackstep(golem);
 		// 各冲锋 Goal 的 start() 会先 setBusy(true) 再调这里，而 BackstepHelper.canUse 第一件事就是检查 busy，
@@ -185,7 +186,7 @@ public abstract class BaseChargeGoal extends Goal implements ICooldownSkill {
 	 * @param near   最小距离（格）
 	 * @param far    最大距离（格）
 	 */
-	protected boolean canUseCharge(AbstractGolemEntity<?, ?> golem, net.minecraft.world.entity.LivingEntity target, double near, double far) {
+	protected boolean canUseCharge(AbstractGolemEntity<?, ?> golem, LivingEntity target, double near, double far) {
 		if (!canStartCharge(golem)) return false;
 		// EarthquakeHelper 的 busy 标志是所有冲锋与跳跃技能共用的全局锁
 		if (EarthquakeHelper.isBusy(golem)) return false;

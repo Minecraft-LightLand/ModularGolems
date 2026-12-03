@@ -7,6 +7,7 @@ import dev.xkmc.modulargolems.content.menu.tabs.GolemTabManager;
 import dev.xkmc.modulargolems.content.menu.tabs.ITabScreen;
 import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.init.data.MGLangData;
+import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
@@ -139,7 +140,7 @@ public class ParamConfigScreen extends BaseContainerScreen<ToggleGolemConfigMenu
 
 	private static String formatDistance(double d) {
 		if (d == Math.rint(d)) return Long.toString((long) d);
-		return String.format(java.util.Locale.ROOT, "%.1f", d);
+		return String.format(Locale.ROOT, "%.1f", d);
 	}
 
 	@Override

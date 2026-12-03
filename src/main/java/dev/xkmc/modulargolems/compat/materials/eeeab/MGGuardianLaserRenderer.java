@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -192,7 +193,7 @@ public class MGGuardianLaserRenderer extends EntityRenderer<MGGuardianLaserEntit
 	}
 
 	@Override
-	public boolean shouldRender(MGGuardianLaserEntity entity, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+	public boolean shouldRender(MGGuardianLaserEntity entity, Frustum frustum, double x, double y, double z) {
 		return true;
 	}
 

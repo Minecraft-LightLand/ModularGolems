@@ -8,11 +8,13 @@ import dev.xkmc.modulargolems.content.entity.common.GolemFlags;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
 import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
 import dev.xkmc.modulargolems.util.GolemCombatHelper;
+import java.util.Comparator;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.Vec3;
 
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -107,10 +109,10 @@ public class AncientRemnantLeapModifier extends GolemModifier implements Earthqu
 	 */
 	private static List<LivingEntity> collectShockwaveTargets(AbstractGolemEntity<?, ?> golem) {
 		var list = golem.level().getEntities(
-				net.minecraft.world.level.entity.EntityTypeTest.forClass(LivingEntity.class),
+				EntityTypeTest.forClass(LivingEntity.class),
 				golem.getBoundingBox().inflate(32),
 				e -> GolemTargetUtil.canTarget(golem, e));
-		list.sort(java.util.Comparator.comparingDouble(golem::distanceToSqr));
+		list.sort(Comparator.comparingDouble(golem::distanceToSqr));
 		if (list.isEmpty()) {
 			LivingEntity main = golem.getTarget();
 			if (main != null && main.isAlive() && !main.isRemoved()) list.add(main);

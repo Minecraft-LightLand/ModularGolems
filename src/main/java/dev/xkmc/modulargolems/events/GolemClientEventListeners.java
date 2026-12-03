@@ -13,6 +13,7 @@ import dev.xkmc.modulargolems.init.data.MGTagGen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -46,7 +47,7 @@ public class GolemClientEventListeners {
 		var level = mc.level;
 		if (player == null || level == null) return;
 		if (!(player.getVehicle() instanceof AbstractGolemEntity<?, ?>)) return;
-		for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, player.getBoundingBox().inflate(24))) {
+		for (var e : level.getEntitiesOfClass(Entity.class, player.getBoundingBox().inflate(24))) {
 			var id = ForgeRegistries.ENTITY_TYPES.getKey(e.getType());
 			if (id != null && SHAKE_ENTITY_IDS.contains(id.toString())) e.discard();
 		}

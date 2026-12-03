@@ -3,6 +3,7 @@ package dev.xkmc.modulargolems.util;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.init.registrate.GolemMiscs;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 
 public class SkillSound {
 
@@ -51,7 +52,7 @@ public class SkillSound {
 	 * 只在真正造成伤害时调用。
 	 */
 	public static void playChargeHit(AbstractGolemEntity<?, ?> golem) {
-		golem.playSound(net.minecraft.sounds.SoundEvents.ANVIL_LAND, 1.0F, 0.8F + golem.getRandom().nextFloat() * 0.2F);
+		golem.playSound(SoundEvents.ANVIL_LAND, 1.0F, 0.8F + golem.getRandom().nextFloat() * 0.2F);
 	}
 
 	/** 跳跃类技能共用的彩蛋。 */

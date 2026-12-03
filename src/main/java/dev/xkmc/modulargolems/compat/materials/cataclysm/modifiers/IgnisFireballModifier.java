@@ -1,5 +1,7 @@
 package dev.xkmc.modulargolems.compat.materials.cataclysm.modifiers;
 
+import com.github.L_Ender.cataclysm.entity.projectile.Ignis_Abyss_Fireball_Entity;
+import com.github.L_Ender.cataclysm.entity.projectile.Ignis_Fireball_Entity;
 import dev.xkmc.cataclysm_mux.GolemCataProxy;
 import dev.xkmc.l2damagetracker.contents.attack.AttackCache;
 import dev.xkmc.l2damagetracker.contents.attack.DamageModifier;
@@ -10,6 +12,7 @@ import dev.xkmc.modulargolems.content.core.StatFilterType;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
 import dev.xkmc.modulargolems.init.data.MGConfig;
+import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -18,6 +21,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 
@@ -105,15 +109,15 @@ public class IgnisFireballModifier extends GolemModifier {
 		if (!CataArmorHelper.ignisHelmet(golem)) return;
 		LivingEntity target = golem.getTarget();
 		if (target == null || !target.isAlive()) return;
-		steer(golem, target, com.github.L_Ender.cataclysm.entity.projectile.Ignis_Fireball_Entity.class,
-				proj -> ((com.github.L_Ender.cataclysm.entity.projectile.Ignis_Fireball_Entity) proj).getFired());
-		steer(golem, target, com.github.L_Ender.cataclysm.entity.projectile.Ignis_Abyss_Fireball_Entity.class,
-				proj -> ((com.github.L_Ender.cataclysm.entity.projectile.Ignis_Abyss_Fireball_Entity) proj).getFired());
+		steer(golem, target, Ignis_Fireball_Entity.class,
+				proj -> ((Ignis_Fireball_Entity) proj).getFired());
+		steer(golem, target, Ignis_Abyss_Fireball_Entity.class,
+				proj -> ((Ignis_Abyss_Fireball_Entity) proj).getFired());
 	}
 
 	private static void steer(AbstractGolemEntity<?, ?> golem, LivingEntity target,
-							  Class<? extends net.minecraft.world.entity.projectile.Projectile> cls,
-							  java.util.function.Predicate<net.minecraft.world.entity.projectile.Projectile> launched) {
+							  Class<? extends Projectile> cls,
+							  Predicate<Projectile> launched) {
 		for (var proj : golem.level().getEntitiesOfClass(cls, golem.getBoundingBox().inflate(64))) {
 			if (proj.getOwner() != golem) continue;
 			if (!launched.test(proj)) continue;

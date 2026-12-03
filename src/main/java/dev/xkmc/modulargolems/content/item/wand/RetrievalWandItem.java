@@ -9,6 +9,7 @@ import dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity;
 import dev.xkmc.modulargolems.content.item.card.ConfigCard;
 import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.init.data.MGLangData;
+import java.util.Comparator;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -49,7 +50,7 @@ public class RetrievalWandItem extends BaseWandItem implements GolemInteractItem
 			}
 			boolean success = false;
 			// 先处理犬形，让它能带着所有骑手一起被绑定回收到物品。
-			list.sort(java.util.Comparator.comparingInt(e -> e instanceof DogGolemEntity ? 0 : 1));
+			list.sort(Comparator.comparingInt(e -> e instanceof DogGolemEntity ? 0 : 1));
 			for (var golem : list) {
 				success |= attemptRetrieve(level, user, golem);
 			}

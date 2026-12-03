@@ -7,6 +7,7 @@ import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
 import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
 import dev.xkmc.modulargolems.content.modifier.special.ICooldownSkill;
+import net.miauczel.legendary_monsters.sound.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -45,7 +46,7 @@ public class ObliteratorArmBlockModifier extends GolemModifier implements ICoold
 		if (entity.getRandom().nextFloat() > BLOCK_CHANCE) return;
 		event.setCanceled(true);
 		entity.getPersistentData().putLong(KEY, time);
-		entity.playSound(net.miauczel.legendary_monsters.sound.ModSounds.BLOCK.get(), 1.0F, 0.9F);   // boss 格挡 BLOCK 1.0（pitch 0.9）
+		entity.playSound(ModSounds.BLOCK.get(), 1.0F, 0.9F);   // boss 格挡 BLOCK 1.0（pitch 0.9）
 		LMProxy.obliteratorTeleportBehind(entity, -4.0);
 	}
 

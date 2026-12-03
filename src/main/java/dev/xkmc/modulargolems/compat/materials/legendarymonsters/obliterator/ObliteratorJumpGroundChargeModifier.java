@@ -13,6 +13,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 
@@ -66,7 +67,7 @@ public class ObliteratorJumpGroundChargeModifier extends GolemModifier implement
 		// 起手：怒吼 + 推开周围实体 + 记录朝向
 		float castYaw = LMProxy.roarSmashLeap(golem);
 		golem.getPersistentData().putFloat(KEY_CAST_YAW, castYaw);
-		if (golem.getControllingPassenger() instanceof net.minecraft.world.entity.player.Player) {
+		if (golem.getControllingPassenger() instanceof Player) {
 			// 照末影守卫犬形跳跃：玩家骑乘时直接瞬移到目标上方 / 朝视线前方，而不是普通起跳
 			LivingEntity target = golem.getTarget();
 			if (target != null && target.isAlive() && golem.predicateTarget(target)) {

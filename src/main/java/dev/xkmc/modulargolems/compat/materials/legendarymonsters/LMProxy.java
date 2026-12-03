@@ -1,6 +1,7 @@
 package dev.xkmc.modulargolems.compat.materials.legendarymonsters;
 
 import com.tterrag.registrate.providers.RegistrateRecipeProvider;
+import com.tterrag.registrate.util.entry.ItemEntry;
 import dev.xkmc.l2library.serial.recipe.ConditionalRecipeWrapper;
 import dev.xkmc.modulargolems.init.data.RecipeGen;
 import dev.xkmc.modulargolems.init.loot.MGGLMGen;
@@ -17,6 +18,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -118,7 +120,7 @@ public class LMProxy {
 		}
 	}
 
-	public static void spawnCloudGolemCloud(double x, double y, double z, net.minecraft.world.level.Level level) {
+	public static void spawnCloudGolemCloud(double x, double y, double z, Level level) {
 		try {
 			LMProxyImpl.spawnCloudGolemCloud(x, y, z, level);
 		} catch (Throwable ignored) {
@@ -249,9 +251,9 @@ public class LMProxy {
 	 */
 	private static void armorSmithing(RegistrateRecipeProvider pvd,
 			Ingredient template, Ingredient material,
-			com.tterrag.registrate.util.entry.ItemEntry<? extends Item> helmet,
-			com.tterrag.registrate.util.entry.ItemEntry<? extends Item> chestplate,
-			com.tterrag.registrate.util.entry.ItemEntry<? extends Item> shinguard) {
+			ItemEntry<? extends Item> helmet,
+			ItemEntry<? extends Item> chestplate,
+			ItemEntry<? extends Item> shinguard) {
 		addArmor(pvd, template, material, helmet, GolemItems.BARBARICFLAMEVANGUARD_HELMET.get());
 		addArmor(pvd, template, material, chestplate, GolemItems.BARBARICFLAMEVANGUARD_CHESTPLATE.get());
 		addArmor(pvd, template, material, shinguard, GolemItems.BARBARICFLAMEVANGUARD_SHINGUARD.get());
@@ -259,7 +261,7 @@ public class LMProxy {
 
 	private static void addArmor(RegistrateRecipeProvider pvd,
 			Ingredient template, Ingredient material,
-			com.tterrag.registrate.util.entry.ItemEntry<? extends Item> result, Item base) {
+			ItemEntry<? extends Item> result, Item base) {
 		RecipeGen.unlock(pvd, SmithingTransformRecipeBuilder.smithing(
 						template, Ingredient.of(base), material,
 						RecipeCategory.COMBAT, result.get())::unlocks, base)
@@ -362,7 +364,7 @@ public class LMProxy {
 		} catch (Throwable ignored) {
 		}
 	}
-	public static void teleportFxAt(net.minecraft.world.level.Level level, double x, double y, double z) {
+	public static void teleportFxAt(Level level, double x, double y, double z) {
 		try {
 			LMProxyImpl.teleportFxAt(level, x, y, z);
 		} catch (Throwable ignored) {
@@ -411,7 +413,7 @@ public class LMProxy {
 		}
 	}
 
-	public static boolean cloneBurstChargeHit(LivingEntity golem, int lv, net.minecraft.world.phys.Vec3 dir) {
+	public static boolean cloneBurstChargeHit(LivingEntity golem, int lv, Vec3 dir) {
 		try {
 			return LMProxyImpl.cloneBurstChargeHit(golem, lv, dir);
 		} catch (Throwable ignored) {

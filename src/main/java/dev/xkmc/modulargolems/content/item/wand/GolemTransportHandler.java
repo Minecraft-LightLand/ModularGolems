@@ -8,6 +8,7 @@ import dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
 import dev.xkmc.modulargolems.content.item.golem.GolemHolder;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fml.ModList;
@@ -98,7 +99,7 @@ public class GolemTransportHandler {
 		// 随后 setItemSlot(MAINHAND, 坐骑) 会把那件乘客物品直接覆盖掉 → 乘客"消失"。
 		int mountIdx = items.size() - 1;
 		if (toMainHand) {
-			sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, items.get(mountIdx));
+			sp.setItemSlot(EquipmentSlot.MAINHAND, items.get(mountIdx));
 			for (int i = 0; i < mountIdx; i++) {
 				addGolemToPlayer(sp, items.get(i), owners.get(i));
 			}

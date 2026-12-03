@@ -1,5 +1,6 @@
 package dev.xkmc.modulargolems.compat.materials.cataclysm.armor;
 
+import dev.xkmc.modulargolems.compat.materials.cataclysm.CataEventHandler;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.modifiers.EnderGuardianVoidRuneAttackGoal;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.modifiers.EnderGuardianTeleportSlamModifier;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
@@ -18,7 +19,7 @@ import java.util.List;
  * <p>
  * 本体的 {@code Void_Vortex_Entity} 把拉扯力度（0.075）、范围（±3，高 15）和爆炸威力（2.0）
  * 全部写死在实体内部，没法从外部调参，所以在 MG 侧另加一层：技能召唤涡流时登记一个位置，
- * 之后每 tick 由 {@link dev.xkmc.modulargolems.compat.materials.cataclysm.CataEventHandler}
+ * 之后每 tick 由 {@link CataEventHandler}
  * 驱动，把这层强化场结算掉。
  * <p>
  * 只有穿戴末影守卫护腿时才会登记；位置用持久化数据以字符串存，最多同时保留

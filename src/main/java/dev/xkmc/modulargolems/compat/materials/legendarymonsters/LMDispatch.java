@@ -7,6 +7,7 @@ import dev.xkmc.modulargolems.compat.materials.common.ModDispatch;
 import dev.xkmc.modulargolems.init.loot.MGGLMGen;
 import net.miauczel.legendary_monsters.LegendaryMonsters;
 import net.minecraft.data.DataGenerator;
+import net.minecraftforge.common.MinecraftForge;
 import org.jetbrains.annotations.Nullable;
 
 public class LMDispatch extends ModDispatch {
@@ -17,7 +18,7 @@ public class LMDispatch extends ModDispatch {
 		super(() -> LMClient::new);
 		LMCompatRegistry.register();
 		// 调试：记录传奇 boss 每次切换 attackState（用于识别招式）
-		net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(LMBossDebug::onLivingTick);
+		MinecraftForge.EVENT_BUS.addListener(LMBossDebug::onLivingTick);
 	}
 
 	@Override

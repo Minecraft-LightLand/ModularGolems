@@ -1,6 +1,7 @@
 package dev.xkmc.modulargolems.compat.materials.cataclysm;
 
 import dev.xkmc.cataclysm_mux.GolemCataProxy;
+import dev.xkmc.cataclysm_mux.MWCataProxy;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.MaledictusArmorItem;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.VortexField;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
@@ -39,7 +40,7 @@ public class CataEventHandler {
 			// （它的 tick 只要 horizontalCollision 就立刻取消，大型傀儡起步即碰撞），
 			// 所以冲出去之后由这里补上「真撞到才响」的判定。
 			if (!golem.level().isClientSide() && golem.getPersistentData().getInt("BulwarkDashStart") != 0) {
-				dev.xkmc.cataclysm_mux.MWCataProxy.bulwarkImpactTick(golem);
+				MWCataProxy.bulwarkImpactTick(golem);
 			}
 		}
 	}

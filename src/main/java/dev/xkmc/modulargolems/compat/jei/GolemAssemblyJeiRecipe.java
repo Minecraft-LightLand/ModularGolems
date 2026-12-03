@@ -1,5 +1,6 @@
 package dev.xkmc.modulargolems.compat.jei;
 
+import dev.xkmc.modulargolems.content.core.GolemSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 
@@ -9,7 +10,7 @@ import java.util.List;
  * 一条「傀儡装配台」JEI 配方：模板 + 各部件格材料 → 成品（部件或整只傀儡）。
  * <p>
  * 装配台是按 {@code GolemType} 程序化合成的，没有数据包配方，由 {@link GolemJEIPlugin} 枚举。
- * {@code parts} 恒定长度 5，按 {@link dev.xkmc.modulargolems.content.core.GolemSlot} 顺序
+ * {@code parts} 恒定长度 5，按 {@link GolemSlot} 顺序
  * （UP/LEFT/MIDDLE/RIGHT/DOWN）：
  * <ul>
  *   <li>{@code null} —— 该傀儡类型没有这个部件格，不显示该槽；</li>

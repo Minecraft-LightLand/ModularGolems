@@ -8,6 +8,7 @@ import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
 import dev.xkmc.modulargolems.init.data.MGConfig;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.LivingEntity;
@@ -61,7 +62,7 @@ public class PolarizeModifier extends GolemModifier {
 		GolemPolarizeSound created = new GolemPolarizeSound(golem, ranged,
 				g -> g.getModifiers().containsKey(ACCompatRegistry.POLARIZE.get()));
 		SOUNDS.put(golem.getId(), created);
-		net.minecraft.client.Minecraft.getInstance().getSoundManager().play(created);
+		Minecraft.getInstance().getSoundManager().play(created);
 	}
 	@Override
 	public void onClientTick(AbstractGolemEntity<?, ?> golem, int level) {
