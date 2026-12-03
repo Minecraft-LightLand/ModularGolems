@@ -549,7 +549,7 @@
   "modifier.modulargolems.emerald": "Emerald",
   "modifier.modulargolems.emerald.desc": "Deal %s more damage to illagers",
   "modifier.modulargolems.emergency_escape": "Emergency Escape",
-  "modifier.modulargolems.emergency_escape.desc": "When health drops below %s of max health, highlights itself and teleports to the owner after %s seconds. Only the first upgrade consumes an upgrade slot.",
+  "modifier.modulargolems.emergency_escape.desc": "When health drops below %s of max health, highlights itself and returns to the owner's inventory after %s seconds. Does nothing when the owner is absent. Only the first upgrade consumes an upgrade slot.",
   "modifier.modulargolems.ender_guardian_hug": "Rocket Fist",
   "modifier.modulargolems.ender_guardian_hug.desc": "Teleport to the predicted target position and unleash heavy damage.",
   "modifier.modulargolems.ender_guardian_rocket_punch": "Gravity Charge",
