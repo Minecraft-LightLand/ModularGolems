@@ -29,15 +29,16 @@ public class GolemPart<T extends AbstractGolemEntity<T, P>, P extends IGolemPart
 
 	public static final List<GolemPart<?, ?>> LIST = new ArrayList<>();
 
-	private static final String KEY = "golem_material";
+	/** 部件 NBT 里记录材质的键。配方等外部代码需要它拼 PartialNBTIngredient。 */
+	public static final String NBT_KEY = "golem_material";
 
 	public static Optional<ResourceLocation> getMaterial(ItemStack stack) {
 		return Optional.ofNullable(stack.getTag())
-				.map(e -> e.contains(KEY) ? new ResourceLocation(e.getString(KEY)) : null);
+				.map(e -> e.contains(NBT_KEY) ? new ResourceLocation(e.getString(NBT_KEY)) : null);
 	}
 
 	public static ItemStack setMaterial(ItemStack stack, ResourceLocation material) {
-		stack.getOrCreateTag().putString(KEY, material.toString());
+		stack.getOrCreateTag().putString(NBT_KEY, material.toString());
 		return stack;
 	}
 
