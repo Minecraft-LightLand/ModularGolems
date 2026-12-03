@@ -26,6 +26,7 @@ import dev.xkmc.modulargolems.content.menu.table.GolemUpgradeScreen;
 import dev.xkmc.modulargolems.content.menu.target.TargetConfigMenu;
 import dev.xkmc.modulargolems.content.menu.target.TargetConfigScreen;
 import dev.xkmc.modulargolems.content.recipe.GolemAssembleRecipe;
+import dev.xkmc.modulargolems.content.recipe.GolemPartSmeltingRecipe;
 import dev.xkmc.modulargolems.content.recipe.GolemReplaceRecipe;
 import dev.xkmc.modulargolems.content.recipe.GolemSmithAddSlotRecipe;
 import dev.xkmc.modulargolems.init.ModularGolems;
@@ -52,6 +53,10 @@ public class GolemMiscs {
 			reg("golem_assemble", () -> new AbstractShapedRecipe.Serializer<>(GolemAssembleRecipe::new));
 	public static final RegistryEntry<AbstractShapedRecipe.Serializer<GolemReplaceRecipe>> REPLACE =
 			reg("golem_replace_part", () -> new AbstractShapedRecipe.Serializer<>(GolemReplaceRecipe::new));
+	public static final RegistryEntry<RecipeSerializer<GolemPartSmeltingRecipe>> PART_SMELTING =
+			reg("golem_part_smelting", GolemPartSmeltingRecipe.Serializer::new);
+	public static final RegistryEntry<RecipeSerializer<GolemPartSmeltingRecipe.Blasting>> PART_BLASTING =
+			reg("golem_part_blasting", GolemPartSmeltingRecipe.BlastingSerializer::new);
 	public static final RegistryEntry<AbstractSmithingRecipe.Serializer<GolemSmithAddSlotRecipe>> SMITH_ADD_SLOT =
 			reg("golem_add_slot", () -> new AbstractSmithingRecipe.Serializer<>(GolemSmithAddSlotRecipe::new));
 
