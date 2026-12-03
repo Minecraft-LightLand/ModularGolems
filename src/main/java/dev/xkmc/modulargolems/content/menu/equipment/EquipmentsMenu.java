@@ -4,6 +4,7 @@ import dev.xkmc.l2library.base.menu.base.BaseContainerMenu;
 import dev.xkmc.l2library.base.menu.base.PredSlot;
 import dev.xkmc.l2library.base.menu.base.SpriteManager;
 import dev.xkmc.l2library.util.Proxy;
+import dev.xkmc.l2screentracker.screen.source.PlayerSlot;
 import dev.xkmc.l2serial.util.Wrappers;
 import dev.xkmc.mob_weapon_api.api.ai.ItemWrapper;
 import dev.xkmc.modulargolems.content.core.GolemMenuControl;
@@ -58,21 +59,19 @@ public class EquipmentsMenu extends BaseContainerMenu<EquipmentsMenu> {
 	public final GolemMenuControl<?> ctrl;
 	@Nullable
 	private final ItemStack sourceStack;
-	private final int sourceInvSlot;
 	@Nullable
-	private final Container sourceContainer;
+	private final PlayerSlot<?> sourceSlot;
 
 	protected EquipmentsMenu(MenuType<?> type, int wid, Inventory plInv, @Nullable AbstractGolemEntity<?, ?> golem) {
-		this(type, wid, plInv, golem, null, -1, null);
+		this(type, wid, plInv, golem, null, null);
 	}
 
 	protected EquipmentsMenu(MenuType<?> type, int wid, Inventory plInv, @Nullable AbstractGolemEntity<?, ?> golem,
-							@Nullable ItemStack sourceStack, int sourceInvSlot, @Nullable Container sourceContainer) {
+							@Nullable ItemStack sourceStack, @Nullable PlayerSlot<?> sourceSlot) {
 		super(type, wid, plInv, MANAGER, EquipmentsContainer::new, false);
 		this.golem = golem;
 		this.sourceStack = sourceStack;
-		this.sourceInvSlot = sourceInvSlot;
-		this.sourceContainer = sourceContainer;
+		this.sourceSlot = sourceSlot;
 		if (golem == null) {
 			ctrl = null;
 			return;
@@ -83,19 +82,19 @@ public class EquipmentsMenu extends BaseContainerMenu<EquipmentsMenu> {
 
 	public static EquipmentsMenu fromNetworkItem(MenuType<EquipmentsMenu> type, int wid, Inventory inv, FriendlyByteBuf buf) {
 		ItemStack stack = buf.readItem();
-		int slot = buf.readInt();
-		return createItemMenu(type, wid, inv, stack, inv, slot);
+		PlayerSlot<?> slot = PlayerSlot.read(buf);
+		return createItemMenu(type, wid, inv, stack, slot);
 	}
 
 	public static EquipmentsMenu createItemMenu(MenuType<EquipmentsMenu> type, int wid, Inventory inv, ItemStack stack,
-												@Nullable Container container, int invSlot) {
+												PlayerSlot<?> slot) {
 		AbstractGolemEntity<?, ?> dummy = stack.getItem() instanceof GolemHolder<?, ?> holder
 				? holder.createDummy(stack, inv.player.level()) : null;
-		return new EquipmentsMenu(type, wid, inv, dummy, stack, invSlot, container);
+		return new EquipmentsMenu(type, wid, inv, dummy, stack, slot);
 	}
 
 	public boolean isItemMode() {
-		return sourceStack != null;
+		return sourceStack != null && sourceSlot != null;
 	}
 
 	@Nullable
@@ -103,8 +102,9 @@ public class EquipmentsMenu extends BaseContainerMenu<EquipmentsMenu> {
 		return sourceStack;
 	}
 
-	public int getSourceSlot() {
-		return sourceInvSlot;
+	@Nullable
+	public PlayerSlot<?> getSourceSlot() {
+		return sourceSlot;
 	}
 
 	/** 立即把 dummy 状态写回物品（皮肤、形态外观等不走槽位同步的改动）。 */
@@ -119,14 +119,16 @@ public class EquipmentsMenu extends BaseContainerMenu<EquipmentsMenu> {
 	}
 
 	private void saveSource() {
-		if (sourceStack == null || golem == null || sourceContainer == null) return;
+		if (sourceStack == null || sourceSlot == null || golem == null) return;
 		if (inventory.player.level().isClientSide) return;
+		ItemStack actual = sourceSlot.getItem(inventory.player);
+		if (actual != sourceStack || actual.isEmpty() || !(actual.getItem() instanceof GolemHolder<?, ?>)) return;
 		@SuppressWarnings({"rawtypes", "unchecked"})
 		ItemStack ans = GolemHolder.setEntity((AbstractGolemEntity) golem);
 		// 只覆盖 setEntity 会写的那些键，保留展示/图标等它不处理的 tag，避免每 tick 把它们抹掉
 		CompoundTag src = ans.getTag();
 		if (src == null) return;
-		CompoundTag dst = sourceStack.getOrCreateTag();
+		CompoundTag dst = actual.getOrCreateTag();
 		for (String key : src.getAllKeys()) dst.put(key, src.get(key).copy());
 	}
 
@@ -134,8 +136,9 @@ public class EquipmentsMenu extends BaseContainerMenu<EquipmentsMenu> {
 	@Override
 	public void broadcastChanges() {
 		super.broadcastChanges();
-		if (sourceStack == null || golem == null || sourceContainer == null || sourceInvSlot < 0 || inventory.player.level().isClientSide) return;
-		if (sourceContainer.getItem(sourceInvSlot) != sourceStack) {
+		if (sourceStack == null || sourceSlot == null || golem == null || inventory.player.level().isClientSide) return;
+		ItemStack actual = sourceSlot.getItem(inventory.player);
+		if (actual != sourceStack || actual.isEmpty() || !(actual.getItem() instanceof GolemHolder<?, ?>)) {
 			inventory.player.closeContainer();
 			return;
 		}
@@ -149,7 +152,7 @@ public class EquipmentsMenu extends BaseContainerMenu<EquipmentsMenu> {
 	}
 
 	private boolean isSourceSlot(int slotId, Player player) {
-		if (sourceStack == null || sourceContainer == null || slotId < 0 || slotId >= slots.size()) return false;
+		if (sourceStack == null || sourceSlot == null || slotId < 0 || slotId >= slots.size()) return false;
 		Slot slot = slots.get(slotId);
 		if (slot.getItem().isEmpty()) return false;
 		return slot.getItem() == sourceStack || ItemStack.matches(slot.getItem(), sourceStack);

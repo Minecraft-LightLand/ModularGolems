@@ -38,6 +38,7 @@ import dev.xkmc.modulargolems.editor.base.EditorText;
 import dev.xkmc.modulargolems.editor.util.GolemEditorLang;
 import dev.xkmc.modulargolems.events.GolemAttackListener;
 import dev.xkmc.modulargolems.events.GolemDispenserBehaviors;
+import dev.xkmc.modulargolems.events.GolemSlotClickListener;
 import dev.xkmc.modulargolems.events.WeaponAttackListener;
 import dev.xkmc.modulargolems.init.advancement.GolemTriggers;
 import dev.xkmc.modulargolems.init.data.*;
@@ -67,6 +68,7 @@ public class ModularGolems {
 	public static final Logger LOGGER = LogManager.getLogger();
 	public static final L2Registrate REGISTRATE = new L2Registrate(MODID);
 	public static final IEventBus MOD_BUS = FMLJavaModLoadingContext.get().getModEventBus();
+	public static final GolemSlotClickListener SLOT_CLICK = new GolemSlotClickListener();
 
 	public static final PacketHandlerWithConfig HANDLER = new PacketHandlerWithConfig(
 			new ResourceLocation(ModularGolems.MODID, "main"), 6,
@@ -76,8 +78,8 @@ public class ModularGolems {
 			e -> e.create(SetItemFilterToServer.class, NetworkDirection.PLAY_TO_SERVER),
 			e -> e.create(OpenConfigMenuToServer.class, NetworkDirection.PLAY_TO_SERVER),
 			e -> e.create(OpenEquipmentMenuToServer.class, NetworkDirection.PLAY_TO_SERVER),
-			e -> e.create(OpenItemEquipmentMenuToServer.class, NetworkDirection.PLAY_TO_SERVER),
-			e -> e.create(dev.xkmc.modulargolems.compat.curio.OpenItemCurioMenuToServer.class, NetworkDirection.PLAY_TO_SERVER),
+			e -> e.create(OpenItemEquipmentMenuToServer.class, OpenItemEquipmentMenuToServer::fromNetwork, NetworkDirection.PLAY_TO_SERVER),
+			e -> e.create(dev.xkmc.modulargolems.compat.curio.OpenItemCurioMenuToServer.class, dev.xkmc.modulargolems.compat.curio.OpenItemCurioMenuToServer::fromNetwork, NetworkDirection.PLAY_TO_SERVER),
 			e -> e.create(OpenTableMenuToServer.class, NetworkDirection.PLAY_TO_SERVER),
 			e -> e.create(TrackerSyncToClient.class, NetworkDirection.PLAY_TO_CLIENT),
 			e -> e.create(TrackerHeartBeatToServer.class, NetworkDirection.PLAY_TO_SERVER),

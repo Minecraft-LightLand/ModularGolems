@@ -23,7 +23,7 @@ public class GolemCurioTab extends GolemTabBase<EquipmentGroup, GolemCurioTab> {
 	public void onTabClicked() {
 		if (manager.token.isItemMode()) {
 			// 物品界面：世界里没有实体，走物品版饰品界面（改动实时写回物品）
-			ModularGolems.HANDLER.toServer(OpenItemCurioMenuToServer.of(manager.token.source.copy(), manager.token.sourceSlot));
+			ModularGolems.HANDLER.toServer(OpenItemCurioMenuToServer.of(manager.token.sourceSlot));
 			return;
 		}
 		ModularGolems.HANDLER.toServer(new OpenEquipmentMenuToServer(manager.token.golem.getUUID(), OpenEquipmentMenuToServer.Type.CURIOS));

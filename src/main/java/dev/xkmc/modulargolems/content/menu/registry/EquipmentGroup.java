@@ -1,5 +1,6 @@
 package dev.xkmc.modulargolems.content.menu.registry;
 
+import dev.xkmc.l2screentracker.screen.source.PlayerSlot;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.menu.tabs.GolemTabGroup;
 import net.minecraft.world.item.ItemStack;
@@ -15,13 +16,14 @@ public class EquipmentGroup extends GolemTabGroup<EquipmentGroup> {
 	 */
 	@Nullable
 	public final ItemStack source;
-	public final int sourceSlot;
+	@Nullable
+	public final PlayerSlot<?> sourceSlot;
 
 	public EquipmentGroup(AbstractGolemEntity<?, ?> golem) {
-		this(golem, null, -1);
+		this(golem, null, null);
 	}
 
-	public EquipmentGroup(AbstractGolemEntity<?, ?> golem, @Nullable ItemStack source, int sourceSlot) {
+	public EquipmentGroup(AbstractGolemEntity<?, ?> golem, @Nullable ItemStack source, @Nullable PlayerSlot<?> sourceSlot) {
 		super(GolemTabRegistry.LIST_EQUIPMENT);
 		this.golem = golem;
 		this.source = source;
@@ -29,7 +31,7 @@ public class EquipmentGroup extends GolemTabGroup<EquipmentGroup> {
 	}
 
 	public boolean isItemMode() {
-		return source != null;
+		return source != null && sourceSlot != null;
 	}
 
 }

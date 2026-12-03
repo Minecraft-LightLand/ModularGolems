@@ -1,5 +1,6 @@
 package dev.xkmc.modulargolems.content.menu.attribute;
 
+import dev.xkmc.l2screentracker.screen.source.PlayerSlot;
 import dev.xkmc.l2tabs.init.data.L2TabsLangData;
 import dev.xkmc.l2tabs.tabs.contents.AttributeEntry;
 import dev.xkmc.l2tabs.tabs.contents.BaseTextScreen;
@@ -51,13 +52,14 @@ public class AttributeScreen extends BaseTextScreen implements ITabScreen {
 	private final AbstractGolemEntity<?, ?> golem;
 	@Nullable
 	private final ItemStack source;
-	private final int sourceSlot;
+	@Nullable
+	private final PlayerSlot<?> sourceSlot;
 
 	public AttributeScreen(AbstractGolemEntity<?, ?> golem, Component title) {
-		this(golem, title, null, -1);
+		this(golem, title, null, null);
 	}
 
-	public AttributeScreen(AbstractGolemEntity<?, ?> golem, Component title, @Nullable ItemStack source, int sourceSlot) {
+	public AttributeScreen(AbstractGolemEntity<?, ?> golem, Component title, @Nullable ItemStack source, @Nullable PlayerSlot<?> sourceSlot) {
 		super(title, new ResourceLocation("l2tabs:textures/gui/empty.png"));
 		this.golem = golem;
 		this.source = source;

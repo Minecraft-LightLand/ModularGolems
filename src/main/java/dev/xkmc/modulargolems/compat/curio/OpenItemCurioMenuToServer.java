@@ -1,59 +1,51 @@
 package dev.xkmc.modulargolems.compat.curio;
 
-import dev.xkmc.l2serial.network.SerialPacketBase;
-import dev.xkmc.l2serial.serialization.SerialClass;
+import dev.xkmc.l2screentracker.screen.source.PlayerSlot;
+import dev.xkmc.l2serial.network.SimplePacketBase;
 import dev.xkmc.modulargolems.content.item.golem.GolemHolder;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkHooks;
 
+import java.util.function.Supplier;
+
 /**
  * 由背包里的傀儡物品打开饰品界面。物品没有实体，服务端按物品数据造 dummy，界面里读写的饰品都写回物品。
  */
-@SerialClass
-public class OpenItemCurioMenuToServer extends SerialPacketBase {
+public class OpenItemCurioMenuToServer extends SimplePacketBase {
 
-	@SerialClass.SerialField
-	public ItemStack stack = ItemStack.EMPTY;
-	@SerialClass.SerialField
-	public int slot = -1;
+	private PlayerSlot<?> slot;
 
-	public static OpenItemCurioMenuToServer of(ItemStack stack, int slot) {
-		var ans = new OpenItemCurioMenuToServer();
-		ans.stack = stack;
-		ans.slot = slot;
-		return ans;
+	public OpenItemCurioMenuToServer() {
+	}
+
+	private OpenItemCurioMenuToServer(PlayerSlot<?> slot) {
+		this.slot = slot;
+	}
+
+	public static OpenItemCurioMenuToServer of(PlayerSlot<?> slot) {
+		return new OpenItemCurioMenuToServer(slot);
+	}
+
+	public static OpenItemCurioMenuToServer fromNetwork(FriendlyByteBuf buf) {
+		return new OpenItemCurioMenuToServer(PlayerSlot.read(buf));
 	}
 
 	@Override
-	public void handle(NetworkEvent.Context context) {
-		var player = context.getSender();
+	public void write(FriendlyByteBuf buf) {
+		slot.write(buf);
+	}
+
+	@Override
+	public void handle(Supplier<NetworkEvent.Context> context) {
+		var player = context.get().getSender();
 		if (player == null) return;
-		var inv = player.getInventory();
-		ItemStack found = ItemStack.EMPTY;
-		int foundSlot = -1;
-		// 优先按槽位找（不依赖 NBT 完全相等）
-		if (slot >= 0 && slot < inv.getContainerSize()) {
-			ItemStack cur = inv.getItem(slot);
-			if (cur.getItem() instanceof GolemHolder<?, ?>) {
-				found = cur;
-				foundSlot = slot;
-			}
-		}
-		if (found.isEmpty()) {
-			for (int i = 0; i < inv.getContainerSize(); i++) {
-				ItemStack cur = inv.getItem(i);
-				if (!(cur.getItem() instanceof GolemHolder<?, ?>)) continue;
-				if (!ItemStack.matches(cur, stack)) continue;
-				found = cur;
-				foundSlot = i;
-				break;
-			}
-		}
-		if (found.isEmpty()) return;
+		ItemStack found = slot.getItem(player);
+		if (!(found.getItem() instanceof GolemHolder<?, ?>)) return;
 		// dummy 造不出来时不要发界面包，否则 createMenu 返回 null 会在服务端 NPE
 		if (GolemItemCuriosMenuPvd.createDummy(found, player.level()) == null) return;
-		var pvd = new GolemItemCuriosMenuPvd(found, foundSlot, 0);
+		var pvd = new GolemItemCuriosMenuPvd(found, slot, 0);
 		NetworkHooks.openScreen(player, pvd, pvd::writeBuffer);
 	}
 

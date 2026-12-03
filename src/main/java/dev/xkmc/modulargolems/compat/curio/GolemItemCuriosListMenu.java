@@ -1,6 +1,7 @@
 package dev.xkmc.modulargolems.compat.curio;
 
 import dev.xkmc.l2library.util.Proxy;
+import dev.xkmc.l2screentracker.screen.source.PlayerSlot;
 import dev.xkmc.l2tabs.compat.BaseCuriosListMenu;
 import dev.xkmc.l2tabs.compat.CuriosEventHandler;
 import dev.xkmc.l2tabs.compat.CuriosWrapper;
@@ -25,7 +26,7 @@ public class GolemItemCuriosListMenu extends BaseCuriosListMenu<GolemItemCuriosL
 	@Nullable
 	public static GolemItemCuriosListMenu fromNetwork(MenuType<GolemItemCuriosListMenu> type, int wid, Inventory plInv, FriendlyByteBuf buf) {
 		ItemStack stack = buf.readItem();
-		int slot = buf.readInt();
+		PlayerSlot<?> slot = PlayerSlot.read(buf);
 		int page = buf.readInt();
 		var level = Proxy.getClientWorld();
 		if (level == null) return null;
@@ -35,9 +36,9 @@ public class GolemItemCuriosListMenu extends BaseCuriosListMenu<GolemItemCuriosL
 	}
 
 	public final ItemStack sourceStack;
-	public final int sourceSlot;
+	public final PlayerSlot<?> sourceSlot;
 
-	protected GolemItemCuriosListMenu(MenuType<?> type, int wid, Inventory plInv, ItemStack stack, int slot, CuriosWrapper curios) {
+	protected GolemItemCuriosListMenu(MenuType<?> type, int wid, Inventory plInv, ItemStack stack, PlayerSlot<?> slot, CuriosWrapper curios) {
 		super(type, wid, plInv, curios);
 		this.sourceStack = stack;
 		this.sourceSlot = slot;
@@ -46,9 +47,8 @@ public class GolemItemCuriosListMenu extends BaseCuriosListMenu<GolemItemCuriosL
 	/** 把 dummy 当前状态写回背包里那件物品。 */
 	private void saveSource() {
 		if (inventory.player.level().isClientSide) return;
-		if (sourceSlot < 0 || sourceSlot >= inventory.getContainerSize()) return;
-		ItemStack actual = inventory.getItem(sourceSlot);
-		if (!(actual.getItem() instanceof GolemHolder<?, ?>)) return;
+		ItemStack actual = sourceSlot.getItem(inventory.player);
+		if (actual != sourceStack || actual.isEmpty() || !(actual.getItem() instanceof GolemHolder<?, ?>)) return;
 		if (!(curios.entity instanceof AbstractGolemEntity<?, ?> golem)) return;
 		@SuppressWarnings({"rawtypes", "unchecked"})
 		ItemStack ans = GolemHolder.setEntity((AbstractGolemEntity) golem);
@@ -61,9 +61,9 @@ public class GolemItemCuriosListMenu extends BaseCuriosListMenu<GolemItemCuriosL
 	@Override
 	public void broadcastChanges() {
 		super.broadcastChanges();
-		if (sourceSlot >= 0 && sourceSlot < inventory.getContainerSize()) {
-			ItemStack actual = inventory.getItem(sourceSlot);
-			if (!(actual.getItem() instanceof GolemHolder<?, ?>)) {
+		if (!inventory.player.level().isClientSide) {
+			ItemStack actual = sourceSlot.getItem(inventory.player);
+			if (actual != sourceStack || actual.isEmpty() || !(actual.getItem() instanceof GolemHolder<?, ?>)) {
 				inventory.player.closeContainer();
 				return;
 			}

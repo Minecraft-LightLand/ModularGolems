@@ -1,5 +1,6 @@
 package dev.xkmc.modulargolems.compat.curio;
 
+import dev.xkmc.l2screentracker.screen.source.PlayerSlot;
 import dev.xkmc.l2tabs.compat.CuriosWrapper;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.item.golem.GolemHolder;
@@ -19,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
  * 关闭/变化时再写回物品（{@code GolemHolder.setEntity} 会把 {@code ForgeCaps} 一起存进 golem_entity，
  * 饰品正是存在那个能力里）。
  */
-public record GolemItemCuriosMenuPvd(ItemStack stack, int slot, int page) implements IMenuPvd {
+public record GolemItemCuriosMenuPvd(ItemStack stack, PlayerSlot<?> slot, int page) implements IMenuPvd {
 
 	@Override
 	public Component getDisplayName() {
@@ -28,7 +29,7 @@ public record GolemItemCuriosMenuPvd(ItemStack stack, int slot, int page) implem
 
 	public void writeBuffer(FriendlyByteBuf buf) {
 		buf.writeItem(stack);
-		buf.writeInt(slot);
+		slot.write(buf);
 		buf.writeInt(page);
 	}
 
@@ -41,9 +42,11 @@ public record GolemItemCuriosMenuPvd(ItemStack stack, int slot, int page) implem
 	public AbstractContainerMenu createMenu(int wid, Inventory inv, Player player) {
 		var compat = CurioCompatRegistry.get();
 		if (compat == null) return null;
-		AbstractGolemEntity<?, ?> dummy = createDummy(stack, player.level());
+		ItemStack found = slot.getItem(player);
+		if (!(found.getItem() instanceof GolemHolder<?, ?>)) return null;
+		AbstractGolemEntity<?, ?> dummy = createDummy(found, player.level());
 		if (dummy == null) return null;
-		return new GolemItemCuriosListMenu(compat.itemMenuType.get(), wid, inv, stack, slot, new CuriosWrapper(dummy, page));
+		return new GolemItemCuriosListMenu(compat.itemMenuType.get(), wid, inv, found, slot, new CuriosWrapper(dummy, page));
 	}
 
 }
