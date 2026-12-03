@@ -13,7 +13,10 @@ import com.eeeab.eeeabsmobs.sever.entity.effect.projectile.EntityAnnihilatorMiss
 import com.eeeab.eeeabsmobs.sever.entity.util.damage.ModDamageSource;
 import com.eeeab.eeeabsmobs.sever.entity.util.ShockWaveUtils;
 import com.eeeab.eeeabsmobs.sever.init.EffectInit;
+import com.eeeab.eeeabsmobs.sever.init.ParticleInit;
 import com.eeeab.eeeabsmobs.sever.init.SoundInit;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -39,6 +42,39 @@ import javax.annotation.Nullable;
  * an {@code isClientSide} check that returns before the call.
  */
 public class EEEABProxyImpl {
+
+	/**
+	 * 歼击者锯刃命中：在命中点播放 {@code item.chainsword.cut_hit} 音效并喷 {@code HIT_CUT} 粒子。
+	 * 参数对齐 eeeab 的 {@code ServerEventHandler}：音量 0.5、音调 0.9（对应撕裂 0 层），
+	 * 粒子用 count=0 + 三个方向速度 1.0（此处的 count 为 0 时方向参数表示速度）。
+	 * <p>
+	 * 音效播在命中点而非傀儡身上：锯刃的打击点在目标处，玩家听到的方位才对。
+	 */
+	public static void chainswordHitEffect(LivingEntity golem, Vec3 pos, float speed) {
+		Level level = golem.level();
+		if (level.isClientSide) return;
+		level.playSound(null, pos.x, pos.y, pos.z, SoundInit.CHAINSWORD_HIT_CUT.get(),
+				SoundSource.PLAYERS, 0.5F, 0.9F);
+		if (level instanceof ServerLevel sl) {
+			sl.sendParticles(ParticleInit.HIT_CUT.get(), pos.x, pos.y, pos.z,
+					0, 1.0D, 1.0D, 1.0D, speed);
+		}
+	}
+
+	/**
+	 * 谴雷战斧「左键近战命中」音效：{@code giant_axe_hit}（实际素材是
+	 * {@code eeeabsmobs:effect/anvil_land}，靠 0.2 的低音调压成沉闷的巨斧砸击感）。
+	 * <p>
+	 * 参数对齐 eeeab 的 {@code ItemDoomboltAxe#hurtEnemy}：音量 1.0、音调 0.2。
+	 * 注意不要用 {@code DOOMBOLTAXE_HIT}——那是投掷出去的斧头命中目标时的穿刺音
+	 * （{@code EntityThrownDoomboltAxe} 专用），不是近战挥砍。
+	 */
+	public static void giantAxeHitSound(LivingEntity golem, Vec3 pos) {
+		Level level = golem.level();
+		if (level.isClientSide) return;
+		level.playSound(null, pos.x, pos.y, pos.z, SoundInit.GIANT_AXE_HIT.get(),
+				SoundSource.PLAYERS, 1.0F, 0.2F);
+	}
 
 	private static final double MISSILE_POD_HEIGHT_FACTOR = 0.65;
 	private static final Vec3 UP = new Vec3(0, 1, 0);

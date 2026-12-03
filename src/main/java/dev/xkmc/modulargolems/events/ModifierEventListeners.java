@@ -4,10 +4,12 @@ import dev.xkmc.modulargolems.content.capability.GolemConfigCapability;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.common.GolemFlags;
 import dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity;
+import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
 import dev.xkmc.modulargolems.content.entity.targeting.TargetManager;
 import dev.xkmc.modulargolems.content.modifier.special.ChargeHelper;
 import dev.xkmc.modulargolems.content.modifier.special.GuardianRescueModifier;
 import dev.xkmc.modulargolems.content.item.card.ClickEntityFilterCard;
+import dev.xkmc.modulargolems.content.item.equipments.IAttackListenerWeapon;
 import dev.xkmc.modulargolems.init.ModularGolems;
 import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.init.registrate.GolemModifiers;
@@ -24,6 +26,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.TickEvent;
@@ -62,6 +65,22 @@ public class ModifierEventListeners {
 		if (event.getEntity() instanceof AbstractGolemEntity<?, ?> entity) {
 			// 遍历该傀儡的所有修饰符（modifiers），并调用每个修饰符的onGolemSpawn方法，传入傀儡实例和修饰符的值，以便对傀儡的属性进行初始化或修改
 			entity.getModifiers().forEach((k, v) -> k.onGolemSpawn(entity, v));
+		}
+	}
+
+	/**
+	 * 武器命中音效：照 eeeab 的做法挂在原生 {@code LivingHurtEvent} 上——
+	 * 它们的 {@code ServerEventHandler#onLivingEntityHurt} 就是在这里判断攻击者主手物品、
+	 * 再 {@code playSound}。不要用 l2damagetracker 的 {@code AttackCache} 回调，那条链路
+	 * 要求 {@code source.is(L2DamageTypes.DIRECT)} 且只在特定 Stage 派发，实测拿不到。
+	 */
+	@SubscribeEvent
+	public static void onWeaponMeleeHit(LivingHurtEvent event) {
+		if (event.getEntity().level().isClientSide()) return;
+		if (!(event.getSource().getEntity() instanceof MetalGolemEntity golem)) return;
+		ItemStack stack = golem.getMainHandItem();
+		if (stack.getItem() instanceof IAttackListenerWeapon weapon) {
+			weapon.onMeleeHit(golem, stack, event.getEntity());
 		}
 	}
 
