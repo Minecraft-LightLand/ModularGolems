@@ -10,22 +10,22 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import javax.annotation.Nullable;
 
 public interface GolemImpls extends
-		PowerableMob, TransientStateContainer.View,
-		GolemReforgeImpl, GolemConfigImpl, GolemTrackerImpl, GolemInvManager.View, GolemPermissionImpl, GolemTargetImpl,
-		GolemBeamImpl, GolemUseItemImpl {
+		PowerableMob,
+		TransientStateContainer.View,
+		GolemInvManager.View,
+		GolemReforgeImpl,
+		GolemConfigImpl,
+		GolemTrackerImpl,
+		GolemPermissionImpl,
+		GolemTargetImpl,
+		GolemBeamImpl,
+		GolemUseItemImpl,
+		GolemAttackModeImpl {
 
 	default void checkRide(LivingEntity target) {
 	}
 
 	default boolean isInSittingPose() {
-		return false;
-	}
-
-	default boolean hasRangeAttack() {
-		return false;
-	}
-
-	default boolean canSweep() {
 		return false;
 	}
 

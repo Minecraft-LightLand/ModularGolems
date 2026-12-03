@@ -5,28 +5,27 @@
 	"compatibilityLevel": "JAVA_17",
 	"refmap": "modulargolems.refmap.json",
 	"mixins": [
-		"compat.SeekingArrowAllyMixin",
 		"AbstractArrowMixin",
-		"compat.BeltDeployerCallbacksMixin",
-		"compat.EntityAxeAttackMixin",
 		"EntityMixin",
 		"ExperienceOrbAccessor",
-		"FlameStrikeExplodeMixin",
 		"ForgeInternalHandlerAccessor",
-		"GolemPassengerPickMixin",
-		"GumballEntityMixin",
-		"IgnisExplosionMixin",
 		"LivingEntityMixin",
 		"PlayerMixin",
 		"ServerLevelMixin",
+		"compat.BeltDeployerCallbacksMixin",
+		"compat.EntityAxeAttackMixin",
+		"compat.FlameStrikeExplodeMixin",
+		"compat.GumballEntityMixin",
+		"compat.IgnisExplosionMixin",
+		"compat.SeekingArrowAllyMixin",
 		"compat.SoulTridentPillarExplosionMixin"
 	],
 	"client": [
 		"ScreenMixin",
-		"compat.SoulTridentTextureMixin",
-		"compat.SoulPillarExplosionEntityAppearanceMixin",
 		"compat.ItemTickableSoundMixin",
-		"compat.RaygunGunOffsetMixin"
+		"compat.RaygunGunOffsetMixin",
+		"compat.SoulPillarExplosionEntityAppearanceMixin",
+		"compat.SoulTridentTextureMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0
