@@ -9,10 +9,7 @@
 		"EntityMixin",
 		"ExperienceOrbAccessor",
 		"ForgeInternalHandlerAccessor",
-		"FlameStrikeExplodeMixin",
 		"GolemPassengerPickMixin",
-		"GumballEntityMixin",
-		"IgnisExplosionMixin",
 		"LivingEntityMixin",
 		"PlayerMixin",
 		"ServerLevelMixin",
@@ -29,11 +26,7 @@
 		"compat.ItemTickableSoundMixin",
 		"compat.RaygunGunOffsetMixin",
 		"compat.SoulPillarExplosionEntityAppearanceMixin",
-		"compat.SoulTridentTextureMixin"
-		"SoulTridentTextureMixin",
-		"SoulPillarExplosionEntityAppearanceMixin",
-		"ItemTickableSoundMixin",
-		"RaygunGunOffsetMixin",
+		"compat.SoulTridentTextureMixin",
 		"GolemRideCameraMixin"
 	],
 	"injectors": {
