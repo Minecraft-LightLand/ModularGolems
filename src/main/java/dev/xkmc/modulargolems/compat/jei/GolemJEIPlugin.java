@@ -103,7 +103,10 @@ public class GolemJEIPlugin implements IModPlugin {
 
 	@Override
 	public void registerCategories(IRecipeCategoryRegistration registration) {
-		registration.addRecipeCategories(new GolemAssemblyJeiCategory(registration.getJeiHelpers().getGuiHelper(), defaultGolemIcon()), new GolemPartDropJeiCategory(registration.getJeiHelpers().getGuiHelper()));
+		var jeiHelpers = registration.getJeiHelpers();
+		registration.addRecipeCategories(
+				new GolemAssemblyJeiCategory(jeiHelpers.getGuiHelper(), defaultGolemIcon()),
+				new GolemPartDropJeiCategory(jeiHelpers.getGuiHelper(), jeiHelpers.getModIdHelper()));
 	}
 
 	@Override
