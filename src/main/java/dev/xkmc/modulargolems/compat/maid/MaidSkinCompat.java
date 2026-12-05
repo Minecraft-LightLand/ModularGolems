@@ -8,6 +8,8 @@ import com.github.tartaricacid.touhoulittlemaid.item.ItemGarageKit;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.xkmc.modulargolems.content.entity.common.GolemBannerUtil;
 import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
+import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
+import dev.xkmc.modulargolems.util.StandingRiderUtil;
 import dev.xkmc.modulargolems.content.entity.humanoid.skin.ClientSkinDispatch;
 import dev.xkmc.modulargolems.content.entity.humanoid.skin.SpecialRenderSkin;
 import dev.xkmc.modulargolems.content.menu.equipment.EquipmentsScreen;
@@ -28,6 +30,14 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 public class MaidSkinCompat {
 
 	private static final ResourceLocation MAID_BUTTON = new ResourceLocation("touhou_little_maid", "textures/gui/maid_gui_button.png");
+
+	/**
+	 * 女仆模型站在大型傀儡肩鞍「中间站立位」时的额外抬高（格）。
+	 * <p>
+	 * 中间位是站姿，女仆模型比普通人形矮一截，沿用坐姿的补偿会陷进肩鞍里。
+	 * 穿模就调大，浮空就调小。
+	 */
+	private static final float CENTER_STAND_LIFT = 0.3F;
 
 	private static EntityMaidRenderer RENDERER;
 
@@ -71,6 +81,42 @@ public class MaidSkinCompat {
 		RENDERER = new EntityMaidRenderer(event.getContext());
 	}
 
+	/**
+	 * 这个傀儡是不是坐在大型傀儡双肩鞍的「中间站立位」。
+	 * <p>
+	 * 那里要求站姿，女仆模型的高度补偿和坐姿不同，需要单独判断。
+	 */
+	private static boolean isCenterStanding(HumanoidGolemEntity golem) {
+		// 站姿渲染期间 getVehicle() 会被遮蔽成 null，所以先看标记再退回坐骑判断。
+		if (StandingRiderUtil.isStanding(golem)) return true;
+		return golem.getVehicle() instanceof MetalGolemEntity metal && metal.isCenterSeat(golem);
+	}
+
+	/**
+	 * 普通皮肤作为乘客时的骑乘偏移（与 {@code HumanoidGolemEntity#getMyRidingOffset} 默认值一致）。
+	 */
+	private static double normalRideOffset(float bbHeight) {
+		return -bbHeight * 0.34D + 0.25D;
+	}
+
+	/**
+	 * 女仆模型作为乘客时所需的骑乘偏移：模型比普通皮肤矮，要抬得更高才坐得正。
+	 */
+	private static double maidRideOffset(float bbHeight) {
+		return -bbHeight * 0.005D + 0.25D;
+	}
+
+	/**
+	 * 渲染层抬高量 = 女仆所需的骑乘偏移 - 实体当前使用的偏移。
+	 * <p>
+	 * 实体位置统一按普通皮肤的偏移摆放（这样碰撞箱和其他皮肤一致），
+	 * 女仆模型再在这里补上差值。
+	 */
+	private static float rideLift(HumanoidGolemEntity golem) {
+		float bb = golem.getBbHeight();
+		return (float) (maidRideOffset(bb) - normalRideOffset(bb));
+	}
+
 	private record MaidSkin(String id) implements SpecialRenderSkin {
 
 		@Override
@@ -79,6 +125,14 @@ public class MaidSkinCompat {
 			stack.pushPose();
 			try {
 				float r = entity.getScale();
+				// 女仆模型比普通皮肤矮，坐下时需要在渲染层单独抬高，让模型视觉上和其他皮肤一致。
+				// 这个补偿绝不能放到 getMyRidingOffset 里 —— 那会移动实体本身，F3+B 的红框
+				// （画的是 bounding box）会跟着上移，表现为「坐下后碰撞箱不下移」。
+				if (entity.isPassenger()) {
+					float lift = rideLift(entity);
+					if (isCenterStanding(entity)) lift += CENTER_STAND_LIFT;
+					stack.translate(0, lift, 0);
+				}
 				stack.scale(r, r, r);
 				RENDERER.render(entity, f1, f2, stack, source, i);
 			} catch (Exception e) {
@@ -141,6 +195,13 @@ public class MaidSkinCompat {
 		@Override
 		public ItemStack getBackpackShowItem() {
 			return GolemBannerUtil.getBanner(mob);
+		}
+
+		@Override
+		public boolean isMaidInSittingPose() {
+			// 大型傀儡双肩鞍的中间位要求站姿：TLM 自己的渲染不读 shouldRiderSit()，
+			// 只认这个接口，所以这里要单独报「没坐着」，否则女仆模型会一直摆坐姿。
+			return mob.isPassenger() && !isCenterStanding(mob);
 		}
 
 		@Override
