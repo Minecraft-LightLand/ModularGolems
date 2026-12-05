@@ -458,6 +458,29 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		return (float) (getScaleImpl() / def);
 	}
 
+	/**
+	 * 体型相对该种类默认值的倍数（{@link #getScale()} 去掉「材质缺失时返回 1」的保护）。
+	 * <p>
+	 * 座位相关的计算全部以它为基准：用 GOLEM_SIZE 的绝对差值会被百分比体型升级放大得离谱
+	 * （例如 +300% 会让 GOLEM_SIZE 从 3 跳到 12），而按倍数算就是朴素的比例。
+	 */
+	protected double sizeScale() {
+		return Math.max(0.0, getScale() - 1.0);
+	}
+
+	/**
+	 * 作为乘客时占用的座位数：基础 {@code 1} 座，体型每 +0.5 倍多占 1 座。
+	 * 子类覆写给出各自的基础座位（大型傀儡 3、人形傀儡 1）。
+	 */
+	protected double seatWeight() {
+		return 1.0 + sizeScale() * 2.0;
+	}
+
+	/** 某实体作为乘客时占用的座位数，只算它自己。 */
+	public static double seatWeight(Entity e) {
+		return e instanceof AbstractGolemEntity<?, ?> golem ? golem.seatWeight() : 1.0;
+	}
+
 	public void calculateEntityAnimation(boolean hasY) {
 		float f = (float) Mth.length(this.getX() - this.xo, hasY ? this.getY() - this.yo : 0.0D, this.getZ() - this.zo);
 		this.updateWalkAnimation(f / getScale());

@@ -46,14 +46,16 @@ public class MetalSaddleRiderLayer extends RenderLayer<MetalGolemEntity, MetalGo
 		if (golem.getPassengers().isEmpty() || !golem.hasGolemSaddle()) return;
 		float scale = golem.getScale();
 		if (scale <= 0) return;
+		var mc = Minecraft.getInstance();
 		for (Entity passenger : golem.getPassengers()) {
-			if (passenger == Minecraft.getInstance().cameraEntity && Minecraft.getInstance().options.getCameraType().isFirstPerson())
+			if (passenger == mc.cameraEntity && mc.options.getCameraType().isFirstPerson())
 				continue;
-			int index = golem.getPassengers().indexOf(passenger);
-			if (index < 0) continue;
-			boolean center = golem.isCenterSeat(index);
-			var seat = golem.getSeatOffset(index);
-			double seatY = passenger.getMyRidingOffset() + golem.getPassengersRidingOffset() + seat.y();
+
+			boolean center = golem.isCenterSeat(passenger);
+			var seat = golem.getSeatOffset(passenger);
+			// 与 positionRider 同一套：中间站立位不叠加骑坐下沉量。
+			double riderOffset = center ? 0 : passenger.getMyRidingOffset();
+			double seatY = riderOffset + golem.getPassengersRidingOffset() + seat.y();
 			pose.pushPose();
 			pose.translate(seat.x() / scale, (float) (MODEL_TRANSLATE_Y - seatY / scale), -seat.z() / scale);
 			// 抵消父级旋转，让乘客回到世界坐标系（否则会被父级的 scale(-1,-1,1) 上下翻转）。
@@ -73,6 +75,7 @@ public class MetalSaddleRiderLayer extends RenderLayer<MetalGolemEntity, MetalGo
 			if (renderer != null) {
 				// 中间位强制站立：临时让坐骑的 shouldRiderSit 返回 false，渲染器就不会把模型摆成骑坐姿势。
 				if (center) golem.setCenterRiderStanding(true);
+
 				// 嵌套渲染期间放行拦截器，否则这一次渲染会被当成"乘客的独立渲染"取消掉。
 				IN_LAYER = true;
 				try {
