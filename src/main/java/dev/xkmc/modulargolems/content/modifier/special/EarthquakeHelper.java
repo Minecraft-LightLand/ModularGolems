@@ -147,6 +147,35 @@ public class EarthquakeHelper {
 		return null;
 	}
 
+	/**
+	 * 是否存在可用的跳跃技能（只判断存在性，不挑是哪一个）。
+	 * <p>
+	 * 给「客户端要不要走技能路径」用：{@code getPersistentData()} 的冷却时间戳不会同步到客户端，
+	 * 客户端自己判定会永远认为可用，于是本地起跳、服务端却因真实冷却拒绝结算 ——
+	 * 表现为「跳得很高但落地没有技能效果」。
+	 */
+	public static boolean hasAvailableJump(AbstractGolemEntity<?, ?> golem) {
+		if (hasAvailableJumpOwn(golem)) return true;
+		for (var e : golem.getPassengers()) {
+			if (e instanceof AbstractGolemEntity<?, ?> p && hasAvailableJumpOwn(p)) return true;
+		}
+		return false;
+	}
+
+	private static boolean hasAvailableJumpOwn(AbstractGolemEntity<?, ?> golem) {
+		if (golem.hasFlag(GolemFlags.PASSIVE)) return false;
+		long time = golem.level().getGameTime();
+		for (var e : golem.getModifiersExtended().entrySet()) {
+			if (e.getKey() instanceof Modifier m) {
+				long last = golem.getPersistentData().getLong(e.getKey().getID() + ":timestamp");
+				if ((last + m.getCoolDown(golem, e.getValue()) < time || last > time) && m.canUse(golem)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	@Nullable
 	public static Instance findInstance(AbstractGolemEntity<?, ?> golem, LivingEntity target, double distSqr) {
 		if (golem.getVehicle() != null && !(golem.getVehicle() instanceof AbstractGolemEntity<?, ?> dog

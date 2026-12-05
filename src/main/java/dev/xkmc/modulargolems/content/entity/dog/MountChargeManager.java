@@ -182,8 +182,13 @@ public class MountChargeManager<T extends AbstractGolemEntity<?, ?> & MountCharg
 			return;
 		}
 		if (!golem.onGround()) return;
-		jump.modifier().performEarthQuake(golem, jump.lv());
-		jump.modifier().onEarthQuakeLanded(golem, jump.lv());
+		// 结算必须落在技能的<b>拥有者</b>身上，而不是坐骑：
+		// 风格的逐圈震地（onAiStep 里读 transientState）只在「拥有该 modifier 的傀儡」上执行。
+		// 玩家骑着没有该技能的坐骑、由背上的乘客释放时，结算到坐骑会让 owner 的 onAiStep 永远不跑，
+		// 表现为只剩落点中心那一小圈伤害。
+		var owner = jump.owner();
+		jump.modifier().performEarthQuake(owner, jump.lv());
+		jump.modifier().onEarthQuakeLanded(owner, jump.lv());
 		// 落点计入冲锋技能冷却，否则冲锋会看见刚跳到的目标，一落地就冲过去
 		golem.level().broadcastEntityEvent(golem, EarthquakeHelper.FLAG);
 		golem.setJumpAttack(null);
@@ -195,6 +200,11 @@ public class MountChargeManager<T extends AbstractGolemEntity<?, ?> & MountCharg
 		// DATA_CHARGE_ACTIVE 永远清不掉 → 客户端一直向前冲且没有伤害。
 		golem.setJumpCd(calcJumpCd());
 		golem.setChargeCd(calcChargeCd());
+		// 客户端看不到 PersistentData 里的冷却时间戳，必须由服务端算好再同步，
+		// 否则客户端会永远以为技能可用、本地起跳后服务端拒绝结算。
+		if (!golem.level().isClientSide()) {
+			golem.setJumpReady(EarthquakeHelper.hasAvailableJump(golem));
+		}
 		tickMountJump();
 		if (chargeRider != null || chargeMount != null) {
 			tickMountCharge();
@@ -333,6 +343,11 @@ public class MountChargeManager<T extends AbstractGolemEntity<?, ?> & MountCharg
 		void setChargeCd(int cd);
 
 		@Nullable EarthquakeHelper.Instance getJumpAttack();
+
+		/** 服务端算好的「存在可用跳跃技能」，同步给客户端决定要不要走技能路径。 */
+		boolean isJumpReady();
+
+		void setJumpReady(boolean ready);
 
 		void setJumpAttack(@Nullable EarthquakeHelper.Instance ins);
 
