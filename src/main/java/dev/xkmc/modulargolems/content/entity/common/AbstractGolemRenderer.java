@@ -39,8 +39,20 @@ public abstract class AbstractGolemRenderer<T extends AbstractGolemEntity<T, P>,
 
 	private final Supplier<P[]> list;
 
+	/**
+	 * 构造时传入的基础阴影半径（体型 1 时的值）。
+	 * <p>
+	 * {@code shadowRadius} 是 {@code EntityRenderer} 的字段，只在构造器里赋值一次，
+	 * 原版不会随实体碰撞箱变化 —— 碰撞箱涨到 4 倍，阴影还是原来那么大。
+	 * <p>
+	 * 缩放比例取<b>实际碰撞箱宽度</b>（也就是 F3+B 画的那个框），而不是体型属性：
+	 * 阴影本来就该跟着脚下的占地范围走，体型数值只是决定碰撞箱的其中一个因素。
+	 */
+	private final float baseShadowRadius;
+
 	public AbstractGolemRenderer(EntityRendererProvider.Context ctx, M model, float f, Supplier<P[]> list) {
 		super(ctx, model, f);
+		this.baseShadowRadius = f;
 		this.list = list;
 		addLayer(new GolemDefaultLayer<>(this));
 		addLayer(new RiptideEffectLayer<>(this, ctx));
@@ -51,6 +63,21 @@ public abstract class AbstractGolemRenderer<T extends AbstractGolemEntity<T, P>,
 	protected void scale(T entity, PoseStack pose, float f) {
 		float r = entity.getScale();
 		pose.scale(r, r, r);
+		// 阴影在 renderer.render() 返回之后才由 EntityRenderDispatcher 读取 shadowRadius 绘制，
+		// 所以在这里改值能立刻生效。上限沿用原版的 32。
+		this.shadowRadius = Math.min(baseShadowRadius * widthRatio(entity), 32.0F);
+	}
+
+	/**
+	 * 当前碰撞箱宽度相对注册尺寸（体型 1）的倍数。
+	 * <p>
+	 * 阴影本来就该跟着脚下的占地范围走，所以取<b>实际碰撞箱</b>（F3+B 画的框）而不是体型属性：
+	 * 体型只是决定碰撞箱的其中一个因素，任何其它影响碰撞箱的来源都会被自动带上。
+	 */
+	private static float widthRatio(AbstractGolemEntity<?, ?> entity) {
+		float base = entity.getType().getDimensions().width;
+		if (base <= 0) return 1.0F;
+		return entity.getBbWidth() / base;
 	}
 
 	public ResourceLocation getTextureLocation(T entity) {
