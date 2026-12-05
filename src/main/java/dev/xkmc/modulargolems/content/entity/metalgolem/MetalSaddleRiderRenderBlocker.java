@@ -26,6 +26,8 @@ public class MetalSaddleRiderRenderBlocker {
 		if (!(event.getEntity().getVehicle() instanceof MetalGolemEntity golem)) return;
 		if (!golem.hasGolemSaddle()) return;
 		boolean firstPerson = event.getEntity() == mc.cameraEntity && mc.options.getCameraType().isFirstPerson();
+		// 发光乘客也照常取消：描边改由 {@link MetalSaddleRiderLayer} 在嵌套渲染时
+		// 自己用 outline buffer 画（那里才带得上坐骑的摇摆动画）。放行的话会画两遍模型。
 		if (!firstPerson) event.setCanceled(true);
 	}
 
