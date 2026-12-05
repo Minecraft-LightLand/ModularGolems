@@ -2,6 +2,7 @@ package dev.xkmc.modulargolems.content.entity.metalgolem;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.util.FastColor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -78,11 +79,17 @@ public class MetalSaddleRiderLayer extends RenderLayer<MetalGolemEntity, MetalGo
 				// 中间位要求站姿。TLM 之类的模型包动画直接读 getVehicle()，不看 shouldRiderSit()，
 				// 所以这一段渲染期间把它伪装成「没在骑」，渲染完立刻恢复。
 				if (center) dev.xkmc.modulargolems.util.StandingRiderUtil.push(passenger);
-
 				// 嵌套渲染期间放行拦截器，否则这一次渲染会被当成"乘客的独立渲染"取消掉。
 				IN_LAYER = true;
 				try {
-					renderer.render(passenger, 0.0F, partialTick, pose, buffer, light);
+					if (mc.shouldEntityAppearGlowing(passenger)) {
+						// 发光乘客要额外用 outline buffer 画一遍，否则模型有了、描边永远没有：
+						// 原版靠 LevelRenderer 把 buffer 换成 OutlineBufferSource 来实现描边，
+						// 而乘客的独立渲染被 MetalSaddleRiderRenderBlocker 取消了，那一遍不会发生。
+						renderWithOutline(passenger, renderer, golem, partialTick, pose, buffer, light);
+					} else {
+						renderer.render(passenger, 0.0F, partialTick, pose, buffer, light);
+					}
 				} finally {
 					IN_LAYER = false;
 					if (center) dev.xkmc.modulargolems.util.StandingRiderUtil.pop(passenger);
@@ -91,6 +98,32 @@ public class MetalSaddleRiderLayer extends RenderLayer<MetalGolemEntity, MetalGo
 			}
 			pose.popPose();
 		}
+	}
+
+	/**
+	 * 用 outline buffer 额外渲染一遍乘客，得到和原版高亮一致的描边。
+	 * <p>
+	 * 流程照抄 {@code LevelRenderer}：取 {@code renderBuffers().outlineBufferSource()}，
+	 * 按实体队伍色 {@code setColor} 后正常渲染，描边由 {@code RenderType.outline} 那条路径产出。
+	 * <p>
+	 * <b>不要</b>在这里调 {@code endOutlineBatch()}：原版是整帧所有实体画完后统一 flush 一次，
+	 * 中途 flush 会把坐骑自己已经写进同一批次的描边提前交出去，颜色也会被串掉。
+	 * 这里只负责把乘客写进同一个批次，画完把颜色恢复成坐骑的。
+	 */
+	private static void renderWithOutline(Entity passenger, EntityRenderer<? super Entity> renderer,
+			Entity owner, float partialTick, PoseStack pose, MultiBufferSource buffer, int light) {
+		var outlines = Minecraft.getInstance().renderBuffers().outlineBufferSource();
+		int color = passenger.getTeamColor();
+		outlines.setColor(FastColor.ARGB32.red(color), FastColor.ARGB32.green(color),
+				FastColor.ARGB32.blue(color), 255);
+		// 正常那一遍：模型本体。
+		renderer.render(passenger, 0.0F, partialTick, pose, buffer, light);
+		// outline 那一遍：写进共用的描边批次，等原版整帧结束统一 flush。
+		renderer.render(passenger, 0.0F, partialTick, pose, outlines, light);
+		// 恢复成坐骑的颜色，避免后续写进同一批次的内容被染成乘客的描边色。
+		int ownerColor = owner.getTeamColor();
+		outlines.setColor(FastColor.ARGB32.red(ownerColor), FastColor.ARGB32.green(ownerColor),
+				FastColor.ARGB32.blue(ownerColor), 255);
 	}
 
 }
