@@ -63,7 +63,13 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 	public static final EntityDataAccessor<Float> DATA_CHARGE_DIR_Z = SynchedEntityData.defineId(DogGolemEntity.class, EntityDataSerializers.FLOAT);
 	// 剩余冲锋冷却，只用于给骑乘端显示倒计时
 	public static final EntityDataAccessor<Integer> DATA_CHARGE_CD = SynchedEntityData.defineId(DogGolemEntity.class, EntityDataSerializers.INT);
-
+	/**
+	 * 「坐骑 + 背上乘客」里是否存在可用的跳跃技能，由服务端每 tick 计算后同步。
+	 * <p>
+	 * 客户端不能自己看 {@code getPersistentData()} 判断冷却：那份时间戳不会同步给客户端，
+	 * 客户端会永远认为可用，于是本地起跳、服务端却因真实冷却拒绝结算。
+	 */
+	public static final EntityDataAccessor<Boolean> DATA_JUMP_READY = SynchedEntityData.defineId(DogGolemEntity.class, EntityDataSerializers.BOOLEAN);
 
 	@SerialClass.SerialField(toClient = true)
 	private ItemStack shoulderSlot = ItemStack.EMPTY;
@@ -151,6 +157,15 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 		jumpAttackDelay = delay;
 	}
 
+	@Override
+	public boolean isJumpReady() {
+		return entityData.get(DATA_JUMP_READY);
+	}
+
+	@Override
+	public void setJumpReady(boolean ready) {
+		entityData.set(DATA_JUMP_READY, ready);
+	}
 
 	public float getTailAngle() {
 		if (this.isAngry()) {
@@ -308,7 +323,9 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 		Vec3 vec3 = this.getDeltaMovement();
 		float jump = getJumpStrength();
 		this.hasImpulse = true;
-		var ins = dev.xkmc.modulargolems.content.modifier.special.RideSkillPick.jump(this);
+		// 只在服务端确认过「存在可用技能」时才走技能路径：客户端判断不了真实冷却，
+		// 否则会出现本地起跳很高、服务端却因冷却拒绝结算的错位。
+		var ins = isJumpReady() ? dev.xkmc.modulargolems.content.modifier.special.RideSkillPick.jump(this) : null;
 		if (ins != null) {
 			ins.modifier().performJump(this, ins.lv());
 			ins.addCD();
@@ -705,6 +722,7 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 		this.entityData.define(DATA_CHARGE_DIR_X, 0.0F);
 		this.entityData.define(DATA_CHARGE_DIR_Z, 0.0F);
 		this.entityData.define(DATA_CHARGE_CD, -1);
+		this.entityData.define(DATA_JUMP_READY, false);
 		this.entityData.define(SHOULDER_TARGET, new Vector3f(0, 0, 0));
 		this.entityData.define(SHOULDER_ITEM, ItemStack.EMPTY);
 	}
