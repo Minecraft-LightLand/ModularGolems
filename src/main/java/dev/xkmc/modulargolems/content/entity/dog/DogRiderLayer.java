@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
@@ -33,6 +32,7 @@ public class DogRiderLayer extends RenderLayer<DogGolemEntity, DogGolemModel> {
 	 */
 	private static final float SEAT_HEIGHT_TRIM = 1.5F;
 
+
 	public DogRiderLayer(DogGolemRenderer parent) {
 		super(parent);
 	}
@@ -45,16 +45,20 @@ public class DogRiderLayer extends RenderLayer<DogGolemEntity, DogGolemModel> {
 			if (passenger == Minecraft.getInstance().cameraEntity && Minecraft.getInstance().options.getCameraType().isFirstPerson())
 				continue;
 			BLOCKED.remove(passenger.getUUID());
-			// 复刻 DogGolemEntity.positionRider 的鞍座偏移：高度 + 沿身体前后的座位位置
-			int index = dog.getPassengers().indexOf(passenger);
-			int total = dog.getPassengers().size();
-			float width = dog.getBbWidth();
-			float offset = index == 0 ? 0.7f : index + (dog.getControllingPassenger() instanceof Player ? 1.7f : 1.2f);
-			double seatZ = width / 2 - width / total * offset;
-			double seatY = passenger.getMyRidingOffset() + dog.getPassengersRidingOffset();
+			// 与 DogGolemEntity.positionRider 共用同一份鞍座偏移算法，避免两边漂移
+			var seat = DogGolemEntity.seatPos(dog.getBbWidth(), dog.getScale(), dog.seatBackCount(), dog.slotOf(passenger));
+			double seatY = passenger.getMyRidingOffset() + dog.getPassengersRidingOffset() + seat.y();
 			pose.pushPose();
-			// 刚性挂在背上：原点在身体中心（setupRotations 抬了 bbHeight*0.5），座位高度取相对中心的值。
-			pose.translate(0.0F, (float) (seatY - dog.getBbHeight() * 0.5F) + SEAT_HEIGHT_TRIM, (float) -seatZ);
+			// 与 MetalSaddleRiderLayer 同一套换算：
+			// 父级 pose 已被 AbstractGolemRenderer#scale 放大，所以世界尺度的量都要除以 scale
+			// 回到模型空间。seatY / seat.z 都是世界尺度，必须一起除，否则体型一变就漂。
+			float scale = (float) dog.getScale();
+			// 旋身时 setupRotations 已把原点抬到身体中心（bbHeight * 0.5，模型空间），
+			// 座位高度相对这个中心取值，所以要减掉同样的量。
+			double center = dog.getBbHeight() * 0.5D;
+			pose.translate(seat.x() / scale,
+					(float) (seatY / scale - center) + SEAT_HEIGHT_TRIM,
+					-seat.z() / scale);
 			// 把座位从身体下方翻到背上。
 			pose.mulPose(Axis.ZP.rotationDegrees(180.0F));
 			pose.mulPose(Axis.YP.rotationDegrees(180.0F));
