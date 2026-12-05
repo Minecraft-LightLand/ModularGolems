@@ -75,6 +75,9 @@ public class MetalSaddleRiderLayer extends RenderLayer<MetalGolemEntity, MetalGo
 			if (renderer != null) {
 				// 中间位强制站立：临时让坐骑的 shouldRiderSit 返回 false，渲染器就不会把模型摆成骑坐姿势。
 				if (center) golem.setCenterRiderStanding(true);
+				// 中间位要求站姿。TLM 之类的模型包动画直接读 getVehicle()，不看 shouldRiderSit()，
+				// 所以这一段渲染期间把它伪装成「没在骑」，渲染完立刻恢复。
+				if (center) dev.xkmc.modulargolems.util.StandingRiderUtil.push(passenger);
 
 				// 嵌套渲染期间放行拦截器，否则这一次渲染会被当成"乘客的独立渲染"取消掉。
 				IN_LAYER = true;
@@ -82,6 +85,7 @@ public class MetalSaddleRiderLayer extends RenderLayer<MetalGolemEntity, MetalGo
 					renderer.render(passenger, 0.0F, partialTick, pose, buffer, light);
 				} finally {
 					IN_LAYER = false;
+					if (center) dev.xkmc.modulargolems.util.StandingRiderUtil.pop(passenger);
 				}
 				if (center) golem.setCenterRiderStanding(false);
 			}
