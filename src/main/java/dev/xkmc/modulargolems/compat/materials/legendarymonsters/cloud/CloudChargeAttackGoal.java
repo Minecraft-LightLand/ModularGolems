@@ -191,8 +191,11 @@ public class CloudChargeAttackGoal extends BaseChargeGoal {
 		double x = golem.getX();
 		double y = golem.getY() + golem.getBbHeight() * 0.5;
 		double z = golem.getZ();
+		// 环半径按碰撞箱宽度缩放：原来写死 40.0F，大型傀儡身上仍是小环、与体型不匹配。
+		// 系数 20 对齐原 Boss 体型（宽度约 2 格）下的 40.0F。
+		float radius = (float) (20.0D * Math.max(1.0D, golem.getBbWidth()));
 		if (golem.level() instanceof ServerLevel sl) {
-			sl.sendParticles(new Circle.RingData(yaw, 0.0F, 30, 1.0F, 1.0F, 1.0F, 1.0F, 40.0F, false, Circle.EnumRingBehavior.GROW_THEN_SHRINK),
+			sl.sendParticles(new Circle.RingData(yaw, 0.0F, 30, 1.0F, 1.0F, 1.0F, 1.0F, radius, false, Circle.EnumRingBehavior.GROW_THEN_SHRINK),
 					x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
 		}
 	}

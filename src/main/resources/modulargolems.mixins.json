@@ -28,7 +28,8 @@
 		"SoulPillarExplosionEntityAppearanceMixin",
 		"ItemTickableSoundMixin",
 		"RaygunGunOffsetMixin",
-		"GolemRideCameraMixin"
+		"GolemRideCameraMixin",
+		"CandicornChargeSizeMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0
