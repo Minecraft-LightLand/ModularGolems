@@ -73,9 +73,10 @@ public class BigRigChargeModifier extends GolemModifier implements ChargeHelper.
 
 	@Override
 	public void performCharge(ChargeHelper.Instance ins) {
-		var golem = ins.owner();
-		SkillSound.playChargeOnly(golem, SoundEvents.IRON_GOLEM_ATTACK, 1.0F, 0.6F);
-		SkillSound.playCharge(golem, AllSoundEvents.WHISTLE_TRAIN.getMainEvent(), 1.0F, 1.0F);
+		// 乘客释放时音效跟 anchor，属性仍用 owner。
+		var anchor = ins.anchor();
+		SkillSound.playChargeOnly(anchor, SoundEvents.IRON_GOLEM_ATTACK, 1.0F, 0.6F);
+		SkillSound.playCharge(anchor, AllSoundEvents.WHISTLE_TRAIN.getMainEvent(), 1.0F, 1.0F);
 	}
 
 	@Override

@@ -118,7 +118,8 @@ public class ScyllaLineLightningAttackGoal extends BaseRangedAttackGoal {
 	private void fire(LivingEntity target) {
 		// 本体 tick 25/53：HEAVY_SMASH(0.5) + SUPER_LIGHTNING(0.2)
 		GolemCataProxy.scyllaLineLightningSound(golem);
-		GolemCataProxy.scyllaLightningSelfRing(golem);
+		// 贴地闪电环跟实际执行的地面实体（乘客释放时是最底层坐骑）。
+		GolemCataProxy.scyllaLightningSelfRing(anchor());
 		// 提前量：本体用「目标位置 - 上一 tick 采样位置」的速度外推 lifeticks
 		double vx = 0, vz = 0;
 		if (prevPos != null && target == lastFireTarget) {

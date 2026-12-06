@@ -57,9 +57,11 @@ public class PaladinSoulBladeLeapModifier extends GolemModifier implements Earth
 	/** 落地：state24 砸地（含锯齿剑刃）+ state25 灵魂盾；二阶段追加 state32。 */
 	@Override
 	public void performEarthQuake(AbstractGolemEntity<?, ?> golem, int level) {
-		LMProxy.paladinSlamLanding(golem, level);
+		// 乘客释放时落点在坐骑身上：坐标/范围/粒子跟 anchor，属性仍用 golem。
+		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
+		LMProxy.paladinSlamLanding(anchor, level);
 		if (LMArmorHelper.paladinFinalForm(golem)) {
-			LMProxy.paladinSlamSecond(golem, level);
+			LMProxy.paladinSlamSecond(anchor, level);
 		}
 	}
 

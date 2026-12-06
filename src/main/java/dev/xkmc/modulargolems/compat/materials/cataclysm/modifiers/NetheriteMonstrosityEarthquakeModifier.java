@@ -65,8 +65,10 @@ public class NetheriteMonstrosityEarthquakeModifier extends AttributeGolemModifi
 
 	@Override
 	public void performEarthQuake(AbstractGolemEntity<?, ?> golem, int level) {
-		GolemCataProxy.monstrosityEarthquakeFX(golem);
-		for (LivingEntity entity : golem.level().getEntitiesOfClass(LivingEntity.class, golem.getBoundingBox().inflate(7.0))) {
+		// 乘客释放时落点在坐骑身上：坐标/范围跟 anchor，属性仍用 golem。
+		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
+		GolemCataProxy.monstrosityEarthquakeFX(anchor);
+		for (LivingEntity entity : anchor.level().getEntitiesOfClass(LivingEntity.class, anchor.getBoundingBox().inflate(7.0))) {
 			if (GolemTargetUtil.canTarget(golem, entity)) {
 				float damage = GolemUtils.adjustedDamage(
 						(float) golem.getAttributeValue(Attributes.ATTACK_DAMAGE),
@@ -81,7 +83,7 @@ public class NetheriteMonstrosityEarthquakeModifier extends AttributeGolemModifi
 				boolean flag = entity.hurt(src, damage * (1 + MGConfig.COMMON.earthquakeArmorBonus.get().floatValue() * factor));
 				if (!flag) GolemCombatHelper.breakShield(golem, entity, src);
 				if (flag) {
-					EarthquakeHelper.launch(golem, entity, 2f);
+					EarthquakeHelper.launch(anchor, entity, 2f);
 				}
 			}
 		}

@@ -72,7 +72,10 @@ public class AncientRemnantSandstormGroup {
 		if (storms.size() >= want) return;
 		int missing = want - storms.size();
 		float speed = CataArmorHelper.ancientHelmet(golem) ? SPEED * FAST_MULT : SPEED;
-		var added = GolemCataProxy.spawnSandstormGroup(golem, missing, LIFESPAN, BASE_RADIUS, speed);
+		// 沙暴环生在落地位置：乘客释放时是最底层坐骑，不是乘客自己。
+		AbstractGolemEntity<?, ?> anchor = golem;
+		while (anchor.getVehicle() instanceof AbstractGolemEntity<?, ?> up) anchor = up;
+		var added = GolemCataProxy.spawnSandstormGroup(anchor, missing, LIFESPAN, BASE_RADIUS, speed);
 		storms.addAll(added);
 		for (int i = 0; i < added.size(); i++) assigned.add(null);
 	}

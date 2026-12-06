@@ -166,6 +166,22 @@ public abstract class BaseRangedAttackGoal extends Goal implements ICooldownSkil
 	 * {@link BackstepHelper} keeps the golem busy for the flight and spends the charge cooldowns when it
 	 * lands, so an implementation only has to describe the movement itself.
 	 */
+	/**
+	 * 技能落点用的实体：沿 {@code getVehicle()} 一路找到最底层坐骑。
+	 * <p>
+	 * 这个 Goal 挂在<b>技能拥有者</b>身上。玩家骑着没有该技能的坐骑、
+	 * 由背上的乘客释放时，{@code golem} 是乘客，而技能真正发生在坐骑脚下 ——
+	 * 地面类技能（震地/冲击波/召唤物落点）必须用这个实体取坐标，
+	 * 否则特效和判定会跑到乘客脚下、甚至悬在半空。
+	 * <p>
+	 * 属性（攻击力、护甲加成、伤害来源）仍然用 {@link #golem}。
+	 */
+	protected AbstractGolemEntity<?, ?> anchor() {
+		AbstractGolemEntity<?, ?> ans = golem;
+		while (ans.getVehicle() instanceof AbstractGolemEntity<?, ?> up) ans = up;
+		return ans;
+	}
+
 	protected BackstepHelper backstep() {
 		return null;
 	}

@@ -98,17 +98,19 @@ public class AncientRemnantChargeModifier extends GolemModifier implements Charg
 
 	@Override
 	public void performCharge(ChargeHelper.Instance ins) {
-		var golem = ins.owner();
-		GolemCataProxy.remnantRoarParticle(golem, 1.0F, 0.0F, (float) golem.getBbHeight() * 0.5F);
-		GolemCataProxy.remnantChargeSound(golem);
+		// 乘客释放时特效跟 anchor，属性仍用 owner。
+		var anchor = ins.anchor();
+		GolemCataProxy.remnantRoarParticle(anchor, 1.0F, 0.0F, (float) anchor.getBbHeight() * 0.5F);
+		GolemCataProxy.remnantChargeSound(anchor);
 	}
 
 	@Override
 	public void tickCharge(ChargeHelper.Instance ins) {
-		var golem = ins.owner();
-		if (golem.tickCount % 3 == 0) {
-			GolemCataProxy.remnantRoarParticle(golem, 1.0F, 0.0F, (float) golem.getBbHeight() * 0.5F);
-			GolemCataProxy.remnantChargeStep(golem);
+		// 特效跟 anchor（乘客释放时在坐骑身上），tickCount 用 anchor 自己的。
+		var anchor = ins.anchor();
+		if (anchor.tickCount % 3 == 0) {
+			GolemCataProxy.remnantRoarParticle(anchor, 1.0F, 0.0F, (float) anchor.getBbHeight() * 0.5F);
+			GolemCataProxy.remnantChargeStep(anchor);
 		}
 	}
 

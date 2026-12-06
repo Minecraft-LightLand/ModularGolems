@@ -141,8 +141,10 @@ public class CloudDropAttackGoal extends BaseRangedAttackGoal {
 		ringsDone = 0;
 		casting = true;
 		// 锁定起手圆心：多圈云固定在释放点排布，不跟随傀儡移动
-		centerX = golem.getX();
-		centerZ = golem.getZ();
+		// 落点跟实际执行的地面实体（乘客释放时是最底层坐骑）。
+		var anchor = anchor();
+		centerX = anchor.getX();
+		centerZ = anchor.getZ();
 		SkillSound.playChargeOnly(golem, SoundEvents.DRAGON_FIREBALL_EXPLODE, 1.5F, 0.9F);
 		return true;
 	}

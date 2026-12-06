@@ -42,6 +42,16 @@ public class DogSkillToServer extends SerialPacketBase {
 		return ans;
 	}
 
+	/**
+	 * {@code rider} 是否骑在 {@code mount} 上（含多层嵌套）。
+	 */
+	private static boolean isRiderOf(AbstractGolemEntity<?, ?> mount, AbstractGolemEntity<?, ?> rider) {
+		for (var e : mount.getIndirectPassengers()) {
+			if (e == rider) return true;
+		}
+		return false;
+	}
+
 	@Override
 	public void handle(NetworkEvent.Context context) {
 		var sp = context.getSender();
@@ -64,7 +74,7 @@ public class DogSkillToServer extends SerialPacketBase {
 		AbstractGolemEntity<?, ?> owner = null;
 		int lv = 0;
 		var byId = sp.level().getEntity(this.owner);
-		if (byId instanceof AbstractGolemEntity<?, ?> cand && (cand == golem || golem.getPassengers().contains(cand))) {
+		if (byId instanceof AbstractGolemEntity<?, ?> cand && (cand == golem || isRiderOf(golem, cand))) {
 			int l = cand.getModifiers().getOrDefault(mod, 0);
 			if (l > 0) {
 				owner = cand;
@@ -80,7 +90,8 @@ public class DogSkillToServer extends SerialPacketBase {
 		}
 		if (owner == null) {
 			owner = null;
-			for (var e : golem.getPassengers()) {
+			// 必须递归：大型傀儡可以驮大型傀儡，人形又坐在上面。
+			for (var e : golem.getIndirectPassengers()) {
 				if (e instanceof AbstractGolemEntity<?, ?> p) {
 					int l = p.getModifiers().getOrDefault(mod, 0);
 					if (l > 0) {

@@ -166,24 +166,26 @@ public class IgnisJumpModifier extends GolemModifier implements EarthquakeHelper
 
 	@Override
 	public void performEarthQuake(AbstractGolemEntity<?, ?> golem, int lv) {
-		var level = golem.level();
+		// 乘客释放时落点在坐骑身上：坐标/范围/粒子跟 anchor，属性仍用 golem。
+		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
+		var level = anchor.level();
 		boolean soul = CataDispatch.ignisBlue(golem);
 		boolean soulFx = GolemFormAppearance.visualFinal(golem, soul, CataArmorHelper.TWO_THIRDS);
 		boolean chest = CataArmorHelper.ignisChest(golem);
-		GolemCataProxy.ignisEarthquakeFX(golem, 20);
+		GolemCataProxy.ignisEarthquakeFX(anchor, 20);
 		// 中心冲击环 + 内圈初始方块（白色冲击波保留）；外扩与伤害由 onAiStep 的逐圈震地负责
-		GolemCataProxy.ignisSmashBlocks(golem, 2.0f, 1, 2.5f);
+		GolemCataProxy.ignisSmashBlocks(anchor, 2.0f, 1, 2.5f);
 		// 中心落点：只有脚下一小圈（本体 REINFORCED_SMASH 的 getBoundingBox().inflate(1.25) 一击），
 		// 大范围伤害由下面由内向外逐圈的震地承担，数值照本体 1.5×攻击 + 0.15×目标最大生命
-		GolemCataProxy.ignisAreaPunch(golem, 1.25f, 360f);
+		GolemCataProxy.ignisAreaPunch(anchor, 1.25f, 360f);
 		// 由内向外逐圈震起方块（本体 tick 5..19 的 ShieldSmashDamage 序列），结束后自动接收束段
 		golem.setTransientState(KEY_SMASH_STEP, 0);
-		var self = golem.position();
+		var self = anchor.position();
 		Vec3 landing = EarthquakeHelper.findFloor(level, self, 4);
 		golem.setTransientState(KEY_QUAKE_CENTER, landing != null ? landing : self);
 		// 烈焰轰击（落点 + 附近每个目标脚下）只在完整形态（腾炎胸甲，或生命值低于 1/3）触发
 		if (!(chest || CataArmorHelper.isBelow(golem, CataArmorHelper.ONE_THIRD))) return;
-		var aabb = golem.getBoundingBox().inflate(16, 6, 16);
+		var aabb = anchor.getBoundingBox().inflate(16, 6, 16);
 		List<Vec3> list = new ArrayList<>();
 		if (landing != null) list.add(landing);
 		for (var e : level.getEntitiesOfClass(LivingEntity.class, aabb)) {

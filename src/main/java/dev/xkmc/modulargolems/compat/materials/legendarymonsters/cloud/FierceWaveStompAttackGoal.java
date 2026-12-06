@@ -96,11 +96,11 @@ public class FierceWaveStompAttackGoal extends BaseRangedAttackGoal {
 	private void stomp(int waves, float angleStep, double yOffsetRatio) {
 		if (golem.level().isClientSide) return;
 		SkillSound.playQuakeOnly(golem, SoundEvents.DRAGON_FIREBALL_EXPLODE, 3.0F, 1.0F);
+		// 波源跟实际执行的地面实体（乘客释放时是最底层坐骑）。
+		var anchor = anchor();
 		LMProxy.spawnCloudGolemWaves(golem, waves, angleStep,
-				FierceWaveStompModifier.WAVE_DAMAGE, FierceWaveStompModifier.WAVE_LIFE, yOffsetRatio, golem.getX(), golem.getZ(), castYaw);
-		golem.level().broadcastEntityEvent(golem, FierceWaveStompModifier.EVENT_STOMP);
+				FierceWaveStompModifier.WAVE_DAMAGE, FierceWaveStompModifier.WAVE_LIFE, yOffsetRatio, anchor.getX(), anchor.getZ(), castYaw);
 	}
-
 	@Override
 	protected BackstepHelper backstep() {
 		return new BackstepHelper(golem, BackstepHelper.DEFAULT_DISTANCE, BackstepHelper.DEFAULT_HEIGHT);

@@ -80,8 +80,10 @@ public class PaladinSoulBlastWaveAttackGoal extends BaseRangedAttackGoal {
 		golem.setYRot(castYaw);
 		golem.yBodyRot = castYaw;
 		golem.yHeadRot = castYaw;
-		centerX = golem.getX();
-		centerZ = golem.getZ();
+		// 落点跟实际执行的地面实体（乘客释放时是最底层坐骑）。
+		var anchor = anchor();
+		centerX = anchor.getX();
+		centerZ = anchor.getZ();
 		castTicks = 0;
 		nextRing = DISTANCE_START;
 		casting = true;

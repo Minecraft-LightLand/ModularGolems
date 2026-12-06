@@ -52,12 +52,14 @@ public class PaladinRollSlashModifier extends GolemModifier implements ChargeHel
 	/** 骑乘冲锋起手（AI 冲锋由 Goal 自己播）：翻滚音 + 起手粒子 + 记录朝向/计时。 */
 	@Override
 	public void performCharge(ChargeHelper.Instance ins) {
+		// 乘客释放时特效/轨迹跟 anchor，技能状态留在 owner 身上。
 		var golem = ins.owner();
-		LMProxy.paladinRollStart(golem);
-		Vec3 look = golem.getLookAngle();
+		var anchor = ins.anchor();
+		LMProxy.paladinRollStart(anchor);
+		Vec3 look = anchor.getLookAngle();
 		Vec3 dir = new Vec3(look.x, 0, look.z);
 		if (dir.lengthSqr() < 1e-8) dir = new Vec3(0, 0, 1);
-		ChargeHelper.spawnChargeParticles(golem, dir.normalize(), ParticleTypes.SOUL);
+		ChargeHelper.spawnChargeParticles(anchor, dir.normalize(), ParticleTypes.SOUL);
 		float castYaw = (float) (Mth.atan2(-look.x, look.z) * Mth.RAD_TO_DEG);
 		golem.getPersistentData().putFloat(KEY_CAST, castYaw);
 		golem.getPersistentData().putInt(KEY_TICK, 0);
@@ -66,13 +68,15 @@ public class PaladinRollSlashModifier extends GolemModifier implements ChargeHel
 	/** 骑乘冲锋期间补上 AI 的沿途灵魂柱与两次 360° 斩（否则骑乘时看不到特效）。 */
 	@Override
 	public void tickCharge(ChargeHelper.Instance ins) {
+		// 特效/剑刃跟 anchor（乘客释放时在坐骑身上），tick 计数与 yaw 状态留在 owner。
 		var golem = ins.owner();
+		var anchor = ins.anchor();
 		if (golem.level().isClientSide()) return;
 		int t = golem.getPersistentData().getInt(KEY_TICK) + 1;
 		golem.getPersistentData().putInt(KEY_TICK, t);
 		float castYaw = golem.getPersistentData().getFloat(KEY_CAST);
-		if (t % PILLAR_INTERVAL == 0) LMProxy.paladinRollPillar(golem, ins.lv(), castYaw);
-		if (t == SLASH1_TICK || t == SLASH2_TICK) LMProxy.paladinRollSlash(golem, ins.lv());
+		if (t % PILLAR_INTERVAL == 0) LMProxy.paladinRollPillar(anchor, ins.lv(), castYaw);
+		if (t == SLASH1_TICK || t == SLASH2_TICK) LMProxy.paladinRollSlash(anchor, ins.lv());
 	}
 
 

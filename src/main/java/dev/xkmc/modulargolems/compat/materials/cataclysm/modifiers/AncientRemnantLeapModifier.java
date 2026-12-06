@@ -58,20 +58,22 @@ public class AncientRemnantLeapModifier extends GolemModifier implements Earthqu
 
 	@Override
 	public void performEarthQuake(AbstractGolemEntity<?, ?> golem, int lv) {
+		// 乘客释放时落点在坐骑身上：坐标/范围/粒子跟 anchor，属性仍用 golem。
+		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
 		AncientRemnantChargeModifier.addChargeReduction(golem);
-		var level = golem.level();
-		GolemCataProxy.remnantTailSlamSound(golem);
-		GolemCataProxy.screenShake(golem, 30.0F);
+		var level = anchor.level();
+		GolemCataProxy.remnantTailSlamSound(anchor);
+		GolemCataProxy.screenShake(anchor, 30.0F);
 		float atk = (float) golem.getAttributeValue(Attributes.ATTACK_DAMAGE);
 		// 远古金属护腿：尾骨震击伤害 +50%
 		float mult = CataArmorHelper.ancientLegsDamageMult(golem);
-		var aabb = golem.getBoundingBox().inflate(5, 3, 5);
+		var aabb = anchor.getBoundingBox().inflate(5, 3, 5);
 		List<LivingEntity> list = new ArrayList<>();
 		for (var e : level.getEntitiesOfClass(LivingEntity.class, aabb)) {
 			if (!GolemTargetUtil.canTarget(golem, e)) continue;
 			float dmg = (atk + Math.min(atk, e.getMaxHealth() * 0.05f)) * mult;
 			GolemCombatHelper.meleeHit(golem, e, golem.damageSources().mobAttack(golem), dmg);
-			EarthquakeHelper.launch(golem, e, 0.6f);
+			EarthquakeHelper.launch(anchor, e, 0.6f);
 			list.add(e);
 		}
 		int count = 22 + golem.getRandom().nextInt(8);
@@ -81,24 +83,26 @@ public class AncientRemnantLeapModifier extends GolemModifier implements Earthqu
 			var targets = collectShockwaveTargets(golem);
 			int n = targets.size();
 			for (int i = 0; i < count; i++) {
-				float angle = golem.getYRot() + 90 + i * 360F / count;
+				float angle = anchor.getYRot() + 90 + i * 360F / count;
 				var dir = new Vec3(Math.cos(Math.toRadians(angle)), 0, Math.sin(Math.toRadians(angle)));
 				LivingEntity target = i < n ? targets.get(i) : null;
-				GolemCataProxy.spawnEarthQuakeTracking(golem, dir, target);
+				GolemCataProxy.spawnEarthQuakeTracking(anchor, dir, target);
 			}
 			return;
 		}
-		float yaw = golem.getYRot(), pitch = golem.getXRot();
+		// 冲击波实体从 anchor（实际落地的坐骑）发出：
+		// spawnEarthQuake 内部按实体的位置/朝向生成，传 golem 会让它们从乘客身上冒出来。
+		float yaw = anchor.getYRot(), pitch = anchor.getXRot();
 		for (int i = 0; i < count; i++) {
 			float angle = yaw + 90 + i * 360F / count;
-			golem.setYRot(angle);
-			golem.setXRot(0);
-			GolemCataProxy.spawnEarthQuake(golem);
+			anchor.setYRot(angle);
+			anchor.setXRot(0);
+			GolemCataProxy.spawnEarthQuake(anchor);
 		}
-		golem.setYRot(yaw);
-		golem.setXRot(pitch);
-		golem.yBodyRot = yaw;
-		golem.yHeadRot = yaw;
+		anchor.setYRot(yaw);
+		anchor.setXRot(pitch);
+		anchor.yBodyRot = yaw;
+		anchor.yHeadRot = yaw;
 	}
 
 	/**

@@ -55,22 +55,25 @@ public class EnderGuardianRocketPunchModifier extends GolemModifier implements C
 
 	@Override
 	public void performCharge(ChargeHelper.Instance ins) {
-		GolemCataProxy.guardianExplosionSound(ins.owner());
+		// 乘客释放时落点在坐骑身上：音效跟 anchor。
+		GolemCataProxy.guardianExplosionSound(ins.anchor());
 	}
 
 	@Override
 	public void tickCharge(ChargeHelper.Instance ins) {
-		var golem = ins.owner();
-		GolemCataProxy.gravityPull(golem);
-		if (golem.tickCount % 20 == 0) {
-			EnderGuardianRocketPunchAttackGoal.fireBulletFan(golem);
+		// 特效/弹幕跟 anchor（乘客释放时在坐骑身上）。
+		var anchor = ins.anchor();
+		GolemCataProxy.gravityPull(anchor);
+		if (anchor.tickCount % 20 == 0) {
+			EnderGuardianRocketPunchAttackGoal.fireBulletFan(anchor);
 		}
 	}
 
 	@Override
 	public void endCharge(ChargeHelper.Instance ins) {
-		var golem = ins.owner();
-		GolemCataProxy.rocketPunch(golem, golem.getTarget());
+		// 火箭拳从 anchor（坐骑）发出，目标仍取 owner 的。
+		var anchor = ins.anchor();
+		GolemCataProxy.rocketPunch(anchor, ins.owner().getTarget());
 	}
 
 	@Override

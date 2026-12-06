@@ -92,18 +92,20 @@ public class ObliteratorJumpGroundChargeModifier extends GolemModifier implement
 
 	@Override
 	public void performEarthQuake(AbstractGolemEntity<?, ?> golem, int level) {
-		float castYaw = golem.getPersistentData().getFloat(KEY_CAST_YAW);
-		LMProxy.spawnObliteratorRoarSmashLanding(golem, level, castYaw);
+		// 乘客释放时落点在坐骑身上：坐标/朝向/粒子跟 anchor，属性仍用 golem。
+		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
+		float castYaw = anchor.getPersistentData().getFloat(KEY_CAST_YAW);
+		LMProxy.spawnObliteratorRoarSmashLanding(anchor, level, castYaw);
 		var data = golem.getPersistentData();
 		// 三阶段判定走 LMArmorHelper：穿湮灭胸甲时无视生命值要求，直接进入湮灭浩劫
 		if (LMArmorHelper.obliteratorPhaseThree(golem)) {
 			// 低血量：砸地即刻接湮灭浩劫（不再等窗口/二次砸落）
 			data.putInt(KEY_STAGE, 2);
 			data.putInt(KEY_TICKS, 0);
-			data.putDouble(KEY_NUKE_X, golem.getX());
-			data.putDouble(KEY_NUKE_Z, golem.getZ());
-			data.putFloat(KEY_CAST_YAW, golem.getYRot());
-			LMProxy.spawnObliteratorUltimateQuake(golem, level);
+			data.putDouble(KEY_NUKE_X, anchor.getX());
+			data.putDouble(KEY_NUKE_Z, anchor.getZ());
+			data.putFloat(KEY_CAST_YAW, anchor.getYRot());
+			LMProxy.spawnObliteratorUltimateQuake(anchor, level);
 		} else {
 			// 开启落地后的窗口：可能再次起跳砸落 + 到 t45 若掉到阈值下再转浩劫
 			data.putInt(KEY_STAGE, 1);
@@ -148,6 +150,9 @@ public class ObliteratorJumpGroundChargeModifier extends GolemModifier implement
 		var data = golem.getPersistentData();
 		int stage = data.getInt(KEY_STAGE);
 		if (stage <= 0) return;
+		// 状态记在 owner 身上（上面读的就是它），但特效/落点必须跟着实际执行的坐骑走：
+		// 乘客释放时 golem 是乘客，直接用它的坐标会让二次砸落和浩劫的等离子球回到乘客位置。
+		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
 		int ticks = data.getInt(KEY_TICKS) + 1;
 		data.putInt(KEY_TICKS, ticks);
 		float castYaw = data.getFloat(KEY_CAST_YAW);
@@ -165,17 +170,18 @@ public class ObliteratorJumpGroundChargeModifier extends GolemModifier implement
 			}
 			if (data.getBoolean(KEY_AIRBORNE) && golem.onGround() && ticks > SECOND_SMASH_TICK + 3) {
 				data.putBoolean(KEY_AIRBORNE, false);
-				LMProxy.spawnObliteratorRoarSmashLanding(golem, level, castYaw);
+				LMProxy.spawnObliteratorRoarSmashLanding(anchor, level, castYaw);
 				data.putInt(KEY_TICKS, 45);
 			}
 			if (ticks >= 45) {
 				if (LMArmorHelper.obliteratorPhaseThree(golem)) {
 					data.putInt(KEY_STAGE, 2);
 					data.putInt(KEY_TICKS, 0);
-					data.putDouble(KEY_NUKE_X, golem.getX());
-					data.putDouble(KEY_NUKE_Z, golem.getZ());
-					data.putFloat(KEY_CAST_YAW, golem.getYRot());
-					LMProxy.spawnObliteratorUltimateQuake(golem, level);
+					// 落点跟 anchor：乘客释放时是坐骑脚下，不是乘客自己。
+					data.putDouble(KEY_NUKE_X, anchor.getX());
+					data.putDouble(KEY_NUKE_Z, anchor.getZ());
+					data.putFloat(KEY_CAST_YAW, anchor.getYRot());
+					LMProxy.spawnObliteratorUltimateQuake(anchor, level);
 				} else {
 					data.putInt(KEY_STAGE, 0);
 				}
