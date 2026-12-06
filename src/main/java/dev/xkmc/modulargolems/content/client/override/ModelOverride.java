@@ -59,6 +59,19 @@ public class ModelOverride {
 				renderer.renderPartModel(entity, part, pose, buffer.getBuffer(rt), LightTexture.FULL_BRIGHT, pTick, ghost);
 			}
 		}
+		// 发光时补一遍描边。
+		//
+		// 原版是 LevelRenderer 在渲染发光实体时把 buffer 换成 OutlineBufferSource 来产生描边，
+		// 但傀儡模型不走原版 renderType（{@link AbstractGolemRenderer#getRenderType} 返回 null），
+		// 那条路不会发生。而且它可能正被当作乘客嵌套渲染（肩鞍上），那种情况下它的独立
+		// 渲染被 MetalSaddleRiderRenderBlocker 取消了，更不会有描边。
+		//
+		// 这里自己补一遍：用 outline 类型再画一次，写进同一个 buffer。
+		// 外层若已经是 OutlineBufferSource，会自动并进描边批次；若是普通 buffer，
+		// 这一遍会正常绘制（原版随后仍会用自己的机制再画描边，视觉上一致）。
+		if (glowing && !ghost) {
+			renderer.renderPartModel(entity, part, pose, buffer.getBuffer(RenderType.outline(tex)), light, pTick, false);
+		}
 	}
 
 	@Nullable
