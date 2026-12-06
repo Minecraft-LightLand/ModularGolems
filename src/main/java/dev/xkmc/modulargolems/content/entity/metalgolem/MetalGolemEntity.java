@@ -490,6 +490,39 @@ public class MetalGolemEntity extends SweepGolemEntity<MetalGolemEntity, MetalGo
 		// getMyRidingOffset() 是坐在鞍上时为了贴合马背而往下压的量，站姿照加就会把脚压进肩鞍里。
 		double riderOffset = isCenterSeat(rider) ? 0 : rider.getMyRidingOffset();
 		setPos.accept(rider, getX() + local.x, getY() + riderOffset + getPassengersRidingOffset() + seat.y(), getZ() + local.z);
+		// 与犬形同一套：乘客身体对齐坐骑，头部相对身体限幅。
+		// 不校正的话，乘客的 yHeadRot 是世界绝对朝向，而身体被固定在坐骑上，
+		// 渲染时算 yHeadRot - yBodyRot 可能接近 180° —— 模型把头拧到背后，
+		// 表现为「玩家上下移动时乘客背对着玩家俯仰」。
+		if (!isCenterSeat(rider)) clampRotation(rider);
+	}
+
+	public void onPassengerTurned(Entity rider) {
+		if (this.getControllingPassenger() != rider) {
+			clampRotation(rider);
+		}
+	}
+
+	/**
+	 * 把乘客的身体朝向限制在坐骑朝向附近，头部则保留乘客自己的 look 目标。
+	 * <p>
+	 * 头必须相对<b>身体</b>限幅（原版坐骑也是 ±85°）：乘客的 {@code yHeadRot} 是世界绝对朝向，
+	 * 而渲染时算的是 {@code yHeadRot - yBodyRot}。身体被强制对齐坐骑后，如果头还留着原来的
+	 * 绝对朝向不变，差值可能接近 180°，模型就会把头拧到背后。
+	 */
+	private void clampRotation(Entity rider) {
+		float body = this.getYRot();
+		rider.setYBodyRot(body);
+		float yr0 = rider.getYRot();
+		float dyr = Mth.wrapDegrees(yr0 - body);
+		float yr1 = Mth.clamp(dyr, -160.0F, 160.0F);
+		rider.yRotO += yr1 - dyr;
+		rider.setYRot(yr0 + yr1 - dyr);
+		if (rider instanceof LivingEntity le) {
+			float head = Mth.wrapDegrees(le.yHeadRot - body);
+			le.yHeadRotO += Mth.clamp(head, -85.0F, 85.0F) - head;
+			le.setYHeadRot(body + Mth.clamp(head, -85.0F, 85.0F));
+		}
 	}
 
 	/** 正常体型（scale=1）的座位高度系数（相对 bbHeight）。 */
