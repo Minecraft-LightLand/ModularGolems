@@ -889,6 +889,72 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		return ItemWrapper.simple(() -> this.getItemBySlot(slot), e -> super.setItemSlot(slot, e));
 	}
 
+	/**
+	 * 任何实体坐上来时，把它的行动模式对齐到坐骑。
+	 * <p>
+	 * 覆写 {@code addPassenger} 而不是在各处 {@code startRiding} 前手动同步：
+	 * 坐骑是唯一的入口 —— 放置傀儡组、右键召唤到坐骑上、其它模组把傀儡放上来，
+	 * 全部会走到这里，不会漏。
+	 * <p>
+	 * 坐骑的模式保持不变，乘客跟随它；否则「往跟随的犬形上放一个停留的人形」
+	 * 会把整条链改成停留，和玩家的操作意图相反。
+	 */
+	@Override
+	protected void addPassenger(Entity passenger) {
+		super.addPassenger(passenger);
+		if (level().isClientSide()) return;
+		if (!(passenger instanceof AbstractGolemEntity<?, ?> p)) return;
+		// 乘客自己的位置语义模式（停留/守卫/游荡）同样要覆盖成坐骑的模式：
+		// 它是被「放到」坐骑上的，本来就该跟着坐骑走。
+		var mode = getMode();
+		// 有坐标语义的模式连坐标一起继承：坐骑停在哪、在哪游荡，乘客就跟着在哪，
+		// 否则乘客会带着自己原来的固定点跑掉。
+		BlockPos pos = mode.hasPos() ? getGuardPos() : BlockPos.ZERO;
+		if (p.getMode() == mode && p.getGuardPos().equals(pos)) return;
+		p.setMode(mode.getID(), pos);
+	}
+
+	/**
+	 * 傀儡组信息只存在物品上；放出来之后实体本身不带组。
+	 * <p>
+	 * 但「手持组内某只傀儡右键某个坐骑」时需要知道它原本属于哪个组、该骑在谁身上，
+	 * 才能在落地后回到原来的位置。所以在放置时把这两项写进实体的持久化数据。
+	 * <p>
+	 * 用 {@code getPersistentData()} 而不是 synced data：这份信息只在服务端判断，
+	 * 客户端用不到，没必要占同步带宽。
+	 */
+	private static final String TAG_BOND_ID = "golem_bond_id";
+	private static final String TAG_BOND_ITEM_ID = "golem_bond_item_id";
+	private static final String TAG_BOND_RIDE_ON = "golem_bond_ride_on";
+
+	public void setBondInfo(@Nullable UUID bondId, @Nullable UUID itemId, @Nullable UUID rideOn) {
+		var data = getPersistentData();
+		if (bondId != null) data.putUUID(TAG_BOND_ID, bondId);
+		else data.remove(TAG_BOND_ID);
+		if (itemId != null) data.putUUID(TAG_BOND_ITEM_ID, itemId);
+		else data.remove(TAG_BOND_ITEM_ID);
+		if (rideOn != null) data.putUUID(TAG_BOND_RIDE_ON, rideOn);
+		else data.remove(TAG_BOND_RIDE_ON);
+	}
+
+	@Nullable
+	public UUID getBondId() {
+		var data = getPersistentData();
+		return data.hasUUID(TAG_BOND_ID) ? data.getUUID(TAG_BOND_ID) : null;
+	}
+
+	@Nullable
+	public UUID getBondItemId() {
+		var data = getPersistentData();
+		return data.hasUUID(TAG_BOND_ITEM_ID) ? data.getUUID(TAG_BOND_ITEM_ID) : null;
+	}
+
+	@Nullable
+	public UUID getBondRideOn() {
+		var data = getPersistentData();
+		return data.hasUUID(TAG_BOND_RIDE_ON) ? data.getUUID(TAG_BOND_RIDE_ON) : null;
+	}
+
 	@Nullable
 	@Override
 	public Entity changeDimension(ServerLevel level, ITeleporter teleporter) {
