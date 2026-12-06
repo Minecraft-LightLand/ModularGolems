@@ -49,13 +49,15 @@ public class CloudChargeModifier extends GolemModifier implements ChargeHelper.M
 	/** 骑乘冲锋起手音（AI 冲锋由 Goal 自己播）。 */
 	@Override
 	public void performCharge(ChargeHelper.Instance ins) {
-		SkillSound.playChargeOnly(ins.owner(), SoundEvents.PLAYER_ATTACK_SWEEP, 3.0F, 0.25F);
+		// 乘客释放时落点在坐骑身上：音效跟 anchor。
+		SkillSound.playChargeOnly(ins.anchor(), SoundEvents.PLAYER_ATTACK_SWEEP, 3.0F, 0.25F);
 	}
 
 	/** 骑乘冲锋同样生成 Boss 冲锋环（AI 冲锋由 Goal 自己生成）。 */
 	@Override
 	public void tickCharge(ChargeHelper.Instance ins) {
-		CloudChargeAttackGoal.spawnChargeRing(ins.owner());
+		// 冲锋环跟 anchor（乘客释放时在坐骑身上）。
+		CloudChargeAttackGoal.spawnChargeRing(ins.anchor());
 	}
 
 

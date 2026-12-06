@@ -83,6 +83,9 @@ public class MountChargeManager<T extends AbstractGolemEntity<?, ?> & MountCharg
 		long lastCharge = golem.getPersistentData().getLong(LAST_CHARGE_KEY);
 		if (golem.level().getGameTime() < lastCharge + RIDE_CHARGE_INTERVAL) return;
 		golem.getPersistentData().putLong(LAST_CHARGE_KEY, golem.level().getGameTime());
+		// 记下「实际冲出去的是坐骑」：技能拥有者可能是背上的乘客，
+		// 但特效/轨迹必须跟着坐骑走，否则整段冲锋会画在乘客身上。
+		ins = ins.withMover(golem);
 		if (ins.owner() == golem) {
 			this.chargeMount = ins;
 		} else {
@@ -105,7 +108,9 @@ public class MountChargeManager<T extends AbstractGolemEntity<?, ?> & MountCharg
 
 	public void startMountJump(EarthquakeHelper.Instance ins) {
 		if (golem.getJumpAttack() != null) return;
-		golem.setJumpAttack(ins);
+		// 记下「实际跳起来的是坐骑」：技能拥有者可能是背上的乘客，
+		// 但落点/范围必须跟着坐骑走。
+		golem.setJumpAttack(ins.withMover(golem));
 		golem.setJumpDelay(10);
 		// 骑乘大跳同样属于"大跳技能期间"：起手置位，落地清除
 		golem.setLeapActive(true);
@@ -159,8 +164,12 @@ public class MountChargeManager<T extends AbstractGolemEntity<?, ?> & MountCharg
 				// 否则贴着目标冲锋时每 tick 都会播一次撞击音（听起来像连成一片）。
 				boolean hit = e.hurt(attacker.damageSources().mobAttack(attacker), dmg);
 				if (hit) {
-					// 撞击推力（击退 + 上抬），与 AI 冲锋路径同一个来源
-					ChargeHelper.pushChargeTarget(attacker, e, dir);
+					// 撞击推力（击退 + 上抬），与 AI 冲锋路径同一个来源。
+					// 力度取技能自己声明的值：定位是「撞飞」的技能会比默认更大。
+					double push = chargeRider != null
+							? chargeRider.modifier().getChargePush()
+							: (chargeMount != null ? chargeMount.modifier().getChargePush() : ChargeHelper.CHARGE_FORWARD_PUSH);
+					ChargeHelper.pushChargeTarget(attacker, e, dir, push);
 					// 所有骑乘冲锋共用同一声命中音效，和 AI 冲锋路径保持一致
 					SkillSound.playChargeHit(attacker);
 					if (chargeRider != null) chargeRider.modifier().onChargeTouch(chargeRider, e);

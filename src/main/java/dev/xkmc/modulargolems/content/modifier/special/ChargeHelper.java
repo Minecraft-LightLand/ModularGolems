@@ -78,11 +78,23 @@ public class ChargeHelper {
 	 * 冲锋会每 tick 推一次。
 	 */
 	public static void pushChargeTarget(AbstractGolemEntity<?, ?> golem, LivingEntity target, Vec3 dir) {
+		pushChargeTarget(golem, target, dir, CHARGE_FORWARD_PUSH);
+	}
+
+	/**
+	 * 同上，但自定义水平推力强度。
+	 * <p>
+	 * 用于手感本来就该更「撞飞」的技能（例如糖果冲刺）：
+	 * 它们连普攻击退都不带，只靠这一份前推，需要比默认值大。
+	 *
+	 * @param push 水平推力，默认 {@link #CHARGE_FORWARD_PUSH}
+	 */
+	public static void pushChargeTarget(AbstractGolemEntity<?, ?> golem, LivingEntity target, Vec3 dir, double push) {
 		if (golem.level().isClientSide()) return;
 		golem.applyAttackKnockback(target);
 		Vec3 flat = new Vec3(dir.x, 0, dir.z);
 		if (flat.lengthSqr() < 1e-8) return;
-		flat = flat.normalize().scale(CHARGE_FORWARD_PUSH);
+		flat = flat.normalize().scale(push);
 		target.push(flat.x, 0, flat.z);
 	}
 
@@ -297,7 +309,30 @@ public class ChargeHelper {
 	}
 
 
-	public record Instance(AbstractGolemEntity<?, ?> owner, Modifier modifier, int lv) {
+	/**
+	 * @param owner 技能的<b>拥有者</b>：冷却、伤害、护甲加成都取自它。
+	 * @param mover 实际执行这次冲锋的实体；{@code null} 表示就是 {@code owner} 自己。
+	 *              <p>
+	 *              玩家骑着没有该技能的坐骑、由背上的乘客释放时两者不同：
+	 *              拥有者是乘客，但真正冲出去的是坐骑。粒子/轨迹/落点必须跟着
+	 *              {@link #anchor()}，否则整段冲锋特效会画在乘客身上。
+	 */
+	public record Instance(AbstractGolemEntity<?, ?> owner, Modifier modifier, int lv,
+					   @Nullable AbstractGolemEntity<?, ?> mover) {
+
+		public Instance(AbstractGolemEntity<?, ?> owner, Modifier modifier, int lv) {
+			this(owner, modifier, lv, null);
+		}
+
+		/** 位置锚点：特效/轨迹取坐标用的实体。 */
+		public AbstractGolemEntity<?, ?> anchor() {
+			return mover != null ? mover : owner;
+		}
+
+		/** 带上「实际执行冲锋的实体」，用于让特效跟着它走。 */
+		public Instance withMover(AbstractGolemEntity<?, ?> mover) {
+			return new Instance(owner, modifier, lv, mover);
+		}
 
 		public boolean isValid() {
 			var time = owner().level().getGameTime();
@@ -312,6 +347,19 @@ public class ChargeHelper {
 	}
 
 	public interface Modifier {
+
+		/**
+		 * 结算冲锋特效/轨迹时该用哪个实体取坐标。
+		 * <p>
+		 * 玩家骑着没有该技能的坐骑、由背上的乘客释放时，「拥有者」是乘客、「执行者」是坐骑。
+		 * 粒子/轨迹/落点必须跟着<b>执行者</b>走，否则整段冲锋会画在乘客身上。
+		 * 属性（攻击力、护甲加成）仍用传入的 {@code golem}。
+		 */
+		static AbstractGolemEntity<?, ?> anchorOf(AbstractGolemEntity<?, ?> golem) {
+			AbstractGolemEntity<?, ?> ans = golem;
+			while (ans.getVehicle() instanceof AbstractGolemEntity<?, ?> up) ans = up;
+			return ans;
+		}
 
 		/**
 		 * 冲锋拖尾粒子，不留拖尾则传 null。不设默认值：共用粒子在各种体型上都显得平庸，
@@ -347,6 +395,17 @@ public class ChargeHelper {
 
 
 		default void onChargeTouch(Instance ins, LivingEntity target) {
+		}
+
+		/**
+		 * 冲锋撞到目标时的水平推力强度。
+		 * <p>
+		 * 默认 {@link #CHARGE_FORWARD_PUSH}，与普攻击退的手感一致。
+		 * 定位就是「撞飞」的技能（例如糖果冲刺）可以覆写成更大的值；
+		 * 这样 AI 冲锋和骑乘冲锋两条路径会自动一致。
+		 */
+		default double getChargePush() {
+			return CHARGE_FORWARD_PUSH;
 		}
 
 		default void endCharge(Instance ins) {

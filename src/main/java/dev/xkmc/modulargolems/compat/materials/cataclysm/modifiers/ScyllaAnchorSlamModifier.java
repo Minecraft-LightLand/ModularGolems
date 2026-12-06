@@ -76,11 +76,13 @@ public class ScyllaAnchorSlamModifier extends GolemModifier implements Earthquak
 
 	@Override
 	public void performEarthQuake(AbstractGolemEntity<?, ?> golem, int lv) {
-		var ans = EarthquakeHelper.findFloor(golem.level(), golem.position(), 16);
+		// 乘客释放时落点在坐骑身上：坐标/粒子/落点跟 anchor，属性仍用 golem。
+		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
+		var ans = EarthquakeHelper.findFloor(anchor.level(), anchor.position(), 16);
 		if (ans == null) return;
 		// 开窗：后续各段伤害都在这段时间内结算，onAttackTarget 靠它判断是否属于坠雷击
 		golem.getPersistentData().putLong(KEY_BYPASS_UNTIL, golem.level().getGameTime() + BYPASS_WINDOW);
-		GolemCataProxy.scyllaAnchorSlamFX(golem);
+		GolemCataProxy.scyllaAnchorSlamFX(anchor);
 		// 本体 AnchorThrow（attackState 13）按阶段给火花数量：满血 2 道、phase1（≤2/3）4 道、phase2（≤1/3）6 道。
 		// 风暴胸甲把傀儡钉在最终形态，直接按 6 道算。
 		int bolts;
@@ -93,7 +95,7 @@ public class ScyllaAnchorSlamModifier extends GolemModifier implements Earthquak
 		}
 		// 风暴护腿：坠雷击的攻击范围 +N%（雷柱阵列的排布间距不变，只放大每根雷柱的判定）
 		float range = anchorSlamRangeScale(golem);
-		GolemCataProxy.scyllaFallingBurstAt(golem, ans.x, ans.y, ans.z, bolts, range);
+		GolemCataProxy.scyllaFallingBurstAt(anchor, ans.x, ans.y, ans.z, bolts, range);
 		// 风暴护腿：完整形态（半血以下，或被风暴胸甲钉住）时额外触发一次闪电重砸
 		if (CataArmorHelper.stormLegs(golem) && CataArmorHelper.stormFinalForm(golem)) {
 			lightningSmash(golem, ans, range);

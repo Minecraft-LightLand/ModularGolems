@@ -57,16 +57,18 @@ public class HarbingerChargeModifier extends GolemModifier implements ChargeHelp
 
 	@Override
 	public void performCharge(ChargeHelper.Instance ins) {
-		var golem = ins.owner();
-		GolemCataProxy.harbingerChargePrepare(golem);
-		GolemCataProxy.harbingerChargeSound(golem);
+		// 乘客释放时特效跟 anchor，属性仍用 owner。
+		var anchor = ins.anchor();
+		GolemCataProxy.harbingerChargePrepare(anchor);
+		GolemCataProxy.harbingerChargeSound(anchor);
 	}
 
 	@Override
 	public void tickCharge(ChargeHelper.Instance ins) {
-		var golem = ins.owner();
-		if (golem.tickCount % 4 == 0) {
-			ChargeHelper.spawnChargeParticles(golem, golem.getLookAngle(), ParticleTypes.SMOKE);
+		// 拖尾粒子跟 anchor（乘客释放时在坐骑身上）。
+		var anchor = ins.anchor();
+		if (anchor.tickCount % 4 == 0) {
+			ChargeHelper.spawnChargeParticles(anchor, anchor.getLookAngle(), ParticleTypes.SMOKE);
 		}
 	}
 

@@ -157,7 +157,10 @@ public class EarthquakeHelper {
 	 */
 	public static boolean hasAvailableJump(AbstractGolemEntity<?, ?> golem) {
 		if (hasAvailableJumpOwn(golem)) return true;
-		for (var e : golem.getPassengers()) {
+		// 必须递归：大型傀儡可以驮大型傀儡，人形又坐在上面。
+		// 只遍历一层的话，「乘客的乘客」的大跳永远判定为不可用 ——
+		// 客户端不起跳、服务端也不结算，表现为玩家根本放不出这个技能。
+		for (var e : golem.getIndirectPassengers()) {
 			if (e instanceof AbstractGolemEntity<?, ?> p && hasAvailableJumpOwn(p)) return true;
 		}
 		return false;
@@ -221,7 +224,30 @@ public class EarthquakeHelper {
 				EarthquakeHelper.findInstance(golem, target, dist * dist - reach * reach + 4) != null;
 	}
 
-	public record Instance(AbstractGolemEntity<?, ?> owner, Modifier modifier, int lv) {
+	/**
+	 * @param owner 技能的<b>拥有者</b>：冷却、护甲加成、攻击力都取自它。
+	 * @param mover 实际执行这次跳跃的实体；{@code null} 表示就是 {@code owner} 自己。
+	 *              <p>
+	 *              玩家骑着没有该技能的坐骑、由背上的乘客释放时，两者不同：
+	 *              拥有者是乘客，但真正跳起来的是坐骑。伤害范围必须以坐骑的落点为
+	 *              中心（{@link #anchor()}），否则整圈震地会画在乘客身上。
+	 */
+	public record Instance(AbstractGolemEntity<?, ?> owner, Modifier modifier, int lv,
+					   @Nullable AbstractGolemEntity<?, ?> mover) {
+
+		public Instance(AbstractGolemEntity<?, ?> owner, Modifier modifier, int lv) {
+			this(owner, modifier, lv, null);
+		}
+
+		/** 位置锚点：结算震地时取坐标用的实体。 */
+		public AbstractGolemEntity<?, ?> anchor() {
+			return mover != null ? mover : owner;
+		}
+
+		/** 带上「实际执行跳跃的实体」，用于让落点跟着它走。 */
+		public Instance withMover(AbstractGolemEntity<?, ?> mover) {
+			return new Instance(owner, modifier, lv, mover);
+		}
 
 		public void performJump(AbstractGolemEntity<?, ?> mover) {
 			modifier().performJump(mover, lv());
@@ -255,6 +281,22 @@ public class EarthquakeHelper {
 	}
 
 	public interface Modifier {
+
+		/**
+		 * 结算震地时该用哪个实体取坐标。
+		 * <p>
+		 * 玩家骑着没有该技能的坐骑、由背上的乘客释放时，「拥有者」是乘客、「执行者」是坐骑。
+		 * 伤害范围/粒子/落点必须跟着<b>执行者</b>走，否则整圈震地会画在乘客身上。
+		 * 属性（攻击力、护甲加成）仍用传入的 {@code golem}。
+		 * <p>
+		 * 实现里所有「取坐标」的地方都用它的返回值，取属性继续用 {@code golem}。
+		 */
+		static AbstractGolemEntity<?, ?> anchorOf(AbstractGolemEntity<?, ?> golem) {
+			// 乘客释放技能时，实际落点在它骑着的坐骑上：沿 getVehicle 一路找到最底层。
+			AbstractGolemEntity<?, ?> ans = golem;
+			while (ans.getVehicle() instanceof AbstractGolemEntity<?, ?> up) ans = up;
+			return ans;
+		}
 
 		void performEarthQuake(AbstractGolemEntity<?, ?> golem, int level);
 

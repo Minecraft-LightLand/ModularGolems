@@ -93,7 +93,9 @@ public class EnderGuardianVoidRuneAttackGoal extends BaseRangedAttackGoal {
 	 * 一次完整施法：自身周围一圈 + 每排独立锁定目标。
 	 */
 	private void castVolley(LivingEntity main) {
-		GolemCataProxy.guardianStompFangsRing(golem);
+		// 尖牙从地面长出，落点跟实际执行的地面实体。
+		// 尖牙从地面长出，落点跟实际执行的地面实体。
+		GolemCataProxy.guardianStompFangsRing(anchor());
 		if (main != null && main.isAlive()) {
 			MWCataProxy.spawnVortex(golem, main.position());
 			VortexField.add(golem, main.position());
@@ -107,13 +109,16 @@ public class EnderGuardianVoidRuneAttackGoal extends BaseRangedAttackGoal {
 	 */
 	private static void castRows(AbstractGolemEntity<?, ?> golem, LivingEntity main, int rows) {
 		var targets = collectTargets(golem, main);
+		// 尖牙从地面长出，落点跟实际执行的地面实体（乘客释放时是最底层坐骑）。
+		AbstractGolemEntity<?, ?> anchor = golem;
+		while (anchor.getVehicle() instanceof AbstractGolemEntity<?, ?> up) anchor = up;
 		for (int i = 0; i < rows; i++) {
 			if (i < targets.size()) {
-				GolemCataProxy.guardianStompFangsRow(golem, targets.get(i), 0.0F);
+				GolemCataProxy.guardianStompFangsRow(anchor, targets.get(i), 0.0F);
 			} else {
 				float offset = EnderGuardianVoidRuneModifier.SIDE_ANGLE * (1 + (i - targets.size()) / 2);
 				if (i % 2 == 1) offset = -offset;
-				GolemCataProxy.guardianStompFangsRow(golem, main, offset);
+				GolemCataProxy.guardianStompFangsRow(anchor, main, offset);
 			}
 		}
 	}

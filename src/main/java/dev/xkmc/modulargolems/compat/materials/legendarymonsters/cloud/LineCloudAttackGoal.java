@@ -5,6 +5,7 @@ import dev.xkmc.modulargolems.compat.materials.legendarymonsters.armor.LMArmorHe
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
 import dev.xkmc.modulargolems.content.modifier.special.BaseRangedAttackGoal;
+import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
 import dev.xkmc.modulargolems.util.GolemCombatHelper;
 import dev.xkmc.modulargolems.util.GolemTargetUtil;
 import dev.xkmc.modulargolems.util.SkillSound;
@@ -97,8 +98,10 @@ public class LineCloudAttackGoal extends BaseRangedAttackGoal {
 		double z = baseZ + dirZ * dist;
 		double y = topY + LineCloudModifier.CLOUD_HEIGHT;
 		LMProxy.spawnCloudGolemCloud(x, y, z, golem.level());
-		double ground = golem.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-				Mth.floor(x), Mth.floor(z));
+		// 与震地结算统一基准：findFloor 按碰撞形状找真正的可站立面，
+		// getHeight 会受高度图缓存/植物方块影响。
+		Vec3 floor = EarthquakeHelper.findFloor(golem.level(), new Vec3(x, topY, z), 16);
+		double ground = floor != null ? floor.y : topY;
 		pending.add(new PendingDrop(x, ground, z, FALL_TICKS));
 		dropped++;
 	}
@@ -145,8 +148,10 @@ public class LineCloudAttackGoal extends BaseRangedAttackGoal {
 		dropped = 0;
 		casting = true;
 		// 锁定起手基点/方向/目标顶高：整排云沿固定直线落下，不跟随傀儡或目标移动
-		baseX = golem.getX();
-		baseZ = golem.getZ();
+		// 射线起点跟实际执行的地面实体（乘客释放时是最底层坐骑）。
+		var anchor = anchor();
+		baseX = anchor.getX();
+		baseZ = anchor.getZ();
 		topY = target.getBoundingBox().maxY;
 		double ldx = target.getX() - baseX, ldz = target.getZ() - baseZ; double llen = Math.sqrt(ldx*ldx + ldz*ldz);
 		if (llen < 1.0E-4) { dirX = 1.0; dirZ = 0.0; } else { dirX = ldx / llen; dirZ = ldz / llen; }

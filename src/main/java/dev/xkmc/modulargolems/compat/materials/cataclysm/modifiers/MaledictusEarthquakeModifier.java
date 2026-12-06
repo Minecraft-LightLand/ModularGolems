@@ -77,8 +77,10 @@ public class MaledictusEarthquakeModifier extends GolemModifier implements Earth
 
 	@Override
 	public void performEarthQuake(AbstractGolemEntity<?, ?> golem, int level) {
-		SkillSound.playQuakeOnly(golem, SoundEvents.GENERIC_EXPLODE, 1.5F, 1.0F + golem.getRandom().nextFloat() * 0.1F);
-		for (LivingEntity entity : golem.level().getEntitiesOfClass(LivingEntity.class, golem.getBoundingBox().inflate(7.0))) {
+		// 乘客释放时落点在坐骑身上：坐标/范围/粒子跟 anchor，属性仍用 golem。
+		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
+		SkillSound.playQuakeOnly(anchor, SoundEvents.GENERIC_EXPLODE, 1.5F, 1.0F + golem.getRandom().nextFloat() * 0.1F);
+		for (LivingEntity entity : anchor.level().getEntitiesOfClass(LivingEntity.class, anchor.getBoundingBox().inflate(7.0))) {
 			if (GolemTargetUtil.canTarget(golem, entity)) {
 				float damage = GolemUtils.adjustedDamage(
 						(float) golem.getAttributeValue(Attributes.ATTACK_DAMAGE),
@@ -88,13 +90,13 @@ public class MaledictusEarthquakeModifier extends GolemModifier implements Earth
 				boolean flag = entity.hurt(src, damage);
 				if (!flag) GolemCombatHelper.breakShield(golem, entity, src);
 				if (flag) {
-					EarthquakeHelper.launch(golem, entity, 0.5f);
+					EarthquakeHelper.launch(anchor, entity, 0.5f);
 				}
 			}
 		}
-		Vec3 pos = EarthquakeHelper.findFloor(golem.level(), golem.position(), 8);
-		if (pos == null) pos = golem.position();
-		GolemCataProxy.screenShake(golem, 15F);
+		Vec3 pos = EarthquakeHelper.findFloor(anchor.level(), anchor.position(), 8);
+		if (pos == null) pos = anchor.position();
+		GolemCataProxy.screenShake(anchor, 15F);
 		MWCataProxy.spawnWindmillHalberd(golem, pos, 6, 10, 1.0F, 0.75F, 0.2F, 1);
 		MWCataProxy.spawnWindmillHalberd(golem, pos, 4, 10, 1.0F, 1.2F, 0.15F, 1);
 		MWCataProxy.spawnHalberdCircle(golem, pos, 14, 4.0F, 19);

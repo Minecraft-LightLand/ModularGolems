@@ -35,12 +35,14 @@ public class AncientAnchorModifier extends GolemModifier implements EarthquakeHe
 
 	@Override
 	public void performEarthQuake(AbstractGolemEntity<?, ?> golem, int level) {
-		LMProxy.shake(golem, golem.position());
+		// 乘客释放时落点在坐骑身上：坐标/范围跟 anchor，属性仍用 golem。
+		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
+		LMProxy.shake(anchor, anchor.position());
 		if (golem.level() instanceof ServerLevel sl) {
-			LMProxy.anchorParticle(sl, golem.getX(), golem.getY(), golem.getZ(), 5f);
-			var list = LMProxy.stun(sl, golem.getX(), golem.getY(), golem.getZ(), golem, 5f, level);
+			LMProxy.anchorParticle(sl, anchor.getX(), anchor.getY(), anchor.getZ(), 5f);
+			var list = LMProxy.stun(sl, anchor.getX(), anchor.getY(), anchor.getZ(), golem, 5f, level);
 			for (var e : list) {
-				EarthquakeHelper.launch(golem, e, 1);
+				EarthquakeHelper.launch(anchor, e, 1);
 			}
 		}
 	}

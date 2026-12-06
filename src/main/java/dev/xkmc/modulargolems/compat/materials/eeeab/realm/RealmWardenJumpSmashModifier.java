@@ -110,16 +110,19 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 	public void onAiStep(AbstractGolemEntity<?, ?> golem, int level) {
 		if (golem.level().isClientSide()) return;
 		var data = golem.getPersistentData();
-		landingExplosion(golem);
-		airTelegraphTick(golem, data);
-		telegraphTick(golem, data);
-		followTelegraph(golem, data);
+		// 状态记在 owner 身上，但落点/特效必须跟着实际跳起来的坐骑走：
+		// 乘客释放时 golem 是乘客，telegraph 会一直画在乘客脚下。
+		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
+		landingExplosion(anchor);
+		airTelegraphTick(anchor, golem, data);
+		telegraphTick(anchor, golem, data);
+		followTelegraph(anchor, golem, data);
 		int timer = data.getInt(KEY_SLAM);
 		if (timer <= 0) {
 			data.remove(KEY_SLAM);
 			return;
 		}
-		pullNearby(golem);
+		pullNearby(anchor);
 		timer--;
 		data.putInt(KEY_SLAM, timer);
 		if (timer > 0) return;
@@ -131,20 +134,22 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 		}
 		data.remove(KEY_TELEGRAPH_ENTITY);
 		boolean secondPhase = isSecondPhase(golem);
-		EEEABProxy.realmWardenLeapImpactEffect(golem, true);
+		// 砸地特效/范围都跟 anchor（实际落地的坐骑），属性判定仍用 golem。
+		EEEABProxy.realmWardenLeapImpactEffect(anchor, true);
 		// the ring of ground blocks goes up on the slam tick in both phases, not just the second one
-		EEEABProxy.realmWardenLeapRingShockWave(golem);
-		if (secondPhase) EEEABProxy.realmWardenLeapShock(golem);
-		golem.level().broadcastEntityEvent(golem, EVENT_SLAM);
-		slamDamage(golem, secondPhase);
+		EEEABProxy.realmWardenLeapRingShockWave(anchor);
+		if (secondPhase) EEEABProxy.realmWardenLeapShock(anchor);
+		anchor.level().broadcastEntityEvent(anchor, EVENT_SLAM);
+		slamDamage(anchor, golem, secondPhase);
 		if (secondPhase) {
 			// the outward burst of rings, the server half of the landing explosion
-			EEEABProxy.realmWardenLeapSurgeRing(golem);
+			EEEABProxy.realmWardenLeapSurgeRing(anchor);
 		}
-		data.putInt(KEY_EXPLOSION, EXPLOSION_DELAY);
+		// 与 landingExplosion 读同一个实体（anchor）的数据。
+		anchor.getPersistentData().putInt(KEY_EXPLOSION, EXPLOSION_DELAY);
 	}
 
-	private void telegraphTick(AbstractGolemEntity<?, ?> golem, CompoundTag data) {
+	private void telegraphTick(AbstractGolemEntity<?, ?> anchor, AbstractGolemEntity<?, ?> golem, CompoundTag data) {
 		int timer = data.getInt(KEY_TELEGRAPH);
 		if (timer <= 0) {
 			data.remove(KEY_TELEGRAPH);
@@ -156,12 +161,12 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 			return;
 		}
 		data.remove(KEY_TELEGRAPH);
-		var telegraph = EEEABProxy.realmWardenLeapTelegraph(golem, landingPos(golem), isSecondPhase(golem), 15F, (float) TELEGRAPH_SCALE);
+		var telegraph = EEEABProxy.realmWardenLeapTelegraph(anchor, landingPos(anchor), isSecondPhase(golem), 15F, (float) TELEGRAPH_SCALE);
 		if (telegraph != null) data.putUUID(KEY_TELEGRAPH_ENTITY, telegraph.getUUID());
 	}
 
 	/** 让落地 telegraph 跟随傀儡（砸地范围随傀儡移动）。 */
-	private void followTelegraph(AbstractGolemEntity<?, ?> golem, CompoundTag data) {
+	private void followTelegraph(AbstractGolemEntity<?, ?> anchor, AbstractGolemEntity<?, ?> golem, CompoundTag data) {
 		if (!data.hasUUID(KEY_TELEGRAPH_ENTITY)) return;
 		if (!(golem.level() instanceof ServerLevel sl)) return;
 		var telegraph = sl.getEntity(data.getUUID(KEY_TELEGRAPH_ENTITY));
@@ -169,11 +174,11 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 			data.remove(KEY_TELEGRAPH_ENTITY);
 			return;
 		}
-		Vec3 pos = landingPos(golem);
+		Vec3 pos = landingPos(anchor);
 		telegraph.setPos(pos.x, pos.y, pos.z);
 	}
 
-	private void airTelegraphTick(AbstractGolemEntity<?, ?> golem, CompoundTag data) {
+	private void airTelegraphTick(AbstractGolemEntity<?, ?> anchor, AbstractGolemEntity<?, ?> golem, CompoundTag data) {
 		int timer = data.getInt(KEY_AIR_TELEGRAPH);
 		if (timer <= 0) {
 			data.remove(KEY_AIR_TELEGRAPH);
@@ -189,20 +194,22 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 		double z = data.getDouble(KEY_AIR_Z);
 		data.remove(KEY_AIR_X);
 		data.remove(KEY_AIR_Z);
-		EEEABProxy.realmWardenLeapTelegraph(golem, landingPosAt(golem, x, z), false, 10F, 10F);
+		EEEABProxy.realmWardenLeapTelegraph(anchor, landingPosAt(anchor, x, z), false, 10F, 10F);
 	}
 
 	/**
 	 * {@code inRange(40, 43)} of the original: the client keeps drawing bolts for four ticks while the
 	 * server only spawned its rings on the first one.
 	 */
-	private void landingExplosion(AbstractGolemEntity<?, ?> golem) {
-		var data = golem.getPersistentData();
+	private void landingExplosion(AbstractGolemEntity<?, ?> anchor) {
+		// 状态与广播都落在 anchor（实际跳起来的坐骑）身上：
+		// 客户端按实体 id 处理这个事件，写在乘客上会让特效画在乘客脚下。
+		var data = anchor.getPersistentData();
 		int timer = data.getInt(KEY_EXPLOSION);
 		if (timer <= 0) return;
 		data.putInt(KEY_EXPLOSION, timer - 1);
 		if (timer <= 1) data.remove(KEY_EXPLOSION);
-		golem.level().broadcastEntityEvent(golem, EVENT_LANDING_EXPLOSION);
+		anchor.level().broadcastEntityEvent(anchor, EVENT_LANDING_EXPLOSION);
 	}
 
 	@Override
@@ -211,8 +218,10 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 		boolean secondPhase = isSecondPhase(golem);
 		golem.getPersistentData().putInt(KEY_SLAM, SLAM_DELAY);
 		golem.getPersistentData().putInt(KEY_TELEGRAPH, TELEGRAPH_DELAY);
-		EEEABProxy.realmWardenLeapImpactEffect(golem, false);
-		impactDamage(golem, secondPhase);
+		// 乘客释放时落点在坐骑身上：坐标/范围/粒子跟 anchor，属性仍用 golem。
+		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
+		EEEABProxy.realmWardenLeapImpactEffect(anchor, false);
+		impactDamage(golem, anchor, secondPhase);
 	}
 
 	/**
@@ -224,8 +233,13 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 	}
 
 	private static Vec3 landingPosAt(AbstractGolemEntity<?, ?> golem, double x, double z) {
-		int groundY = golem.level().getHeight(Heightmap.Types.WORLD_SURFACE, Mth.floor(x), Mth.floor(z));
-		return new Vec3(x, groundY + 0.1, z);
+		// 不能用 getHeight(WORLD_SURFACE)：它只判断「不是空气」，草丛、作物这些没有碰撞体积的
+		// 方块也算作表面，于是傀儡走过草丛时 telegraph 会突然抬高一层、离开又落回去。
+		// 改用 EarthquakeHelper.findFloor：它按碰撞形状往下找真正的可站立面，与震地结算同一套基准。
+		Vec3 ground = EarthquakeHelper.findFloor(golem.level(), new Vec3(x, golem.getY() + 1.0, z), 16);
+		if (ground != null) return new Vec3(x, ground.y + 0.1, z);
+		// 找不到地面（悬空/虚空）时退回实体自身高度，保证 telegraph 仍然可见。
+		return new Vec3(x, golem.getY() + 0.1, z);
 	}
 
 	/**
@@ -254,17 +268,17 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 		}
 	}
 
-	private void impactDamage(AbstractGolemEntity<?, ?> golem, boolean secondPhase) {
-		for (LivingEntity target : targetsInRange(golem, IMPACT_RANGE)) {
+	private void impactDamage(AbstractGolemEntity<?, ?> golem, AbstractGolemEntity<?, ?> anchor, boolean secondPhase) {
+		for (LivingEntity target : targetsInRange(anchor, IMPACT_RANGE)) {
 			EEEABProxy.realmWardenLeapImpactDamage(golem, target, attack(golem) * 1.0F, 0, false, secondPhase);
-			EarthquakeHelper.launch(golem, target, 0.75F);
+			EarthquakeHelper.launch(anchor, target, 0.75F);
 		}
 	}
 
-	private void slamDamage(AbstractGolemEntity<?, ?> golem, boolean secondPhase) {
-		for (LivingEntity target : targetsInRange(golem, TELEGRAPH_SCALE)) {
+	private void slamDamage(AbstractGolemEntity<?, ?> anchor, AbstractGolemEntity<?, ?> golem, boolean secondPhase) {
+		for (LivingEntity target : targetsInRange(anchor, TELEGRAPH_SCALE)) {
 			EEEABProxy.realmWardenLeapImpactDamage(golem, target, attack(golem) * 1.2F, 100, true, secondPhase);
-			EarthquakeHelper.launch(golem, target, 1.0F);
+			EarthquakeHelper.launch(anchor, target, 1.0F);
 		}
 	}
 

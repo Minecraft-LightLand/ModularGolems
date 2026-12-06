@@ -57,11 +57,13 @@ public class SlamModifier extends GolemModifier implements EarthquakeHelper.Modi
 
 	@Override
 	public void performEarthQuake(AbstractGolemEntity<?, ?> golem, int level) {
-		EntityAxeAttack axeAttack = new EntityAxeAttack(EntityHandler.AXE_ATTACK.get(), golem.level(), golem, true);
-		axeAttack.absMoveTo(golem.getX(), golem.getY(), golem.getZ(), golem.getYRot(), golem.getXRot());
+		// 乘客释放时落点在坐骑身上：坐标/朝向跟 anchor，属性仍用 golem。
+		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
+		EntityAxeAttack axeAttack = new EntityAxeAttack(EntityHandler.AXE_ATTACK.get(), anchor.level(), golem, true);
+		axeAttack.absMoveTo(anchor.getX(), anchor.getY(), anchor.getZ(), anchor.getYRot(), anchor.getXRot());
 		axeAttack.setAxeStack(ItemHandler.WROUGHT_AXE.get().getDefaultInstance());
 		axeAttack.tickCount = 13;
-		golem.level().addFreshEntity(axeAttack);
+		anchor.level().addFreshEntity(axeAttack);
 	}
 
 	@Override

@@ -97,6 +97,8 @@ public class ScyllaLightningStormAttackGoal extends BaseRangedAttackGoal {
 	 * 所以穿胸甲时满血也会召满 4 条 —— 这正是胸甲那条 {@code SKILL_IGNORE_HEALTH} 的语义。
 	 */
 	private void serpentPhase() {
+		// 幻影水蛇从地面钻出，落点跟实际执行的地面实体（乘客释放时是最底层坐骑）。
+		var anchor = anchor();
 		GolemCataProxy.scyllaSummonGather(golem, castTicks);
 		if (castTicks == SERPENT_TICK_1) {
 			// 本体 tick 28：phase 1（≤2/3）召一对
@@ -110,7 +112,7 @@ public class ScyllaLightningStormAttackGoal extends BaseRangedAttackGoal {
 			}
 		}
 		if (castTicks == ScyllaLightningStormModifier.SERPENT_RING_TICK) {
-			GolemCataProxy.scyllaSummonRing(golem);
+			GolemCataProxy.scyllaSummonRing(anchor);
 			GolemCataProxy.scyllaSummonRoar(golem);
 		}
 		for (int i = 1; i <= ScyllaLightningStormModifier.SERPENT_ROAR_COUNT; i++) {
@@ -135,8 +137,10 @@ public class ScyllaLightningStormAttackGoal extends BaseRangedAttackGoal {
 		float half = spread / 2.0F;
 		// 风暴胸甲按倍率放大落点伤害半径（落点位置不变）
 		double area = CataArmorHelper.serpentAreaScale(golem);
-		GolemCataProxy.summonStormSerpent(golem, target, -half, 0, area);
-		GolemCataProxy.summonStormSerpent(golem, target, half, 8, area);
+		// 水蛇从坐骑脚下钻出，不是乘客脚下。
+		var anchor = anchor();
+		GolemCataProxy.summonStormSerpent(anchor, target, -half, 0, area);
+		GolemCataProxy.summonStormSerpent(anchor, target, half, 8, area);
 	}
 
 	/** 本体 {@code SummonSnake} 的召唤帧：attackTicks 28 / 40。 */

@@ -79,7 +79,8 @@ public class IgnisChargeModifier extends GolemModifier implements ChargeHelper.M
 
 	@Override
 	public void performCharge(ChargeHelper.Instance ins) {
-		playChargeSound(ins.owner());
+		// 乘客释放时落点在坐骑身上：音效跟 anchor。
+		playChargeSound(ins.anchor());
 	}
 
 	@Override

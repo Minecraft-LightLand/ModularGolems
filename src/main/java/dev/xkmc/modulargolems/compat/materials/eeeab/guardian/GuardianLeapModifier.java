@@ -70,20 +70,22 @@ public class GuardianLeapModifier extends GolemModifier implements EarthquakeHel
 
 	@Override
 	public void performEarthQuake(AbstractGolemEntity<?, ?> golem, int lv) {
-		SkillSound.playQuakeOnly(golem, SoundEvents.GENERIC_EXPLODE, 1.5F, 1.0F + golem.getRandom().nextFloat() * 0.1F);
+		// 乘客释放时落点在坐骑身上：坐标/范围/粒子跟 anchor，属性仍用 golem。
+		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
+		SkillSound.playQuakeOnly(anchor, SoundEvents.GENERIC_EXPLODE, 1.5F, 1.0F + golem.getRandom().nextFloat() * 0.1F);
 
 		float baseDamage = (float) golem.getAttributeValue(Attributes.ATTACK_DAMAGE);
 
 		float damage = baseDamage * (0.8F + 0.2F * lv);
 
-		for (LivingEntity entity : golem.level().getEntitiesOfClass(LivingEntity.class, golem.getBoundingBox().inflate(7.0, 3.0, 7.0))) {
+		for (LivingEntity entity : anchor.level().getEntitiesOfClass(LivingEntity.class, anchor.getBoundingBox().inflate(7.0, 3.0, 7.0))) {
 			if (!GolemTargetUtil.canTarget(golem, entity)) continue;
 			float finalDamage = GolemUtils.adjustedDamage(damage, entity.getMaxHealth() * 0.02F);
 			boolean flag = entity.hurt(golem.damageSources().mobAttack(golem), finalDamage);
 			if (flag) {
-				EarthquakeHelper.launch(golem, entity, 0.8F);
+				EarthquakeHelper.launch(anchor, entity, 0.8F);
 
-				if (entity.getY() > golem.getY() + 3.0) {
+				if (entity.getY() > anchor.getY() + 3.0) {
 					entity.setDeltaMovement(entity.getDeltaMovement().add(0, 0.06, 0));
 				}
 			}

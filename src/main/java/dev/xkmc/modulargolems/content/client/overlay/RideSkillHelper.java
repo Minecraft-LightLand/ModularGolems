@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 骑乘 HUD 用的技能冷却采集：按"坐骑 + 背上的乘客"分组，每组列出该傀儡的冲锋和大跳技能
+ * 骑乘 HUD 用的技能冷却采集：按"坐骑 + 背上的所有（间接）乘客"分组，每组列出该傀儡的冲锋和大跳技能
  * （每只技能一条，含就绪的 0 秒）。group 用该傀儡的实体 id，客户端据此显示它自己的名字。
  */
 public class RideSkillHelper {
@@ -16,7 +16,9 @@ public class RideSkillHelper {
 	public static ArrayList<GolemSkillCDToClient.Entry> collect(AbstractGolemEntity<?, ?> mount) {
 		List<AbstractGolemEntity<?, ?>> golems = new ArrayList<>();
 		golems.add(mount);
-		for (var e : mount.getPassengers()) {
+		// 必须递归：大型傀儡可以驮大型傀儡，人形又坐在上面。
+		// 只遍历一层的话，「乘客的乘客」的技能永远不会出现在骑乘 HUD 里。
+		for (var e : mount.getIndirectPassengers()) {
 			if (e instanceof AbstractGolemEntity<?, ?> p) golems.add(p);
 		}
 		ArrayList<GolemSkillCDToClient.Entry> ans = new ArrayList<>();

@@ -66,16 +66,18 @@ public class SkyfallSmashModifier extends GolemModifier implements EarthquakeHel
 
 	@Override
 	public void performEarthQuake(AbstractGolemEntity<?, ?> golem, int level) {
-		Vec3 at = EarthquakeHelper.findFloor(golem.level(), golem.position(), 16);
-		if (at == null) at = golem.position();
-		SkillSound.playQuakeOnly(golem, SoundEvents.DRAGON_FIREBALL_EXPLODE, 3.0F, 1.0F);
-		LMProxy.cloudSmashGroundFx(golem, at.x, at.y, at.z);
+		// 乘客释放时落点在坐骑身上：坐标/范围/粒子跟 anchor，属性仍用 golem。
+		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
+		Vec3 at = EarthquakeHelper.findFloor(anchor.level(), anchor.position(), 16);
+		if (at == null) at = anchor.position();
+		SkillSound.playQuakeOnly(anchor, SoundEvents.DRAGON_FIREBALL_EXPLODE, 3.0F, 1.0F);
+		LMProxy.cloudSmashGroundFx(anchor, at.x, at.y, at.z);
 
 		var src = golem.damageSources().mobAttack(golem);
 		float atk = GolemCombatHelper.getAttackDamage(golem);
 		// 浮云护腿：飞天重砸伤害 +50%
 		float mult = LMArmorHelper.legsMult(golem, LMCompatRegistry.CLOUD_SHINGUARD.get());
-		for (LivingEntity e : golem.level().getEntitiesOfClass(LivingEntity.class, smashArea(at))) {
+		for (LivingEntity e : anchor.level().getEntitiesOfClass(LivingEntity.class, smashArea(at))) {
 			if (!GolemTargetUtil.canTarget(golem, e)) continue;
 			if (horizontalDistSqr(e, at) > SMASH_RADIUS * SMASH_RADIUS) continue;
 			float dmg = GolemUtils.adjustedDamage(atk, e.getMaxHealth() * HEALTH_RATIO) * mult;

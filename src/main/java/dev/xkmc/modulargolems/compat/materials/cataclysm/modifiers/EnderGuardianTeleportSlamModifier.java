@@ -97,8 +97,10 @@ public class EnderGuardianTeleportSlamModifier extends GolemModifier implements 
 
 	@Override
 	public void performEarthQuake(AbstractGolemEntity<?, ?> golem, int lv) {
-		GolemCataProxy.massDestruction(golem);
-		GolemCataProxy.guardianSlamLanding(golem);
+		// 乘客释放时落点在坐骑身上：坐标/范围/粒子跟 anchor，属性仍用 golem。
+		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
+		GolemCataProxy.massDestruction(anchor);
+		GolemCataProxy.guardianSlamLanding(anchor);
 	}
 
 	@Override

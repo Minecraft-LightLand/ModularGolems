@@ -62,8 +62,9 @@ public class PoseidonRiptideModifier extends GolemModifier implements ChargeHelp
 
 	@Override
 	public void performCharge(ChargeHelper.Instance ins) {
+		// 音效跟 anchor（乘客释放时在坐骑身上），技能状态留在 owner 自己身上。
 		var golem = ins.owner();
-		golem.playSound(SoundEvents.TRIDENT_RIPTIDE_1, 1.0F, 1.0F);
+		ins.anchor().playSound(SoundEvents.TRIDENT_RIPTIDE_1, 1.0F, 1.0F);
 		golem.setRiptideSpin(true);
 		golem.fallDistance = 0;
 	}
