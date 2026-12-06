@@ -53,14 +53,22 @@ public class GolemTransportHandler {
 		} else {
 			return false;
 		}
+		// 递归收集整棵骑乘树，而不是只看一层：
+		// 大型傀儡可以驮大型傀儡，人形又坐在上面，只收一层会让「乘客的乘客」
+		// 在回收后掉到地上，且放置时嵌套关系被拍平。
 		List<AbstractGolemEntity<?, ?>> riders = new ArrayList<>();
-		for (var e : mount.getPassengers()) {
-			if (e instanceof AbstractGolemEntity<?, ?> rider && rider != mount) {
-				riders.add(rider);
-			}
-		}
+		collectRiders(mount, riders);
 		if (riders.isEmpty()) return false;
 
+		// 必须在 toItem() 之前把骑乘关系记下来：
+		// toItem() 内部会 unRide()，等所有物品都生成完再回头读 getVehicle() 只会拿到 null，
+		// 那样每个成员都会被当成「最底层坐骑」，放置时全部掉下来。
+		List<AbstractGolemEntity<?, ?>> all = new ArrayList<>(riders);
+		all.add(mount);
+		var vehicleOf = new java.util.IdentityHashMap<AbstractGolemEntity<?, ?>, AbstractGolemEntity<?, ?>>();
+		for (var e : all) {
+			if (e.getVehicle() instanceof AbstractGolemEntity<?, ?> v) vehicleOf.put(e, v);
+		}
 		List<ItemStack> items = new ArrayList<>();
 		List<AbstractGolemEntity<?, ?>> owners = new ArrayList<>();
 		for (var rider : riders) {
@@ -79,6 +87,8 @@ public class GolemTransportHandler {
 		}
 		if (loose.size() >= 2) {
 			UUID id = UUID.randomUUID();
+			// 先给每个成员分配稳定的「物品 ID」，骑乘关系就靠它引用，
+			// 不再依赖列表顺序去猜层次。
 			for (int idx : loose) GolemHolder.setBondItemId(items.get(idx), UUID.randomUUID());
 			List<ItemStack> clean = new ArrayList<>();
 			for (int idx : loose) {
@@ -91,7 +101,15 @@ public class GolemTransportHandler {
 				for (int b = 0; b < clean.size(); b++) {
 					if (a != b) others.add(clean.get(b).copy());
 				}
-				GolemHolder.setBonds(items.get(loose.get(a)), others, id);
+				// 显式记下「它骑在谁身上」：用回收前预先抓好的骑乘关系反查物品 ID。
+				int idx = loose.get(a);
+				UUID rideOn = null;
+				var vehicle = vehicleOf.get(owners.get(idx));
+				if (vehicle != null) {
+					int vIdx = owners.indexOf(vehicle);
+					if (vIdx >= 0) rideOn = GolemHolder.getBondItemId(items.get(vIdx));
+				}
+				GolemHolder.setBonds(items.get(idx), others, id, rideOn);
 			}
 		}
 		// 注意顺序：必须先把坐骑放进主手，再放乘客。
@@ -109,6 +127,23 @@ public class GolemTransportHandler {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * 按「从下往上」的顺序收集整棵骑乘树里的傀儡（不含 {@code mount} 自己）。
+	 * <p>
+	 * 顺序很重要：先把下层收进物品，再收上层，这样 {@code items} 里天然是
+	 * 「越靠上层越靠后」，放置时按同样的顺序逐层还原即可。
+	 */
+	private static void collectRiders(AbstractGolemEntity<?, ?> mount, List<AbstractGolemEntity<?, ?>> out) {
+		for (var e : mount.getPassengers()) {
+			if (e instanceof AbstractGolemEntity<?, ?> rider && rider != mount) {
+				// 先递归它的乘客（更上层），再放它自己 —— 得到「上→下」的顺序，
+				// 外层再整体反转成「下→上」。
+				collectRiders(rider, out);
+				out.add(rider);
+			}
+		}
 	}
 
 	/**
