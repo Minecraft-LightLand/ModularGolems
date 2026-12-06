@@ -394,17 +394,36 @@ public class LMProxyImpl {
 		if (golem.level().isClientSide) ParticleUtils.controlledSmashParticles(golem, vec, offset, additionalY, power, r);
 	}
 
+	/**
+	 * 地面高度：特效落点统一用它，不要直接取 {@code entity.getY()}。
+	 * <p>
+	 * 两个原因：
+	 * <ul>
+	 *   <li>客户端位置是插值的，落地那一帧实体往往还在半空；</li>
+	 *   <li>玩家骑着坐骑、由背上的乘客释放时，实体高度不等于落点高度。</li>
+	 * </ul>
+	 * 找不到地面（悬空/虚空）时退回实体自身高度，保证特效仍然可见。
+	 */
+	static double groundY(LivingEntity golem, int maxDrop) {
+		Vec3 at = EarthquakeHelper.findFloor(golem.level(), golem.position(), maxDrop);
+		return at != null ? at.y : golem.getY();
+	}
+
 	public static void sendRing(LivingEntity golem, float scale, int segments, boolean shrink, double yOff) {
 		if (golem.level() instanceof ServerLevel sl) {
 			ParticleOptions ring = new Circle.RingData(0.0f, (float) (Math.PI / 2), segments, 0.0f, 1.0f, 0.0f, 1.0f,
 					scale, false, shrink ? Circle.EnumRingBehavior.SHRINK : Circle.EnumRingBehavior.GROW);
-			sl.sendParticles(ring, golem.getX(), golem.getY() + yOff, golem.getZ(), 1, 0, 0, 0, 0);
+			// 环形粒子锚到地面，不跟随实体高度：乘客释放时实体可能悬在半空。
+			double gy = groundY(golem, 8);
+			sl.sendParticles(ring, golem.getX(), gy + yOff, golem.getZ(), 1, 0, 0, 0, 0);
 		}
 	}
 
 	public static void sendParticle(LivingEntity golem, ParticleOptions particle, double yOff, int count, double spread) {
 		if (golem.level() instanceof ServerLevel sl) {
-			sl.sendParticles(particle, golem.getX(), golem.getY() + yOff, golem.getZ(), count, spread, spread, spread, 0);
+			// 同上：粒子锚到地面。
+			double gy = groundY(golem, 8);
+			sl.sendParticles(particle, golem.getX(), gy + yOff, golem.getZ(), count, spread, spread, spread, 0);
 		}
 	}
 
@@ -644,7 +663,10 @@ public class LMProxyImpl {
 		playAt(golem, ModSounds.ENERGY_EXPLOSION.get(), 1.0f, 1.0f);
 		skillShake(golem, golem.position(), 20.0F, 0.15F, 0, 20);
 		sendRing(golem, 80.0f, 40, false, 0.4);   // state20 的 360° 环形粒子圈
-		int floorY = Mth.floor(golem.getY());
+		// 火焰高度同样锚到地面，不要用实体自身 Y：乘客释放时实体可能悬在半空。
+		Vec3 gnd = EarthquakeHelper.findFloor(level, golem.position(), 8);
+		double baseY = gnd != null ? gnd.y : golem.getY();
+		int floorY = Mth.floor(baseY);
 		int amountOfFlames = 10;
 		double multiplier = 8.0;
 		float size = 4.0f;
@@ -652,7 +674,7 @@ public class LMProxyImpl {
 		for (int k = 0; k < amountOfFlames; ++k) {
 			float f3 = (float) k * (float) Math.PI * size / (float) amountOfFlames + (float) Math.PI * size / 10.0f;
 			spawnObliteratorFlame(golem, golem.getX() + Mth.cos(f3) * multiplier, golem.getZ() + Mth.sin(f3) * multiplier,
-					floorY, golem.getY() + 1.0, f3, 2, flameDamage);
+					floorY, baseY + 1.0, f3, 2, flameDamage);
 		}
 	}
 	/** Boss 的 spawnArmedClones：在傀儡侧前方召唤一只持械分身，冲向目标（animation 1/3，寿命 45）。 */
@@ -1072,8 +1094,13 @@ public class LMProxyImpl {
 	private static void spawnPlasmaSpread(LivingEntity golem, int count, float angleStep, boolean turnLeft, float turnStrength, float damage, float castYaw) {
 		Level level = golem.level();
 		double cx = golem.getX();
-		double cy = golem.getEyeY() - 0.2;
 		double cz = golem.getZ();
+		// 出生高度锚到地面 +1，而不是 getEyeY()：
+		// 傀儡体型的眼睛高度离地面有好几格，乘客又恰好坐在那个高度附近，
+		// 直接取眼睛高度会让等离子球看起来是「在乘客身上」而不是在落点。
+		// 与大跳其它部分（砸地圈/火焰）统一到同一个地面基准。
+		Vec3 ground = EarthquakeHelper.findFloor(level, new Vec3(cx, golem.getY() + 1.0, cz), 8);
+		double cy = (ground != null ? ground.y : golem.getY()) + 1.0;
 		// 出生点略微前移（Boss shootPlasmaBall：golem + 朝向*1.0）
 		double thetaF = Math.toRadians(castYaw) + 1.0;
 		double fwdX = Math.cos(thetaF);
@@ -1254,7 +1281,9 @@ public class LMProxyImpl {
 				double spawnX = golem.getX() + Math.cos(angle) * radius;
 				double spawnZ = golem.getZ() + Math.sin(angle) * radius;
 				// 与 boss spawnSoulShields 一致：从 spawnY 向下扫到 minY-1 找地面
-				double spawnY = paladinFloorY(level, spawnX, golem.getY() + 1.0, spawnZ, Mth.floor(golem.getY()) - 1);
+				// 起点用地面 +1，而不是实体自身 Y：傀儡悬空时从半空往下扫会找不到地面。
+				double baseY = groundY(golem, 32);
+				double spawnY = paladinFloorY(level, spawnX, baseY + 1.0, spawnZ, Mth.floor(baseY) - 1);
 				float yawRad = (float) Math.atan2(golem.getZ() - spawnZ, golem.getX() - spawnX);
 				float rot = isOuter ? (float) i * ((float) Math.PI * 2F) / (float) pointsThisWave + (((float) Math.PI * 2F) / (float) pointsThisWave - 1.0F) : yawRad;
 				level.addFreshEntity(new SoulShieldEntity(level, spawnX, spawnY, spawnZ, rot, delay, golem, damage,
@@ -1445,9 +1474,18 @@ public class LMProxyImpl {
 		return ans;
 	}
 
+	/**
+	 * 从 {@code y} 往下找真正的可站立面。
+	 * <p>
+	 * 搜索下限必须足够深：之前传的是 {@code floor(golem.getY()) - 1}，
+	 * 傀儡悬空（跳跃/被骑乘/落地前那几 tick）时整段搜索区间都在空中，
+	 * 一个实心面都碰不到，最后退回 {@code y} 本身 —— 灵魂柱就生成在半空了。
+	 * 现在统一给 32 格的纵深，与 {@link EarthquakeHelper#findFloor} 的基准一致。
+	 */
 	private static double paladinFloorY(Level level, double x, double y, double z, int lowestY) {
+		int bottom = Math.min(lowestY, Mth.floor(y) - 32);
 		BlockPos pos = BlockPos.containing(x, y, z);
-		while (pos.getY() >= lowestY) {
+		while (pos.getY() >= bottom) {
 			BlockPos below = pos.below();
 			if (level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) {
 				double d0 = 0.0;
@@ -1484,7 +1522,7 @@ public class LMProxyImpl {
 		double d2 = 1.25;
 		double sx = golem.getX() + (double) vec * vecX + (double) f * offset + (double) Mth.cos(yawRadians) * d2;
 		double sz = golem.getZ() + (double) vec * vecZ + (double) f1 * offset + (double) Mth.sin(yawRadians) * d2;
-		double sy = paladinFloorY(level, sx, headY, sz, standingOnY);
+		double sy = paladinFloorY(level, sx, groundY(golem, 32) + 1.0, sz, standingOnY);
 		level.addFreshEntity(new SoulPillarEntity(level, sx, sy, sz, yawRadians, 0, golem, 20, bossDamage(golem, lv, 8.0f) * paladinLegsMult(golem), paladinPhaseTwo(golem)));
 	}
 
@@ -1546,7 +1584,7 @@ public class LMProxyImpl {
 			double theta = ((double) i / ((double) arcLen - 1.0) - 0.5) * spread + facingAngle;
 			double px = x + Math.cos(theta) * (double) distance;
 			double pz = z + Math.sin(theta) * (double) distance;
-			double sy = paladinFloorY(level, px, golem.getY(), pz, standingOnY);
+			double sy = paladinFloorY(level, px, groundY(golem, 32), pz, standingOnY);
 			// Boss flameRadagonShockwave 用的是灵魂柱（不是剑刃）
 			// 照 Boss：落点对齐到方块中心（floor+0.5），warmupDelayTicks = 5
 			int hitX = Mth.floor(px);
