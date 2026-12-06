@@ -40,6 +40,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.player.Player;
@@ -630,6 +631,45 @@ public class MetalGolemEntity extends SweepGolemEntity<MetalGolemEntity, MetalGo
 		float f1 = walkAnimation.position() - walkAnimation.speed() * (1.0F - partialTick) + 6.0F;
 		float f2 = (Math.abs(f1 % period - 6.5F) - 3.25F) / 3.25F;
 		return 6.5F * f2;
+	}
+
+	/**
+	 * 背着 Mob 乘客时，原版会让坐骑的身体完全不转。
+	 * <p>
+	 * {@code BodyRotationControl.clientTick()} 在静止时只有 {@code notCarryingMobPassengers()}
+	 * 为真才调 {@code rotateBodyIfNecessary()}：
+	 * <pre>
+	 *   private boolean notCarryingMobPassengers() {
+	 *       return !(this.mob.getFirstPassenger() instanceof Mob);
+	 *   }
+	 * </pre>
+	 * 那条规则是给原版坐骑（马/猪）准备的 —— 背着怪时不该自己扭身甩动乘客。
+	 * 但傀儡的乘客是<b>坐在肩鞍上的同伴傀儡</b>，身体不转会表现为「头转了 180°，身子纹丝不动」。
+	 * <p>
+	 * 这里在傀儡自己身上补一次静止转向：沿 {@code tickHeadTurn} 的原有语义，
+	 * 让 {@code yBodyRot} 以 0.3 的系数追随 {@code yHeadRot}，并把偏差限制在 ±50°。
+	 * 移动时原版那条分支已经正常处理，不用管。
+	 */
+	@Override
+	protected float tickHeadTurn(float yBodyRot, float yHeadRot) {
+		float ans = super.tickHeadTurn(yBodyRot, yHeadRot);
+		// 载着 Mob 乘客且静止时，原版不会更新 yBodyRot —— 这里补上。
+		if (getFirstPassenger() instanceof Mob && !isMovingHorizontally()) {
+			float d = Mth.wrapDegrees(this.yHeadRot - this.yBodyRot);
+			this.yBodyRot += d * 0.3F;
+			float diff = Mth.wrapDegrees(this.getYRot() - this.yBodyRot);
+			if (Math.abs(diff) > 50.0F) {
+				this.yBodyRot += diff - Mth.sign(diff) * 50.0F;
+			}
+		}
+		return ans;
+	}
+
+	/** 本 tick 是否有水平位移（与原版 {@code BodyRotationControl.isMoving()} 同一判据）。 */
+	private boolean isMovingHorizontally() {
+		double dx = getX() - xo;
+		double dz = getZ() - zo;
+		return dx * dx + dz * dz > 2.5E-7D;
 	}
 
 	@Override
