@@ -47,13 +47,16 @@ public class GolemSetModeToServer extends SerialPacketBase {
 		while (root.getVehicle() instanceof AbstractGolemEntity<?, ?> up) {
 			root = up;
 		}
-		setModeRecursive(root, mode, m);
+		// 坐标语义的模式（停留/守卫/游荡）用同一个锚点，也就是玩家真正在操作的那个傀儡的位置。
+		// 逐个取各自的 blockPosition() 会让同一条链上的成员各自站一个点，散成一圈。
+		BlockPos pos = m.hasPos() ? root.blockPosition() : BlockPos.ZERO;
+		setModeRecursive(root, mode, m, pos);
 	}
 
-	private static void setModeRecursive(AbstractGolemEntity<?, ?> golem, int mode, GolemMode m) {
-		golem.setMode(mode, m.hasPos() ? golem.blockPosition() : BlockPos.ZERO);
+	private static void setModeRecursive(AbstractGolemEntity<?, ?> golem, int mode, GolemMode m, BlockPos pos) {
+		golem.setMode(mode, pos);
 		for (Entity e : golem.getPassengers()) {
-			if (e instanceof AbstractGolemEntity<?, ?> p) setModeRecursive(p, mode, m);
+			if (e instanceof AbstractGolemEntity<?, ?> p) setModeRecursive(p, mode, m, pos);
 		}
 	}
 
