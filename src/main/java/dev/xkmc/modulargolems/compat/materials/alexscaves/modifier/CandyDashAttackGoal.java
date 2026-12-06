@@ -117,11 +117,14 @@ public class CandyDashAttackGoal extends BaseChargeGoal {
 			if (!GolemTargetUtil.canTarget(golem, e) || e.isPassengerOfSameVehicle(golem)) continue;
 			float dmg = CandyDashModifier.chargeDamage(focal, e);
 			if (dmg <= 0) continue;
-			{
-				boolean chargeHit = GolemCombatHelper.meleeHit(golem, e, src, dmg * bonus);
-				if (chargeHit) SkillSound.playChargeHit(golem);
-			}
-			CandyDashModifier.knockBack(focal, e);
+			boolean chargeHit = GolemCombatHelper.meleeHit(golem, e, src, dmg * bonus);
+			if (!chargeHit) continue;
+			SkillSound.playChargeHit(golem);
+			// 与其他冲锋技能同一套击退：applyAttackKnockback 走攻击击退属性，
+			// 再沿冲锋方向补一份前推。之前用 target.knockback() 是相对目标自身朝向的
+			// 一次性推力，强度受击退抗性削减、且大型傀儡贴上去时常常推不动。
+			// 推力用糖果专属的更大值：这一招的定位就是「撞飞」。
+			ChargeHelper.pushChargeTarget(golem, e, dir, CandyDashModifier.CHARGE_PUSH);
 		}
 	}
 

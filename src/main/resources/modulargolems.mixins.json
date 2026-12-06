@@ -28,7 +28,8 @@
 		"compat.RaygunGunOffsetMixin",
 		"compat.SoulPillarExplosionEntityAppearanceMixin",
 		"compat.SoulTridentTextureMixin",
-		"GolemRideCameraMixin"
+		"GolemRideCameraMixin",
+		"CandicornChargeSizeMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0
