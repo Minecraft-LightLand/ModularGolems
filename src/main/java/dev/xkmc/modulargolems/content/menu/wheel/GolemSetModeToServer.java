@@ -3,8 +3,10 @@ package dev.xkmc.modulargolems.content.menu.wheel;
 import dev.xkmc.l2serial.network.SerialPacketBase;
 import dev.xkmc.l2serial.serialization.SerialClass;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import dev.xkmc.modulargolems.content.entity.mode.GolemMode;
 import dev.xkmc.modulargolems.content.entity.mode.GolemModes;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
 import net.minecraftforge.network.NetworkEvent;
 
 @SerialClass
@@ -29,7 +31,30 @@ public class GolemSetModeToServer extends SerialPacketBase {
 		if (mode < 0 || mode >= GolemModes.LIST.size()) return;
 		var m = GolemModes.LIST.get(mode);
 		if (!golem.canWandModify(player)) return;
+		applyMode(golem, mode, m);
+	}
+
+	/**
+	 * 把模式应用到<b>整条骑乘链</b>：先沿 {@code getVehicle()} 找到最顶层的坐骑，
+	 * 再向下广播给它的全部（间接）乘客。
+	 * <p>
+	 * 这样无论是骑在别的傀儡身上还是被别人骑着，改任意一个的模式都会同步到所有成员，
+	 * 不会出现「坐骑跟随、乘客停留」这种自相矛盾的组合。
+	 */
+	private static void applyMode(AbstractGolemEntity<?, ?> golem, int mode, GolemMode m) {
+		AbstractGolemEntity<?, ?> root = golem;
+		// 向上找到最顶层坐骑（可能是多层叠罗汉）。
+		while (root.getVehicle() instanceof AbstractGolemEntity<?, ?> up) {
+			root = up;
+		}
+		setModeRecursive(root, mode, m);
+	}
+
+	private static void setModeRecursive(AbstractGolemEntity<?, ?> golem, int mode, GolemMode m) {
 		golem.setMode(mode, m.hasPos() ? golem.blockPosition() : BlockPos.ZERO);
+		for (Entity e : golem.getPassengers()) {
+			if (e instanceof AbstractGolemEntity<?, ?> p) setModeRecursive(p, mode, m);
+		}
 	}
 
 }
