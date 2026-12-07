@@ -140,6 +140,9 @@ public abstract class GolemInfoScreen extends BaseTextScreen implements ITabScre
 		int delLine = -1;
 		delId = null;
 		openId = null;
+		// 图标的 advance 是 8px（bitmap 字体按单元格走），实际墨迹只有 5px。
+		// 原来的命中区写死 12px，右侧多出 7px 空白，鼠标扫过旁边就误触。
+		int iconW = Math.max(font.width("⏏"), font.width("×"));
 		for (int i = 0; i < max - start; i++) {
 			var ent = data.get(i + start);
 			Component comp = TrackerInfo.getDesc(ent.getSecond());
@@ -149,12 +152,15 @@ public abstract class GolemInfoScreen extends BaseTextScreen implements ITabScre
 				if (mx > x && mx < x + w) {
 					focus = ent.getSecond();
 					focusId = ent.getFirst();
-				} else if (mx > x + imageWidth - 20 && mx < x + imageWidth - 8) {
+				} else if (mx > x + imageWidth - 20 && mx < x + imageWidth - 20 + iconW) {
 					delLine = start + i;
 					delId = ent.getFirst();
 				}
 			}
-			var del = Component.literal("❌").withStyle(delLine == start + i ? ChatFormatting.RED : ChatFormatting.BLACK);
+			// 可回收时显示 ⏏（U+23CF，媒体「弹出」符，原版字库里有），
+			// 否则显示 ×。判据与点击回收完全一致，避免「看着能收却收不了」。
+			boolean canRecall = wandInHotbar(player) && aliveTracked(ent.getFirst());
+			var del = Component.literal(canRecall ? "⏏" : "×").withStyle(delLine == start + i ? ChatFormatting.RED : ChatFormatting.BLACK);
 			g.drawString(this.font, del, x + imageWidth - 20, y, 0, false);
 			y += 10;
 		}
