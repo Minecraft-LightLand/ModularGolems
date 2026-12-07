@@ -14,6 +14,7 @@ import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.common.GolemFlags;
 import dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
+import dev.xkmc.modulargolems.content.item.card.ConfigCard;
 import dev.xkmc.modulargolems.content.item.upgrade.IUpgradeItem;
 import dev.xkmc.modulargolems.content.item.wand.GolemTransportHandler;
 import dev.xkmc.modulargolems.content.item.upgrade.UpgradeSort;
@@ -61,10 +62,12 @@ import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 @SuppressWarnings("removal")
 public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPart<P>> extends Item {
@@ -227,7 +230,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 	 * @param rideOn 这个成员骑在组内哪个成员的 {@code golem_bond_item_id} 上；
 	 *               {@code null} 表示它是最底层坐骑。
 	 */
-	public static void setBonds(ItemStack stack, List<ItemStack> others, java.util.UUID id, @Nullable java.util.UUID rideOn) {
+	public static void setBonds(ItemStack stack, List<ItemStack> others, UUID id, @Nullable UUID rideOn) {
 		CompoundTag tag = stack.getOrCreateTag();
 		ListTag list = new ListTag();
 		for (ItemStack other : others) {
@@ -267,7 +270,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 
 	/** 这个成员骑在组内哪个成员上；{@code null} 表示它是最底层坐骑。 */
 	@Nullable
-	public static java.util.UUID getBondRideOn(ItemStack stack) {
+	public static UUID getBondRideOn(ItemStack stack) {
 		CompoundTag tag = stack.getTag();
 		return tag != null && tag.hasUUID(KEY_BOND_RIDE_ON) ? tag.getUUID(KEY_BOND_RIDE_ON) : null;
 	}
@@ -715,8 +718,8 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 
 	/** 这个傀儡能不能驮乘客。 */
 	private static boolean canCarry(AbstractGolemEntity<?, ?> golem) {
-		if (golem instanceof dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity) return true;
-		return golem instanceof dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity metal
+		if (golem instanceof DogGolemEntity) return true;
+		return golem instanceof MetalGolemEntity metal
 				&& metal.hasGolemSaddle();
 	}
 
@@ -735,8 +738,8 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 		List<AbstractGolemEntity<?, ?>> boundEntities = new ArrayList<>();
 		List<UUID> boundItemIds = new ArrayList<>();
 		List<UUID> boundRideOn = new ArrayList<>();
-		var filter = player == null ? (java.util.function.Predicate<ItemStack>) item -> true
-				: dev.xkmc.modulargolems.content.item.card.ConfigCard.getStackFilter(player);
+		var filter = player == null ? (Predicate<ItemStack>) item -> true
+				: ConfigCard.getStackFilter(player);
 		for (ItemStack bound : bounds) {
 			if (!filter.test(bound)) continue;
 			ItemStack actual = player == null ? bound.copy()
@@ -767,7 +770,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 		// 现在每个物品带 golem_bond_ride_on，指向它该骑的那个成员的物品 ID。
 		//
 		// 分两轮：先建「物品 ID → 实体」的映射，再按关系挂载。
-		var byItemId = new java.util.HashMap<UUID, AbstractGolemEntity<?, ?>>();
+		var byItemId = new HashMap<UUID, AbstractGolemEntity<?, ?>>();
 		byItemId.put(mainItemId, mainGolem);
 		for (int i = 0; i < boundEntities.size(); i++) {
 			byItemId.put(boundItemIds.get(i), boundEntities.get(i));

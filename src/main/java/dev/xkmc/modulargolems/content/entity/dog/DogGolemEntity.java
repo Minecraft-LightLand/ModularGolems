@@ -15,6 +15,7 @@ import dev.xkmc.modulargolems.content.item.ranged.CannonPoseUtil;
 import dev.xkmc.modulargolems.content.item.ranged.IDogBackWeapon;
 import dev.xkmc.modulargolems.content.item.ranged.IGenericShoulderWeapon;
 import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
+import dev.xkmc.modulargolems.content.modifier.special.RideSkillPick;
 import dev.xkmc.modulargolems.init.ModularGolems;
 import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.init.registrate.GolemTypes;
@@ -324,7 +325,7 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 		this.hasImpulse = true;
 		// 只在服务端确认过「存在可用技能」时才走技能路径：客户端判断不了真实冷却，
 		// 否则会出现本地起跳很高、服务端却因冷却拒绝结算的错位。
-		var ins = isJumpReady() ? dev.xkmc.modulargolems.content.modifier.special.RideSkillPick.jump(this) : null;
+		var ins = isJumpReady() ? RideSkillPick.jump(this) : null;
 		if (ins != null) {
 			ins.modifier().performJump(this, ins.lv());
 			ins.addCD();

@@ -25,6 +25,7 @@ import net.minecraftforge.fml.ModList;
 
 import java.util.List;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 public class AtomicFuelingModifier extends GolemModifier {
 
@@ -80,7 +81,7 @@ public class AtomicFuelingModifier extends GolemModifier {
 	}
 
 	@Override
-	public void onRegisterFlag(java.util.function.Consumer<GolemFlags> addFlag) {
+	public void onRegisterFlag(Consumer<GolemFlags> addFlag) {
 		addFlag.accept(GolemFlags.ACID_IMMUNE);
 	}
 

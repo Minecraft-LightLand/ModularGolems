@@ -1,5 +1,6 @@
 package dev.xkmc.modulargolems.content.entity.impl;
 
+import dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -10,7 +11,7 @@ import java.util.List;
  * 犬形傀儡的座位布局与落座位置计算。
  * <p>
  * 放在 impl 里而不是实体类里：座位参数、容量装箱、渲染用偏移都集中在一处，
- * {@link dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity} 只保留 Entity 回调的转发。
+ * {@link DogGolemEntity} 只保留 Entity 回调的转发。
  */
 public interface DogSeatImpl extends GolemMountImpl {
 

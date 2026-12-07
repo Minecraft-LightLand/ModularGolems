@@ -11,6 +11,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -34,7 +35,7 @@ public record GolemItemCuriosMenuPvd(ItemStack stack, PlayerSlot<?> slot, int pa
 	}
 
 	@Nullable
-	public static AbstractGolemEntity<?, ?> createDummy(ItemStack stack, net.minecraft.world.level.Level level) {
+	public static AbstractGolemEntity<?, ?> createDummy(ItemStack stack, Level level) {
 		return stack.getItem() instanceof GolemHolder<?, ?> holder ? holder.createDummy(stack, level) : null;
 	}
 

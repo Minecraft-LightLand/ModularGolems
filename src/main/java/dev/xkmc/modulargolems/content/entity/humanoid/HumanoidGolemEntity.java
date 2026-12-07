@@ -9,6 +9,7 @@ import dev.xkmc.modulargolems.content.entity.humanoid.sound.MobSoundManager;
 import dev.xkmc.modulargolems.content.entity.humanoid.sound.SoundManager;
 import dev.xkmc.modulargolems.content.entity.humanoid.weapon.GolemWeaponRegistry;
 import dev.xkmc.modulargolems.content.entity.impl.GolemBeamSource;
+import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
 import dev.xkmc.modulargolems.content.item.golem.GolemHolder;
 import dev.xkmc.modulargolems.events.event.*;
 import dev.xkmc.modulargolems.init.advancement.GolemTriggers;
@@ -272,7 +273,7 @@ public class HumanoidGolemEntity extends SweepGolemEntity<HumanoidGolemEntity, H
 	@Override
 	public void checkRide(LivingEntity target) {
 		if (target instanceof DogGolemEntity || target instanceof AbstractHorse
-				|| target instanceof dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity metal
+				|| target instanceof MetalGolemEntity metal
 				&& metal.hasGolemSaddle()) {
 			startRiding(target);
 		}

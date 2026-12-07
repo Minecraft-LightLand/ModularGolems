@@ -6,6 +6,7 @@ import dev.xkmc.modulargolems.content.capability.GolemTracker;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
+import dev.xkmc.modulargolems.content.item.card.ConfigCard;
 import dev.xkmc.modulargolems.content.item.golem.GolemHolder;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -15,6 +16,7 @@ import net.minecraftforge.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -65,7 +67,7 @@ public class GolemTransportHandler {
 		// 那样每个成员都会被当成「最底层坐骑」，放置时全部掉下来。
 		List<AbstractGolemEntity<?, ?>> all = new ArrayList<>(riders);
 		all.add(mount);
-		var vehicleOf = new java.util.IdentityHashMap<AbstractGolemEntity<?, ?>, AbstractGolemEntity<?, ?>>();
+		var vehicleOf = new IdentityHashMap<AbstractGolemEntity<?, ?>, AbstractGolemEntity<?, ?>>();
 		for (var e : all) {
 			if (e.getVehicle() instanceof AbstractGolemEntity<?, ?> v) vehicleOf.put(e, v);
 		}
@@ -171,7 +173,7 @@ public class GolemTransportHandler {
 
 	public static void summonGolemFromPlayer(ServerPlayer player, Predicate<ItemStack> use) {
 		// 必须先过滤再执行召唤；Predicate.and 是左先求值，写成 use.and(filter) 会先召唤再判断配置
-		use = dev.xkmc.modulargolems.content.item.card.ConfigCard.getStackFilter(player).and(use);
+		use = ConfigCard.getStackFilter(player).and(use);
 		if (ModList.get().isLoaded(L2Backpack.MODID)) {
 			if (L2BCompat.summonGolemFromPlayer(player, use)) {
 				return;

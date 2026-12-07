@@ -6,8 +6,10 @@ import dev.xkmc.l2library.util.raytrace.RayTraceUtil;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
+import dev.xkmc.modulargolems.content.item.card.ConfigCard;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import dev.xkmc.modulargolems.content.item.golem.GolemHolder;
 import dev.xkmc.modulargolems.init.advancement.GolemTriggers;
 import dev.xkmc.modulargolems.init.data.MGConfig;
@@ -99,8 +101,8 @@ public class DispenseWand extends BaseWandItem implements GolemInteractItem, IGl
 		// 先收集候选：散装（无组）优先，其次才是组里的成员。
 		List<ItemStack> loose = new ArrayList<>();
 		List<ItemStack> bonded = new ArrayList<>();
-		var filter = dev.xkmc.modulargolems.content.item.card.ConfigCard.getStackFilter(sp);
-		java.util.function.Consumer<ItemStack> collect = stack -> {
+		var filter = ConfigCard.getStackFilter(sp);
+		Consumer<ItemStack> collect = stack -> {
 			if (stack.isEmpty()) return;
 			if (!(stack.getItem() instanceof GolemHolder<?, ?>)) return;
 			if (!filter.test(stack)) return;

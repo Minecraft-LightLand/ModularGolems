@@ -6,6 +6,7 @@ import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
 import dev.xkmc.modulargolems.content.modifier.special.ChargeHelper;
 import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
+import dev.xkmc.modulargolems.content.modifier.special.RideSkillPick;
 import dev.xkmc.modulargolems.init.registrate.GolemTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.NetworkEvent;
@@ -61,7 +62,7 @@ public class DogSkillToServer extends SerialPacketBase {
 		if (!(golem instanceof MountChargeManager.View view)) return;
 		if (auto) {
 			// 服务端按真实冷却挑一个冲锋：坐骑优先，再按乘客顺序
-			var picked = dev.xkmc.modulargolems.content.modifier.special.RideSkillPick.charge(golem);
+			var picked = RideSkillPick.charge(golem);
 			if (picked == null) return;
 			if (golem.isInRangedMode()) return;
 			view.chargeManager().startMountCharge(picked);

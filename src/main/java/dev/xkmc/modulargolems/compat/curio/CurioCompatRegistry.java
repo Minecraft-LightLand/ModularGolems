@@ -1,6 +1,7 @@
 package dev.xkmc.modulargolems.compat.curio;
 
 import com.tterrag.registrate.util.entry.MenuEntry;
+import dev.xkmc.l2screentracker.screen.source.PlayerSlot;
 import dev.xkmc.l2tabs.compat.CuriosEventHandler;
 import dev.xkmc.l2tabs.init.data.L2TabsLangData;
 import dev.xkmc.mob_weapon_api.api.ai.ItemWrapper;
@@ -145,7 +146,7 @@ public class CurioCompatRegistry {
 
 	/** 物品界面（背包里的傀儡物品）也能打开的饰品界面；没有 Curios 时返回 null。 */
 	@Nullable
-	public static IMenuPvd createForItem(net.minecraft.world.item.ItemStack stack, dev.xkmc.l2screentracker.screen.source.PlayerSlot<?> slot) {
+	public static IMenuPvd createForItem(ItemStack stack, PlayerSlot<?> slot) {
 		var ins = get();
 		if (ins == null) return null;
 		return new GolemItemCuriosMenuPvd(stack, slot, 0);

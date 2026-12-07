@@ -9,6 +9,7 @@ import dev.xkmc.l2library.serial.config.ConfigTypeEntry;
 import dev.xkmc.l2library.serial.config.PacketHandlerWithConfig;
 import dev.xkmc.l2screentracker.click.quickaccess.DefaultQuickAccessActions;
 import dev.xkmc.modulargolems.compat.curio.CurioCompatRegistry;
+import dev.xkmc.modulargolems.compat.curio.OpenItemCurioMenuToServer;
 import dev.xkmc.modulargolems.compat.maid.SetMaidModelToServer;
 import dev.xkmc.modulargolems.compat.materials.common.CompatManager;
 import dev.xkmc.modulargolems.content.capability.*;
@@ -80,7 +81,7 @@ public class ModularGolems {
 			e -> e.create(OpenConfigMenuToServer.class, NetworkDirection.PLAY_TO_SERVER),
 			e -> e.create(OpenEquipmentMenuToServer.class, NetworkDirection.PLAY_TO_SERVER),
 			e -> e.create(OpenItemEquipmentMenuToServer.class, OpenItemEquipmentMenuToServer::fromNetwork, NetworkDirection.PLAY_TO_SERVER),
-			e -> e.create(dev.xkmc.modulargolems.compat.curio.OpenItemCurioMenuToServer.class, dev.xkmc.modulargolems.compat.curio.OpenItemCurioMenuToServer::fromNetwork, NetworkDirection.PLAY_TO_SERVER),
+			e -> e.create(OpenItemCurioMenuToServer.class, OpenItemCurioMenuToServer::fromNetwork, NetworkDirection.PLAY_TO_SERVER),
 			e -> e.create(OpenTableMenuToServer.class, NetworkDirection.PLAY_TO_SERVER),
 			e -> e.create(TrackerSyncToClient.class, NetworkDirection.PLAY_TO_CLIENT),
 			e -> e.create(TrackerHeartBeatToServer.class, NetworkDirection.PLAY_TO_SERVER),
