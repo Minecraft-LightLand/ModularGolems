@@ -35,6 +35,7 @@ import dev.xkmc.modulargolems.content.menu.table.OpenTableMenuToServer;
 import dev.xkmc.modulargolems.content.menu.table.SetGolemNameToServer;
 import dev.xkmc.modulargolems.content.menu.table.SimpleUpgradeMenu;
 import dev.xkmc.modulargolems.content.menu.wheel.GolemSetModeToServer;
+import dev.xkmc.modulargolems.compat.materials.create.automation.GolemPartAssemblyInjector;
 import dev.xkmc.modulargolems.content.recipe.GolemPartRecipeInjector;
 import dev.xkmc.modulargolems.editor.base.EditorText;
 import dev.xkmc.modulargolems.editor.util.GolemEditorLang;
@@ -125,6 +126,7 @@ public class ModularGolems {
 		// addAfterReloadListener 在 l2library 合并完所有材质配置之后执行，
 		// 用 AddReloadListenerEvent 会读到上一次 reload 的旧配置。
 		HANDLER.addAfterReloadListener(GolemPartRecipeInjector::inject);
+		HANDLER.addAfterReloadListener(GolemPartAssemblyInjector::inject);
 
 	}
 
