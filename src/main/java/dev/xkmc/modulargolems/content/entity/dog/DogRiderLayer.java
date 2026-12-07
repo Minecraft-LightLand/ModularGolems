@@ -46,7 +46,7 @@ public class DogRiderLayer extends RenderLayer<DogGolemEntity, DogGolemModel> {
 				continue;
 			BLOCKED.remove(passenger.getUUID());
 			// 与 DogGolemEntity.positionRider 共用同一份鞍座偏移算法，避免两边漂移
-			var seat = DogGolemEntity.seatPos(dog.getBbWidth(), dog.getScale(), dog.seatBackCount(), dog.slotOf(passenger));
+			var seat = dog.seatPos(passenger);
 			double seatY = passenger.getMyRidingOffset() + dog.getPassengersRidingOffset() + seat.y();
 			pose.pushPose();
 			// 与 MetalSaddleRiderLayer 同一套换算：

@@ -458,29 +458,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		return (float) (getScaleImpl() / def);
 	}
 
-	/**
-	 * 体型相对该种类默认值的倍数（{@link #getScale()} 去掉「材质缺失时返回 1」的保护）。
-	 * <p>
-	 * 座位相关的计算全部以它为基准：用 GOLEM_SIZE 的绝对差值会被百分比体型升级放大得离谱
-	 * （例如 +300% 会让 GOLEM_SIZE 从 3 跳到 12），而按倍数算就是朴素的比例。
-	 */
-	protected double sizeScale() {
-		return Math.max(0.0, getScale() - 1.0);
-	}
-
-	/**
-	 * 作为乘客时占用的座位数：基础 {@code 1} 座，体型每 +0.5 倍多占 1 座。
-	 * 子类覆写给出各自的基础座位（大型傀儡 3、人形傀儡 1）。
-	 */
-	protected double seatWeight() {
-		return 1.0 + sizeScale() * 2.0;
-	}
-
-	/** 某实体作为乘客时占用的座位数，只算它自己。 */
-	public static double seatWeight(Entity e) {
-		return e instanceof AbstractGolemEntity<?, ?> golem ? golem.seatWeight() : 1.0;
-	}
-
 	public void calculateEntityAnimation(boolean hasY) {
 		float f = (float) Mth.length(this.getX() - this.xo, hasY ? this.getY() - this.yo : 0.0D, this.getZ() - this.zo);
 		this.updateWalkAnimation(f / getScale());
@@ -830,40 +807,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		this.targetSelector.addGoal(6, new ResetUniversalAngerTargetGoal<>(this, false));
 	}
 
-	/**
-	 * Where a shoulder mounted weapon should aim at, as an offset from this entity. Golem types
-	 * tracking their own aim point override this, otherwise it falls back to the current target.
-	 */
-	public Vec3 getTargetAimPos() {
-		LivingEntity target = getTarget();
-		if (target == null) return Vec3.ZERO;
-		return target.position().add(0, target.getBbHeight() * 0.5, 0).subtract(position());
-	}
-
-	/**
-	 * Tick count of the shoulder weapon deploy animation, or a negative value when it is not
-	 * deploying. Golem types with a shoulder weapon drive this from their own anim state.
-	 */
-	public int getShoulderAnimStarting() {
-		return -1;
-	}
-
-	/**
-	 * Tick count of the shoulder weapon retract animation, or a negative value when it is not
-	 * retracting.
-	 */
-	public int getShoulderAnimEnding() {
-		return -1;
-	}
-
-	/**
-	 * Aim pose for a shoulder cannon using the given base pose. Golem types that mount the weapon
-	 * differently override this with their own pose.
-	 */
-	public CannonPoseUtil getCannonPose(CannonPoseUtil base) {
-		return base;
-	}
-
 	@Override
 	public boolean isInvulnerable() {
 		return hasFlag(GolemFlags.IMMUNITY);
@@ -912,47 +855,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		BlockPos pos = mode.hasPos() ? getGuardPos() : BlockPos.ZERO;
 		if (p.getMode() == mode && p.getGuardPos().equals(pos)) return;
 		p.setMode(mode.getID(), pos);
-	}
-
-	/**
-	 * 傀儡组信息只存在物品上；放出来之后实体本身不带组。
-	 * <p>
-	 * 但「手持组内某只傀儡右键某个坐骑」时需要知道它原本属于哪个组、该骑在谁身上，
-	 * 才能在落地后回到原来的位置。所以在放置时把这两项写进实体的持久化数据。
-	 * <p>
-	 * 用 {@code getPersistentData()} 而不是 synced data：这份信息只在服务端判断，
-	 * 客户端用不到，没必要占同步带宽。
-	 */
-	private static final String TAG_BOND_ID = "golem_bond_id";
-	private static final String TAG_BOND_ITEM_ID = "golem_bond_item_id";
-	private static final String TAG_BOND_RIDE_ON = "golem_bond_ride_on";
-
-	public void setBondInfo(@Nullable UUID bondId, @Nullable UUID itemId, @Nullable UUID rideOn) {
-		var data = getPersistentData();
-		if (bondId != null) data.putUUID(TAG_BOND_ID, bondId);
-		else data.remove(TAG_BOND_ID);
-		if (itemId != null) data.putUUID(TAG_BOND_ITEM_ID, itemId);
-		else data.remove(TAG_BOND_ITEM_ID);
-		if (rideOn != null) data.putUUID(TAG_BOND_RIDE_ON, rideOn);
-		else data.remove(TAG_BOND_RIDE_ON);
-	}
-
-	@Nullable
-	public UUID getBondId() {
-		var data = getPersistentData();
-		return data.hasUUID(TAG_BOND_ID) ? data.getUUID(TAG_BOND_ID) : null;
-	}
-
-	@Nullable
-	public UUID getBondItemId() {
-		var data = getPersistentData();
-		return data.hasUUID(TAG_BOND_ITEM_ID) ? data.getUUID(TAG_BOND_ITEM_ID) : null;
-	}
-
-	@Nullable
-	public UUID getBondRideOn() {
-		var data = getPersistentData();
-		return data.hasUUID(TAG_BOND_RIDE_ON) ? data.getUUID(TAG_BOND_RIDE_ON) : null;
 	}
 
 	@Nullable
