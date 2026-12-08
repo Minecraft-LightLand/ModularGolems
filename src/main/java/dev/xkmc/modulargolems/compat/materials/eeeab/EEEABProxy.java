@@ -56,11 +56,31 @@ public class EEEABProxy {
 		}
 	}
 
-	public static void shootAnnihilatorMissile(LivingEntity golem, LivingEntity target) {
+	public static void shootAnnihilatorMissileOne(LivingEntity golem, LivingEntity target, boolean right) {
 		try {
-			EEEABProxyImpl.shootAnnihilatorMissile(golem, target);
+			EEEABProxyImpl.shootAnnihilatorMissileOne(golem, target, right);
 		} catch (Throwable t) {
-			failed("shootAnnihilatorMissile", t);
+			failed("shootAnnihilatorMissileOne", t);
+		}
+	}
+
+	/** 界域头盔：接管已发射导弹的追踪（照腾炎头盔对火球的做法）。 */
+	public static void steerAnnihilationMissiles(dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity<?, ?> golem,
+			net.minecraft.world.entity.LivingEntity main) {
+		try {
+			EEEABProxyImpl.steerAnnihilationMissiles(golem, main);
+		} catch (Throwable t) {
+			failed("steerAnnihilationMissiles", t);
+		}
+	}
+
+	/** 该实体是不是界域戍卫射出的歼灭导弹。 */
+	public static boolean isAnnihilationMissile(net.minecraft.world.entity.Entity e) {
+		try {
+			return EEEABProxyImpl.isAnnihilationMissile(e);
+		} catch (Throwable t) {
+			failed("isAnnihilationMissile", t);
+			return false;
 		}
 	}
 

@@ -72,13 +72,13 @@ public class EEEABCompatRegistry {
 		REALM_CONSTRUCT = GolemItems.item(EEEABDispatch.MODID, "realm_construct", CraftMaterialItem::new);
 
 		ANNIHILATION_MISSILE = reg("annihilation_missile", AnnihilationMissileModifier::new,
-				"Annihilation Missile", "Leap back and fire a barrage of homing annihilation missiles that explode and apply electrified effect");
+				"Annihilation Missile", "Fire %s annihilation missiles at multiple targets. Missiles explode and apply electrified effect. Below %s of max health, fires %s instead");
 		ANNIHILATOR_LASER = reg("annihilator_laser", AnnihilatorLaserModifier::new,
 				"Annihilator Laser", "Fire infrared-guided laser at single target. Deals continuous beam damage");
 		REALM_WARDEN_BLADE = reg("realm_warden_blade", RealmWardenBladeModifier::new,
-				"Realm Warden's Blade", "When health is below %s of max, gain %s attack damage. Melee hits stack electrified on the target");
+				"Realm Warden's Blade", "When health is below %s of max, gain %s attack damage, and melee hits stack electrified on the target. Deals increased damage to electrified targets");
 		REALM_WARDEN_JUMP_SMASH = reg("realm_warden_jump_smash", RealmWardenJumpSmashModifier::new,
-				"Realm Warden Leap Smash", "Leap to the target and hover, marking the landing spot before crashing down. The landing deals shieldable damage and disables blocking, then armor and shield ignoring damage follows shortly after. Damaged while leaping is reduced by %s");
+				"Realm Warden Leap Smash", "Leap to the target and hover, marking the landing spot before crashing down. The landing deals shieldable damage and disables blocking, then armor and shield ignoring damage follows shortly after. Damaged while leaping is reduced by %s. Below %s of max health, several surges follow");
 /*
 		UPGRADE_ANNIHILATOR_MISSILE = regModUpgrade("annihilator_missile", () -> ANNIHILATOR_MISSILE, EEEABDispatch.MODID)
 				.lang("Annihilator Missile Upgrade").register();
@@ -89,6 +89,8 @@ public class EEEABCompatRegistry {
 	}
 
 	public static void register() {
+		// 触发界域盔甲三件套的静态初始化。
+		dev.xkmc.modulargolems.compat.materials.eeeab.realm.armor.RealmArmorRegistry.register();
 		// 戍卫战斧属于破盾武器：与 GolemWeaponType 里非剑类武器同一处理。
 		// tag 决定两件事——MetalGolemWeaponItem#appendHoverText 是否显示「破盾」描述，
 		// 以及 #canDisableShield 是否真的能破盾。

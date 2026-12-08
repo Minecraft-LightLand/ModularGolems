@@ -1,6 +1,7 @@
 package dev.xkmc.modulargolems.compat.materials.eeeab.realm;
 
 import dev.xkmc.modulargolems.compat.materials.eeeab.EEEABProxy;
+import dev.xkmc.modulargolems.compat.materials.eeeab.realm.armor.RealmArmorHelper;
 import dev.xkmc.modulargolems.content.core.StatFilterType;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.common.GolemFlags;
@@ -77,7 +78,9 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 	@Override
 	public List<MutableComponent> getDetail(int v) {
 		var reduction = EarthquakeHelper.leapReduction();
-		return List.of(Component.translatable(getDescriptionId() + ".desc", reduction)
+		var thr = Component.literal(Math.round(RealmArmorHelper.HALF_HEALTH * 100) + "%")
+				.withStyle(ChatFormatting.AQUA);
+		return List.of(Component.translatable(getDescriptionId() + ".desc", reduction, thr)
 				.withStyle(ChatFormatting.GREEN));
 	}
 
@@ -86,8 +89,14 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 		return EarthquakeHelper.isLeaping(golem) || golem.getPersistentData().getInt(KEY_SLAM) > 0;
 	}
 
+	/**
+	 * 是否已进入二阶段（附带电涌）。
+	 * <p>
+	 * 走统一的 {@link RealmArmorHelper#finalForm}：界域胸甲「无视生命值要求」，
+	 * 穿上后满血也直接附带电涌。
+	 */
 	private static boolean isSecondPhase(AbstractGolemEntity<?, ?> golem) {
-		return golem.getHealth() < golem.getMaxHealth() * 0.5F;
+		return RealmArmorHelper.finalForm(golem);
 	}
 
 	@Override

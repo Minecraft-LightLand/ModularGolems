@@ -3,6 +3,7 @@ package dev.xkmc.modulargolems.compat.materials.eeeab.realm;
 import com.eeeab.eeeabsmobs.sever.entity.util.ModEntityUtils;
 import com.eeeab.eeeabsmobs.sever.init.EffectInit;
 import dev.xkmc.l2damagetracker.contents.attack.AttackCache;
+import dev.xkmc.modulargolems.compat.materials.eeeab.realm.armor.RealmArmorHelper;
 import dev.xkmc.l2damagetracker.contents.attack.DamageModifier;
 import dev.xkmc.l2damagetracker.init.data.L2DamageTypes;
 import dev.xkmc.modulargolems.content.core.StatFilterType;
@@ -46,8 +47,8 @@ public class RealmWardenBladeModifier extends GolemModifier {
 	@Override
 	public void modifyDamage(AttackCache cache, AbstractGolemEntity<?, ?> entity, int level) {
 		float bonus = 0;
-		if (entity.getHealth() < entity.getMaxHealth() * HEALTH_THRESHOLD) {
-			bonus += ATTACK_BONUS_PER_LEVEL * level;
+		// 界域胸甲「无视生命值要求」，穿上后满血也吃这层加成。
+		if (RealmArmorHelper.finalForm(entity)) {
 		}
 		LivingEntity target = cache.getAttackTarget();
 		if (target != null) {
@@ -66,8 +67,8 @@ public class RealmWardenBladeModifier extends GolemModifier {
 	public void onAttackTarget(AbstractGolemEntity<?, ?> entity, LivingAttackEvent event, int level) {
 		if (entity.level().isClientSide()) return;
 		if (!event.getSource().is(L2DamageTypes.DIRECT)) return;
-		// 叠感电仅二阶段（生命 < 50%）生效，与 EntityRealmWarden 一致
-		if (entity.getHealth() >= entity.getMaxHealth() * HEALTH_THRESHOLD) return;
+		// 叠感电仅二阶段（生命 < 50%，或穿界域胸甲）生效，与 EntityRealmWarden 一致
+		if (!RealmArmorHelper.finalForm(entity)) return;
 		LivingEntity target = event.getEntity();
 		boolean hard = entity.level().getDifficulty() == Difficulty.HARD;
 		// 与 EntityRealmWarden.doHurtTarget 一致：叠感电，一般上限 5 层 / 困难 10 层

@@ -64,6 +64,7 @@ public enum MGLangData {
 	LM_CLOUD_CHEST("tooltip.legendary_monsters.cloud_chest", "%s fully blocks damage, then summons fierce waves around; the summoned fierce waves keep tracking the target", 1, ChatFormatting.GRAY),
 	LM_PAL_HEAD("tooltip.legendary_monsters.paladin_helmet", "The launched %s keep tracking the target", 1, ChatFormatting.GRAY),
 	SKILL_DAMAGE_BOOST("tooltip.skill_damage_boost", "+%s %s Damage", 2, ChatFormatting.GRAY),
+	REALM_HEAD("tooltip.eeeab.realm_helmet", "+%s %s Damage, which bypasses enemy invulnerable frames and keeps tracking the target", 2, ChatFormatting.GRAY),
 	SKILL_HEALTH_GATE("tooltip.skill_health_gate", "Can only be used below %s of max HP", 1, ChatFormatting.GRAY),
 	SKILL_HEALTH_GATE_ABOVE("tooltip.skill_health_gate_above", "Can only be used above %s of max HP", 1, ChatFormatting.GRAY),
 	SKILL_CD_REDUCTION("tooltip.skill_cd_reduction", "Casting %s shortens the cooldown by %s seconds", 2, ChatFormatting.GRAY),

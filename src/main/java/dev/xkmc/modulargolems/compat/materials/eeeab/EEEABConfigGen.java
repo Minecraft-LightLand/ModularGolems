@@ -26,6 +26,7 @@ public class EEEABConfigGen extends ConfigDataProvider {
 				.addStat(GolemTypes.STAT_SWEEP.get(), 2)
 				.addStat(GolemTypes.STAT_ATKKB.get(), 1)
 				.addStat(GolemTypes.STAT_DR.get(), 2)
+				.addStat(GolemTypes.STAT_KBRES.get(), 1.5)
 				.addModifier(GolemModifiers.DYNAMIC_REDUCTION.get(), 1)
 				.addModifier(GolemModifiers.FIRE_IMMUNE.get(), 1)
 				.addModifier(GolemModifiers.DAMAGE_CAP.get(), 2)

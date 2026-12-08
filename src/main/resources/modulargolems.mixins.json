@@ -9,6 +9,8 @@
 		"AbstractArrowMixin",
 		"EntityMixin",
 		"ExperienceOrbAccessor",
+		"compat.AnnihilatorMissileTargetAccessor",
+		"compat.AnnihilatorMissileTurnMixin",
 		"ForgeInternalHandlerAccessor",
 		"GolemPassengerPickMixin",
 		"LivingEntityMixin",

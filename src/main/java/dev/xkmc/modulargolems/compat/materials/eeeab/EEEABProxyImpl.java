@@ -3,8 +3,8 @@ package dev.xkmc.modulargolems.compat.materials.eeeab;
 import com.eeeab.eeeabsmobs.sever.entity.effect.EntityCameraShake;
 import com.eeeab.eeeabsmobs.sever.entity.effect.EntityElectromagnetic;
 import com.eeeab.eeeabsmobs.sever.entity.effect.EntityGuardianBlade;
+import dev.xkmc.modulargolems.mixin.compat.AnnihilatorMissileTargetAccessor;
 import dev.xkmc.modulargolems.compat.materials.eeeab.client.EEEABClientFx;
-import com.eeeab.eeeabsmobs.sever.entity.effect.EntityGuardianLaser;
 import com.eeeab.eeeabsmobs.sever.entity.effect.EntityInfraredRay;
 import com.eeeab.eeeabsmobs.sever.entity.effect.EntitySurge;
 import com.eeeab.eeeabsmobs.sever.entity.effect.EntityTelegraph;
@@ -23,12 +23,18 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import dev.xkmc.modulargolems.compat.materials.eeeab.realm.armor.RealmArmorHelper;
+import dev.xkmc.modulargolems.util.GolemTargetUtil;
+import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.List;
+import java.util.ArrayList;
+
 
 /**
  * Actual EEEAB implementations. All direct references to {@code com.eeeab.*} must stay here.
@@ -79,6 +85,9 @@ public class EEEABProxyImpl {
 	private static final double MISSILE_POD_HEIGHT_FACTOR = 0.65;
 	private static final Vec3 UP = new Vec3(0, 1, 0);
 
+	/** 头盔接管追踪时的索敌半径（格）。 */
+	private static final double HOMING_RANGE = 32.0D;
+
 	public static void spawnGuardianBladeBurst(LivingEntity golem) {
 		if (golem.level().isClientSide) return;
 		double y = golem.getY();
@@ -104,42 +113,127 @@ public class EEEABProxyImpl {
 	}
 
 	/** 完整复刻 {@code EntityRealmWarden.spawnAnnihilatorMissiles}（界域戍卫后跳齐射）。 */
-	public static void shootAnnihilatorMissile(LivingEntity golem, LivingEntity target) {
+	/** 常态每侧导弹数。 */
+	public static final int MISSILE_COUNT_BASE = 4;
+
+	/** 解放状态下每侧导弹数。 */
+	public static final int MISSILE_COUNT_UNLEASHED = 5;
+
+	/** 导弹初速里向上的权重，越大越接近垂直上抛。 */
+	private static final double UP_WEIGHT = 2.5D;
+
+
+	/**
+	 * 单发歼灭导弹。由 {@code AnnihilationMissileAttackGoal#fire} 逐发调用，
+	 * 目标由 {@code BurstRangedGoal} 分配（多目标时各锁各的，不够时循环重复）。
+	 *
+	 * @param right {@code true} 从右侧发射架射出，否则左侧
+	 */
+	public static void shootAnnihilatorMissileOne(LivingEntity golem, LivingEntity target, boolean right) {
 		if (golem.level().isClientSide) return;
-		Vec3 forward = horizontalForward(golem);
-		Vec3 right = forward.cross(UP).normalize();
-		Vec3 left = right.scale(-1);
+		// 只有装了歼灭导弹的那一侧手臂才发；两侧都装时基类把导弹交替分到左右，即齐射。
+		if (golem instanceof AbstractGolemEntity<?, ?> g && !RealmArmorHelper.missileArm(g, right)) return;
+		// 用 yBodyRot 直接算前/侧两个单位向量，与灾变先行者导弹同一套写法
+		// （{@code HarbingerHomingMissileAttackGoal#addMissile}），不用叉积。
+		// MC 的 yaw：0° 朝 +Z，90° 朝 -X。
+		double yaw = golem.yBodyRot * Mth.DEG_TO_RAD;
+		Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));    // 前
+		// 注意方向：模型里 right_arm 的 box 在 X 负侧、left_arm 在 X 正侧
+		// （GolemEquipmentModels: right_arm addBox(-13,...), left_arm addBox(+9,...)），
+		// 而 MetalGolemPartType.RIGHT 就是那个 right_arm。
+		// 所以「RIGHT 手臂所在的那一侧」对应的是 -rgt，不是 +rgt。
+		Vec3 rgt = new Vec3(Math.cos(yaw), 0, Math.sin(yaw));     // +rgt 指向 left_arm 一侧
+		Vec3 side = right ? rgt.scale(-1) : rgt;
 		Vec3 look = golem.getLookAngle();
 		Vec3 targetPos = golem.position().add(look.scale(12 + golem.getRandom().nextDouble() * 3));
-		double backOffset = 0.5, sideOffset = 0.6, upWeight = 2.5;
+		// 发射架在背部两侧：沿 -fwd 退到身后，再沿 side 左右分开。
+		double back = golem.getBbWidth() * 0.5 - 0.15;
+		double apart = golem.getBbWidth() * 0.35 + 0.2;
 		double podHeight = golem.getBbHeight() * MISSILE_POD_HEIGHT_FACTOR;
-		int sideCount = golem.getHealth() < golem.getMaxHealth() * 0.5F ? 5 : 4;
-		Vec3 backUp = forward.scale(-backOffset).add(UP.scale(podHeight));
-		Vec3 leftSpawn = golem.position().add(backUp).add(left.scale(sideOffset));
-		Vec3 rightSpawn = golem.position().add(backUp).add(right.scale(sideOffset));
-		Vec3 leftBase = left.add(UP.scale(upWeight)).normalize();
-		Vec3 rightBase = right.add(UP.scale(upWeight)).normalize();
-		for (int side = 0; side < 2; side++) {
-			golem.playSound(SoundInit.REALM_WARDEN_LAUNCH.get(), 1.5F, 1F);
-			Vec3 spawn = side == 0 ? leftSpawn : rightSpawn;
-			Vec3 baseDir = side == 0 ? leftBase : rightBase;
-			for (int i = 0; i < sideCount; i++) {
-				shootMissile(golem, target, spawn, targetPos, baseDir);
-			}
-		}
+		Vec3 spawn = golem.position()
+				.add(fwd.scale(-back))
+				.add(side.scale(apart))
+				.add(0, podHeight, 0);
+		// 初速朝斜上外侧甩出；穿界域头盔时弹体会先飞 0.5 秒再开始追踪（见 shootMissile）。
+		Vec3 baseDir = side.add(UP.scale(UP_WEIGHT)).normalize();
+		golem.playSound(SoundInit.REALM_WARDEN_LAUNCH.get(), 1.5F, 1F);
+		shootMissile(golem, target, spawn, targetPos, baseDir);
+	}
+	/** 该实体是不是界域戍卫射出的歼灭导弹。 */
+	public static boolean isAnnihilationMissile(Entity e) {
+		return e instanceof EntityAnnihilatorMissile;
 	}
 
+	/**
+	 * 界域头盔：让已发射的导弹持续咬住它锁定的目标。
+	 * <p>
+	 * <b>只更新 {@code targetPos}，不动速度</b>：弹体自身在 {@code tickCount > trackingDelayTime}
+	 * 后会每 tick 把方向朝 {@code targetPos} 掰 {@code turnFactor} 并逐步加速 ——
+	 * 那套逻辑自带弧度。在外面 {@code setDeltaMovement} 会跳过插值，
+	 * 表现为直冲 + 抽搐（已踩过）。
+	 * <p>
+	 * <b>锁定要持久化到弹体上</b>（{@code target} 字段），不能每 tick 按距离重排后取
+	 * {@code targets.get(i % n)}：那样导弹飞近某个目标时列表顺序一变，它就突然改追别人 ——
+	 * 表现为「接近目标时突然转向」。只有原目标死亡/移除时才重新分配。
+	 */
+	public static void steerAnnihilationMissiles(AbstractGolemEntity<?, ?> golem, @Nullable LivingEntity main) {
+		var list = golem.level().getEntitiesOfClass(EntityAnnihilatorMissile.class,
+				golem.getBoundingBox().inflate(64));
+		if (list.isEmpty()) return;
+		list.removeIf(m -> m.getOwner() != golem);
+		if (list.isEmpty()) return;
+		// 按 ID 稳定排序，保证同一个 tick 内遍历顺序固定。
+		list.sort(java.util.Comparator.comparingInt(Entity::getId));
+		int total = Math.max(1, list.size());
+		List<LivingEntity> targets = new ArrayList<>();
+		if (main != null && main.isAlive()) {
+			GolemTargetUtil.collect(golem, main, HOMING_RANGE, total, targets);
+		}
+		if (targets.isEmpty() && main != null && main.isAlive()) targets.add(main);
+		int i = 0;
+		for (var missile : list) {
+			var acc = (AnnihilatorMissileTargetAccessor) missile;
+			LivingEntity aim = acc.getLockedTarget();
+			// 只在锁定失效时重新分配：目标死了/没了/跑出范围。
+			if (aim == null || !aim.isAlive() || aim.isRemoved()
+					|| aim.distanceToSqr(golem) > HOMING_RANGE * HOMING_RANGE) {
+				if (targets.isEmpty()) {
+					i++;
+					continue;
+				}
+				aim = targets.get(i % targets.size());
+				acc.setLockedTarget(aim);
+			}
+			i++;
+			if (aim == null || !aim.isAlive()) continue;
+			// 取目标身体中心，不加随机偏移 —— 每 tick 随机会让目标点乱跳、导弹反复改向。
+			Vec3 aimPos = aim.position().add(0, aim.getBbHeight() * 0.5D, 0);
+			acc.setTargetPosVec(aimPos);
+		}
+	}
 	private static Vec3 horizontalForward(LivingEntity entity) {
 		Vec3 look = entity.getForward();
 		Vec3 flat = new Vec3(look.x, 0, look.z);
 		return flat.lengthSqr() < 1.0E-8F ? new Vec3(0, 0, 1) : flat.normalize();
 	}
 
+	/**
+	 * 生成一枚歼灭导弹。
+	 * <p>
+	 * 追踪完全交给弹体自己（{@code EntityAnnihilatorMissile} 的 {@code tick()} 里有
+	 * 平滑转向 + 加速：{@code turnFactor=0.16}，{@code trackingDelayTime} 之后开始修正）。
+	 * <b>不要在外面每 tick 改 {@code setDeltaMovement}</b> —— 会和弹体自身的转向叠加，
+	 * 表现为左右抽搐（已踩过）。
+	 * <p>
+	 * 追踪延迟保持弹体原版（3~10 tick）。界域头盔的加强在
+	 * {@code AnnihilatorMissileTrackingMixin} 里改转向系数。
+	 */
 	private static void shootMissile(LivingEntity golem, LivingEntity target, Vec3 spawnPos, Vec3 targetPos, Vec3 motion) {
 		float speed = (float) (0.14 + golem.getRandom().nextDouble() * 0.02);
 		EntityAnnihilatorMissile missile = new EntityAnnihilatorMissile(golem.level(), golem,
 				EntityAnnihilatorMissile.ElementType.SPARKFERNO);
-		missile.setTargetPos(target, targetPos.offsetRandom(golem.getRandom(), 5F));
+		// 偏移取 2.25（原版 tick 里用的 ±4.5/2），5F 会让初始目标点偏得太远。
+		missile.setTargetPos(target, targetPos.offsetRandom(golem.getRandom(), 2.25F));
 		missile.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
 		missile.shoot(motion.x, motion.y, motion.z, speed, 10F);
 		golem.level().addFreshEntity(missile);
@@ -300,6 +394,9 @@ public class EEEABProxyImpl {
 	public static void realmWardenLeapImpactDamage(LivingEntity golem, LivingEntity target, float damage,
 			int disableShieldTime, boolean bypassArmor, boolean secondPhase) {
 		DamageSource source = bypassArmor ? ModDamageSource.bypassArmor(golem) : golem.damageSources().mobAttack(golem);
+		// 界域护腿：飞跃重砸的所有伤害 +50%。落地伤害与破甲冲击波都走这个入口，
+		// 所以加成放这里就能一次覆盖整招（与腾炎护腿对所有招式统一加成同构）。
+		if (golem instanceof AbstractGolemEntity<?, ?> g) damage *= RealmArmorHelper.legsMult(g);
 		if (secondPhase && target.hasEffect(EffectInit.ELECTRIFIED_EFFECT.get())) {
 			MobEffectInstance effect = target.getEffect(EffectInit.ELECTRIFIED_EFFECT.get());
 			damage += Mth.clamp((effect.getAmplifier() + 1) * 0.05F, 0F, 0.5F);
