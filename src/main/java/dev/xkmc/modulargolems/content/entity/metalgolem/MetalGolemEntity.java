@@ -435,7 +435,10 @@ public class MetalGolemEntity extends SweepGolemEntity<MetalGolemEntity, MetalGo
 		if (getFirstPassenger() instanceof Mob && !isMovingHorizontally()) {
 			float d = Mth.wrapDegrees(this.yHeadRot - this.yBodyRot);
 			this.yBodyRot += d * 0.3F;
-			float diff = Mth.wrapDegrees(this.getYRot() - this.yBodyRot);
+			// 上限的基准取 yHeadRot 而不是 yRot：yRot 是实体实际朝向，静止时不会跟着视线走，
+			// 拿它做基准等于每 tick 把身体往回拽，表现就是「头在转、身体卡在某个角度」。
+			// 原版 BodyRotationControl 的语义也是让 yBodyRot 追随 yHeadRot。
+			float diff = Mth.wrapDegrees(this.yHeadRot - this.yBodyRot);
 			if (Math.abs(diff) > 50.0F) {
 				this.yBodyRot += diff - Mth.sign(diff) * 50.0F;
 			}
