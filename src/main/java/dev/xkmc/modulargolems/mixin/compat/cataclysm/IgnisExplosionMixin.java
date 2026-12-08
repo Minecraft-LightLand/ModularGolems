@@ -1,4 +1,4 @@
-package dev.xkmc.modulargolems.mixin.compat;
+package dev.xkmc.modulargolems.mixin.compat.cataclysm;
 
 import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.CataArmorHelper;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.modifiers.IgnisFireballModifier;

@@ -3,7 +3,6 @@ package dev.xkmc.modulargolems.content.entity.humanoid.weapon;
 import dev.xkmc.mob_weapon_api.api.goals.WeaponGoalRegistry;
 import dev.xkmc.mob_weapon_api.example.goal.SmartBowAttackGoal;
 import dev.xkmc.mob_weapon_api.example.goal.SmartCrossbowAttackGoal;
-import dev.xkmc.mob_weapon_api.example.goal.SmartHoldRangedAttackGoal;
 import dev.xkmc.mob_weapon_api.example.goal.SmartInstantRangedAttackGoal;
 import dev.xkmc.mob_weapon_api.registry.WeaponRegistry;
 import dev.xkmc.mob_weapon_api.registry.WeaponStatus;
@@ -13,8 +12,8 @@ import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
 import dev.xkmc.modulargolems.content.item.ranged.GolemMechaBowBehavior;
 import dev.xkmc.modulargolems.content.item.ranged.MetalGolemBowItem;
 import dev.xkmc.modulargolems.content.item.ranged.SonicCannonBehavior;
-import dev.xkmc.modulargolems.content.item.equipments.realm.RealmAnnihilationSaw;
-import dev.xkmc.modulargolems.content.item.equipments.realm.RealmAnnihilationSawBehavior;
+import dev.xkmc.modulargolems.compat.materials.eeeab.item.RealmAnnihilationSaw;
+import dev.xkmc.modulargolems.compat.materials.eeeab.item.RealmAnnihilationSawBehavior;
 import dev.xkmc.modulargolems.content.item.ranged.SonicCannonItem;
 import dev.xkmc.modulargolems.init.ModularGolems;
 

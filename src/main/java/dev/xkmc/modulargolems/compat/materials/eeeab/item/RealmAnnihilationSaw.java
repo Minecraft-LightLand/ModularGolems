@@ -1,4 +1,4 @@
-package dev.xkmc.modulargolems.content.item.equipments.realm;
+package dev.xkmc.modulargolems.compat.materials.eeeab.item;
 
 import dev.xkmc.modulargolems.compat.materials.eeeab.EEEABProxy;
 import dev.xkmc.modulargolems.content.client.armor.GolemModelPaths;

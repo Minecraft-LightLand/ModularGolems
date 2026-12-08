@@ -1,4 +1,4 @@
-package dev.xkmc.modulargolems.content.item.equipments.realm;
+package dev.xkmc.modulargolems.compat.materials.eeeab.item;
 
 import dev.xkmc.l2damagetracker.contents.attack.AttackCache;
 import dev.xkmc.l2damagetracker.contents.attack.CreateSourceEvent;

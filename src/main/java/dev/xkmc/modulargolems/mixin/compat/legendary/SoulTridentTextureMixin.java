@@ -1,4 +1,4 @@
-package dev.xkmc.modulargolems.mixin.compat;
+package dev.xkmc.modulargolems.mixin.compat.legendary;
 
 import dev.xkmc.modulargolems.compat.materials.legendarymonsters.armor.LMArmorHelper;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;

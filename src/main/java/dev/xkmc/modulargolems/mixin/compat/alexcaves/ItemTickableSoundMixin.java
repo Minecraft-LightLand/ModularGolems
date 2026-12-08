@@ -1,4 +1,4 @@
-package dev.xkmc.modulargolems.mixin.compat;
+package dev.xkmc.modulargolems.mixin.compat.alexcaves;
 
 import com.github.alexmodguy.alexscaves.client.sound.ItemTickableSound;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;

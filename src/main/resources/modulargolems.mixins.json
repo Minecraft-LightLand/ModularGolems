@@ -5,7 +5,7 @@
 	"compatibilityLevel": "JAVA_17",
 	"refmap": "modulargolems.refmap.json",
 	"mixins": [
-		"compat.AcidBlockMixin",
+		"compat.alexcaves.AcidBlockMixin",
 		"AbstractArrowMixin",
 		"EntityMixin",
 		"ExperienceOrbAccessor",
@@ -16,20 +16,20 @@
 		"ServerLevelMixin",
 		"compat.BeltDeployerCallbacksMixin",
 		"compat.EntityAxeAttackMixin",
-		"compat.FlameStrikeExplodeMixin",
-		"compat.GumballEntityMixin",
-		"compat.IgnisExplosionMixin",
-		"compat.SeekingArrowAllyMixin",
-		"compat.SoulTridentPillarExplosionMixin"
+		"compat.cataclysm.FlameStrikeExplodeMixin",
+		"compat.alexcaves.GumballEntityMixin",
+		"compat.cataclysm.IgnisExplosionMixin",
+		"compat.alexcaves.SeekingArrowAllyMixin",
+		"compat.legendary.SoulTridentPillarExplosionMixin"
 	],
 	"client": [
 		"ScreenMixin",
-		"compat.ItemTickableSoundMixin",
-		"compat.RaygunGunOffsetMixin",
-		"compat.SoulPillarExplosionEntityAppearanceMixin",
-		"compat.SoulTridentTextureMixin",
+		"compat.alexcaves.ItemTickableSoundMixin",
+		"compat.alexcaves.RaygunGunOffsetMixin",
+		"compat.legendary.SoulPillarExplosionEntityAppearanceMixin",
+		"compat.legendary.SoulTridentTextureMixin",
 		"GolemRideCameraMixin",
-		"CandicornChargeSizeMixin"
+		"compat.alexcaves.CandicornChargeSizeMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

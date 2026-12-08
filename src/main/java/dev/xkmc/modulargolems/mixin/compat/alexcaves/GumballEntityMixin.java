@@ -1,4 +1,4 @@
-package dev.xkmc.modulargolems.mixin.compat;
+package dev.xkmc.modulargolems.mixin.compat.alexcaves;
 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;

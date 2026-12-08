@@ -1,13 +1,11 @@
-package dev.xkmc.modulargolems.mixin;
+package dev.xkmc.modulargolems.mixin.compat.alexcaves;
 
-import com.github.alexmodguy.alexscaves.client.particle.CandicornChargeParticle;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
 /**
@@ -33,7 +31,7 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
  * 这里通过 {@code @Shadow candicornId} 反查体型。
  */
 @Pseudo
-@Mixin(CandicornChargeParticle.class)
+@Mixin(targets = "com.github.alexmodguy.alexscaves.client.particle.CandicornChargeParticle")
 public class CandicornChargeSizeMixin {
 
 	/** 目标实体 id：AC 原版传 {@code CandicornEntity} 的 id，傀儡传自己的。 */

@@ -1,4 +1,4 @@
-package dev.xkmc.modulargolems.content.item.equipments.realm;
+package dev.xkmc.modulargolems.compat.materials.eeeab.item;
 
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.mob_weapon_api.api.projectile.ProjectileWeaponUser;

@@ -1,6 +1,5 @@
-package dev.xkmc.modulargolems.mixin.compat;
+package dev.xkmc.modulargolems.mixin.compat.alexcaves;
 
-import com.github.alexmodguy.alexscaves.server.block.AcidBlock;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.common.GolemFlags;
 import net.minecraft.core.BlockPos;
@@ -20,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * 只取消伤害事件挡不住这部分，所以直接在入口跳过。
  */
 @Pseudo
-@Mixin(AcidBlock.class)
+@Mixin(targets = "com.github.alexmodguy.alexscaves.server.block.AcidBlock")
 public class AcidBlockMixin {
 
 	@Inject(method = "entityInside", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
