@@ -19,7 +19,7 @@ import java.util.function.BiConsumer;
 public class HarbingerDeathBeamModifier extends GolemModifier {
 	public static final int COOLDOWN = 400;
 	/** 施放距离上限（格）。 */
-	public static final int MAX_RANGE = 35;
+	public static final int MAX_RANGE = 30;
 	/** 施放的最小距离（格）；0 表示不限制。 */
 	public static final int MIN_RANGE = 0;
 
@@ -55,11 +55,17 @@ public class HarbingerDeathBeamModifier extends GolemModifier {
 	}
 
 	/**
-	 * 佩戴先行者头盔时，死亡激光无视目标的受击无敌帧（不再加伤害）。
+	 * 佩戴先行者头盔时，死亡激光 / 巡回导弹 / 飞弹 / 榴弹都无视目标的受击无敌帧
+	 * （不再加伤害）。
+	 * <p>
+	 * 这四个效果原本分散在头盔（激光）和胸甲（另外三个），现在统一归到头盔，
+	 * 胸甲只保留「无视生命值要求」。
 	 */
 	@Override
 	public void onAttackTarget(AbstractGolemEntity<?, ?> entity, LivingAttackEvent event, int level) {
-		if (!GolemCataProxy.isLaser(event.getSource())) return;
+		var source = event.getSource();
+		if (!GolemCataProxy.isLaser(source) && !GolemCataProxy.isMissile(source)
+				&& !GolemCataProxy.isWitherMissile(source) && !GolemCataProxy.isHowitzer(source)) return;
 		if (!CataArmorHelper.harbingerHelmet(entity)) return;
 		event.getEntity().invulnerableTime = 0;
 	}

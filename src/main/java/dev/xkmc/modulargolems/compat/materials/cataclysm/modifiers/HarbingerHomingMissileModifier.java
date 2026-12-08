@@ -5,13 +5,10 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.CataArmorHelper;
-import dev.xkmc.cataclysm_mux.GolemCataProxy;
 import dev.xkmc.modulargolems.content.core.StatFilterType;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
 
 import java.util.function.BiConsumer;
 
@@ -19,7 +16,7 @@ public class HarbingerHomingMissileModifier extends GolemModifier {
 	public static final int COOLDOWN = 100;
 
 	public static final int SHOT_COUNT = 3;
-	public static final int MAX_RANGE = 35;
+	public static final int MAX_RANGE = 36;
 	/** 施放的最小距离（格）；0 表示不限制。 */
 	public static final int MIN_RANGE = 0;
 
@@ -32,27 +29,18 @@ public class HarbingerHomingMissileModifier extends GolemModifier {
 		addGoal.accept(5, new HarbingerHomingMissileAttackGoal(entity, lv).withName(this.getDescriptionId()));
 	}
 
-	/**
-	 * 先行者胸甲加成的发射物：凋灵巡导弹、凋灵飞弹、凋灵榴弹。
-	 */
-	private static boolean isBoosted(DamageSource source) {
-		return GolemCataProxy.isMissile(source) || GolemCataProxy.isWitherMissile(source) || GolemCataProxy.isHowitzer(source);
-	}
-
-	/**
-	 * 佩戴先行者胸甲时，导弹/飞弹/榴弹无视目标的受击无敌帧（不再加伤害）。
-	 */
-	@Override
-	public void onAttackTarget(AbstractGolemEntity<?, ?> entity, LivingAttackEvent event, int level) {
-		if (!isBoosted(event.getSource())) return;
-		if (!CataArmorHelper.harbingerChest(entity)) return;
-		event.getEntity().invulnerableTime = 0;
-	}
 
 	@Override
 	public List<MutableComponent> getDetail(int v) {
-		return List.of(Component.translatable(getDescriptionId() + ".desc",
-				CataArmorHelper.healthPct(CataArmorHelper.HALF_HEALTH)).withStyle(ChatFormatting.GREEN));
+		var aqua = ChatFormatting.AQUA;
+		// 单侧 3 发；两臂都装时两侧各 3 发，二阶段改为同 tick 双侧齐射（仍是 3 轮）。
+		int count = SHOT_COUNT * Math.max(1, Math.min(v, 2));
+		var num = Component.literal(String.valueOf(count)).withStyle(aqua);
+		var thr = CataArmorHelper.healthPct(CataArmorHelper.HALF_HEALTH).copy().withStyle(aqua);
+		// 第三个占位符是技能等级：到这一级（双臂 = 2 级）导弹才变齐射。
+		var lvl = Component.literal(String.valueOf(Math.min(v, 2))).withStyle(aqua);
+		return List.of(Component.translatable(getDescriptionId() + ".desc", num, thr, lvl)
+				.withStyle(ChatFormatting.GREEN));
 	}
 
 }

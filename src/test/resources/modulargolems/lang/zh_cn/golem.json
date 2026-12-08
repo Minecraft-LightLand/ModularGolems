@@ -64,7 +64,7 @@
 		"immunity": "不灭",
 		"immunity.desc": "免疫虚空伤害以外的所有伤害。所有目标不会攻击自身",
 		"projectile_reject": "弹射物反射",
-		"projectile_reject.desc": "反射弹射物。免疫弹射物伤害",
+		"projectile_reject.desc": "免疫弹射物伤害并反弹弹射物",
 		"swim": "游泳",
 		"swim.desc": "可在液体中游泳",
 		"player_immune": "友伤免疫",

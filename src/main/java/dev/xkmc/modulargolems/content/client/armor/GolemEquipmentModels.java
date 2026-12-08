@@ -33,10 +33,15 @@ public class GolemEquipmentModels {
 		MeshDefinition mesh = new MeshDefinition();
 		PartDefinition partdefinition = mesh.getRoot();
 
-		partdefinition.addOrReplaceChild("head", CubeListBuilder.create()
-						.texOffs(0, 0).addBox(-4.0F, -12.0F, -5.5F, 8.0F, 10.0F, 8.0F)
-						.texOffs(24, 0).addBox(-1.0F, -5.0F, -7.5F, 2.0F, 4.0F, 2.0F),
+		PartDefinition head = partdefinition.addOrReplaceChild("head", CubeListBuilder.create()
+						.texOffs(0, 0).addBox(-4.0F, -12.0F, -5.5F, 8.0F, 10.0F, 8.0F),
 				PartPose.offset(0.0F, -7.0F, -2.0F));
+		// 鼻子单独成一个 part：很多材质的贴图没画这块（等于隐藏），
+		// 但力场层是整模型叠加渲染，不分贴图，会把它画成红色。
+		// 拆出来之后渲染层可以单独 visible = false。
+		head.addOrReplaceChild("nose", CubeListBuilder.create()
+				.texOffs(24, 0).addBox(-1.0F, -5.0F, -7.5F, 2.0F, 4.0F, 2.0F),
+				PartPose.ZERO);
 
 		partdefinition.addOrReplaceChild("body", CubeListBuilder.create()
 						.texOffs(0, 40).addBox(-9.0F, -2.0F, -6.0F, 18.0F, 12.0F, 11.0F)

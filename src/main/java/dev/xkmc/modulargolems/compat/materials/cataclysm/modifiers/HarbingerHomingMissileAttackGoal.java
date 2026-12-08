@@ -5,21 +5,34 @@ import dev.xkmc.cataclysm_mux.GolemCataProxy;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.CataCompatRegistry;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemPartType;
-import dev.xkmc.modulargolems.content.modifier.special.BaseRangedAttackGoal;
+import dev.xkmc.modulargolems.content.modifier.special.BurstRangedGoal;
+import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
 import dev.xkmc.modulargolems.init.registrate.GolemTypes;
-import dev.xkmc.modulargolems.util.GolemTargetUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 
-import java.util.ArrayList;
-import java.util.List;
-import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
+/**
+ * 凋灵巡回导弹：单侧连打三发，间隔 4 tick；等级 2 换另一侧再打三发。
+ * <p>
+ * 二阶段（生命值低于一半，或穿先行者胸甲）改为同一 tick 双侧齐射 —— 对齐原 boss
+ * {@code MissileLaunchGoal2} 在 tick 71 / 75 / 79 各调一次 {@code mlaunch(2)} + {@code mlaunch(1)}。
+ * <p>
+ * 用 {@link BurstRangedGoal} 表达：每轮 3 发（{@code SHOT_COUNT}），间隔 4 tick；
+ * 双侧齐射时 {@code fire} 每次同时打出左右两枚，所以发数仍是 3，不是 6。
+ */
+public class HarbingerHomingMissileAttackGoal extends BurstRangedGoal {
 
-public class HarbingerHomingMissileAttackGoal extends BaseRangedAttackGoal {
+	/** 当前轮次用哪一侧；{@code true} 为右。 */
+	private boolean fireSide = true;
 
+	/** 本次施放是否双侧齐射；在施放开始时判定一次，之后不再变化。 */
+	private boolean bothSides = false;
 
-	private int step = -1;
-	private final List<LivingEntity> targets = new ArrayList<>();
+	/** 当前是否处于一次施放中（用于判断何时重新初始化）。 */
+	private boolean cycleActive = false;
+
+	/** 剩余轮数：二阶段或单臂 1 轮，双臂普通态 2 轮。 */
+	private int roundsLeft = 1;
 
 	public HarbingerHomingMissileAttackGoal(AbstractGolemEntity<?, ?> golem, int lv) {
 		super(HarbingerHomingMissileModifier.COOLDOWN, HarbingerHomingMissileModifier.MIN_RANGE, HarbingerHomingMissileModifier.MAX_RANGE, golem, lv);
@@ -28,69 +41,108 @@ public class HarbingerHomingMissileAttackGoal extends BaseRangedAttackGoal {
 	@Override
 	public void start() {
 		super.start();
-		collectTargets(golem.getTarget());
+		cycleActive = false;
 	}
 
 	@Override
 	public void stop() {
-		// super releases the EarthquakeHelper busy lock that the backstep holds, see ScyllaLineLightningAttackGoal
 		super.stop();
-		step = -1;
-		targets.clear();
+		// 施放被中断（目标消失 / 超出范围）时也要复位，否则下一次施放不会重新初始化，
+		// 会沿用上一轮耗尽的 roundsLeft，只打一侧就结束。
+		cycleActive = false;
 	}
 
-	@Override
-	protected boolean performAttack(LivingEntity target) {
 
-		if (step < 0) {
-			if (!golem.level().isClientSide()) HarbingerDeathBeamModifier.addBeamReduction(golem);
-			step = 0;
-		}
-		step++;
-		int shot = -1;
-		if (step == 1 || step == 5 || step == 9) shot = (step - 1) / 4;
-		else if (lv >= 2 && (step == 21 || step == 25 || step == 29)) shot = (step - 21) / 4;
-		else if (step >= (lv >= 2 ? 30 : 10)) {
-			step = -1;
-			return true;
-		}
-		if (shot >= 0) fireOne(pick(shot), shot);
+	/**
+	 * 每轮的发数 = 轮数。双侧齐射时每一轮同时打出左右两枚，
+	 * 所以这里是 {@link HarbingerHomingMissileModifier#SHOT_COUNT}，不是它的两倍。
+	 */
+	@Override
+	protected int getBurstCount() {
+		return HarbingerHomingMissileModifier.SHOT_COUNT;
+	}
+
+	/** 原 boss 同一侧的连发间隔是 4 tick。 */
+	@Override
+	protected int getBurstDelay() {
+		return 4;
+	}
+
+	/** 整轮打同一个目标（原 boss 三个头各自锁目标，这里简化）。 */
+	@Override
+	protected boolean repeatTargets() {
+		return true;
+	}
+
+	/** 不用横向偏移，左右由 {@link #fire} 自己算。 */
+	@Override
+	protected boolean useLateral() {
 		return false;
 	}
 
-	private LivingEntity pick(int shot) {
-		if (targets.isEmpty()) collectTargets(golem.getTarget());
-		if (targets.isEmpty()) return golem.getTarget();
-		return GolemTargetUtil.resolve(golem, targets.get(shot % targets.size()));
+	/**
+	 * 一轮打完返回 {@code false} 让基类建下一轮；没有剩余轮次才返回 {@code true}。
+	 */
+	/**
+	 * 每次施放的第一次调用时重新读装备与等级 —— 不能只在 {@link #start()} 里读：
+	 * Goal 实例跨多次施放复用，而 {@code start()} 只在 Goal 真正启动时调用一次。
+	 * 之前只在 start() 里初始化，导致第二次施放沿用上一轮耗尽的 {@code roundsLeft}，
+	 * 只打一侧就结束；穿脱胸甲也不会重新判定。
+	 */
+	@Override
+	protected boolean performAttack(LivingEntity target) {
+		if (!cycleActive) {
+			cycleActive = true;
+			if (!golem.level().isClientSide()) HarbingerDeathBeamModifier.addBeamReduction(golem);
+			fireSide = firstSide();
+			// 双侧齐射时一轮就覆盖两侧；否则单侧一轮，等级 2 才有第二轮换边。
+			// 与灾变其它技能一致：施放开始时判定一次，本次施放内不再变化。
+			bothSides = CataArmorHelper.harbingerFinalForm(golem);
+			roundsLeft = bothSides || lv < 2 ? 1 : 2;
+		}
+		boolean done = super.performAttack(target);
+		if (!done) return false;
+		if (--roundsLeft > 0) {
+			fireSide = !fireSide;
+			return false;
+		}
+		cycleActive = false;
+		return true;
 	}
 
-	private void collectTargets(LivingEntity main) {
-		GolemTargetUtil.collect(golem, main, HarbingerHomingMissileModifier.MAX_RANGE, HarbingerHomingMissileModifier.SHOT_COUNT, targets);
-	}
-
-	private void fireOne(LivingEntity target, int j) {
-		float w = 0.4F * golem.getBbWidth();
-		float y = 0.6F * golem.getEyeHeight() + j * 0.05F;
-		if (golem.getType() == GolemTypes.ENTITY_GOLEM.get()) {
-			boolean left = golem.getMaterials().get(MetalGolemPartType.LEFT.ordinal())
-					.modifiers().containsKey(CataCompatRegistry.HARBINGER_MISSILE.get());
-			boolean right = golem.getMaterials().get(MetalGolemPartType.RIGHT.ordinal())
-					.modifiers().containsKey(CataCompatRegistry.HARBINGER_MISSILE.get());
-
-			// r 的正负对应世界坐标：+r 沿 +X。
-			// 模型里 right_arm 的 box 在 X 负侧、left_arm 在 X 正侧
-			// （GolemEquipmentModels: right_arm addBox(-13,...), left_arm addBox(+9,...)），
-			// 而 MetalGolemModel#renderToBufferInternal 把 RIGHT 映射到 rightArm，
-			// 所以 RIGHT 手臂在世界坐标里是 -X 侧，LEFT 是 +X 侧。
-			if (left && right) addMissile(target, y, j % 2 == 0 ? w : -w);
-			else if (left) addMissile(target, y, w);
-			else if (right) addMissile(target, y, -w);
+	/**
+	 * 发一轮。双侧齐射时同一 tick 左右各打一枚（对齐原 boss 在 tick 71/75/79
+	 * 同时调 {@code mlaunch(2)} 和 {@code mlaunch(1)}）；否则只从 {@link #fireSide} 打一枚。
+	 */
+	@Override
+	protected void fire(LivingEntity target, float lateral) {
+		if (bothSides) {
+			fireSide(target, true);
+			fireSide(target, false);
 		} else {
-			addMissile(target, y, j % 2 == 0 ? -w : w);
+			fireSide(target, fireSide);
 		}
 	}
 
-	private void addMissile(LivingEntity target, float y, float r) {
+	/** 本轮先手的那一侧：优先选装了技能的手臂。 */
+	private boolean firstSide() {
+		return hasArm(true) || !hasArm(false);
+	}
+
+	private boolean hasArm(boolean right) {
+		if (golem.getType() != GolemTypes.ENTITY_GOLEM.get()) return true;
+		return golem.getMaterials().get((right ? MetalGolemPartType.RIGHT : MetalGolemPartType.LEFT).ordinal())
+				.modifiers().containsKey(CataCompatRegistry.HARBINGER_MISSILE.get());
+	}
+
+	/** 从指定一侧发射一枚。 */
+	private void fireSide(LivingEntity target, boolean right) {
+		if (golem.getType() == GolemTypes.ENTITY_GOLEM.get() && !hasArm(right)) return;
+		float w = 0.4F * golem.getBbWidth();
+		float y = 0.6F * golem.getEyeHeight();
+		// 模型里 right_arm 的 box 在 X 负侧、left_arm 在 X 正侧，而 MetalGolemModel
+		// 把 RIGHT 映射到 rightArm，所以 RIGHT 手臂对应 -X 侧。
+		float r = right ? -w : w;
 		GolemCataProxy.addMissile(golem, target, golem.position().add(
 				r * Math.cos(golem.yBodyRot * Mth.DEG_TO_RAD),
 				y,
@@ -103,11 +155,16 @@ public class HarbingerHomingMissileAttackGoal extends BaseRangedAttackGoal {
 		return new BackstepHelper(golem, BackstepHelper.DEFAULT_DISTANCE, BackstepHelper.DEFAULT_HEIGHT);
 	}
 
-
 	@Override
 	protected double getLeapRange() {
 		return BackstepHelper.DEFAULT_LEAP_RANGE;
 	}
+
+	/**
+	 * 冷却固定，不再因等级或二阶段缩短：
+	 * 等级改为提升发射侧数，再减冷却会让高等级强度翻倍。
+	 */
+	/** 生命值低于上限的一半（或穿胸甲）时冷却减半，与原 boss 一致。 */
 	@Override
 	protected int getWaitTime() {
 		int base = super.getWaitTime();

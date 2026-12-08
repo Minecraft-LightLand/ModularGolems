@@ -3,6 +3,7 @@ package dev.xkmc.modulargolems.compat.materials.cataclysm;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.client.AncientMetalArmors;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.client.EnderGuardianArmors;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.client.HarbingerArmors;
+import dev.xkmc.modulargolems.compat.materials.cataclysm.client.HarbingerForceFieldLayer;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.client.IgnisArmors;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.client.MaledictusArmors;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.client.MonstrosityArmors;
@@ -23,6 +24,8 @@ public class CataClient extends ClientModDispatch {
 	public void dispatchClientSetup() {
 		ModelOverrides.registerOverride(new ResourceLocation(CataDispatch.MODID, "ignitium"),
 				ModelOverride.texturePredicate((e) -> GolemFormAppearance.visualFinal(e, CataDispatch.ignisBlue(e), CataArmorHelper.TWO_THIRDS) ? "_soul" : ""));
+		// 凋灵力场激活时的红色凋灵护甲。
+		HarbingerForceFieldLayer.registerLayer();
 	}
 
 	@Override

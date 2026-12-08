@@ -15,7 +15,7 @@ import java.util.function.BiConsumer;
 public class HarbingerMissileModifier extends GolemModifier {
 	public static final int COOLDOWN = 200;
 	/** 施放距离上限（格）。 */
-	public static final int MAX_RANGE = 24;
+	public static final int MAX_RANGE = 32;
 	/** 施放的最小距离（格）；0 表示不限制。 */
 	public static final int MIN_RANGE = 0;
 
@@ -30,8 +30,13 @@ public class HarbingerMissileModifier extends GolemModifier {
 
 	@Override
 	public List<MutableComponent> getDetail(int v) {
-		return List.of(Component.translatable(getDescriptionId() + ".desc",
-				CataArmorHelper.healthPct(CataArmorHelper.HALF_HEALTH)).withStyle(ChatFormatting.GREEN));
+		var aqua = ChatFormatting.AQUA;
+		// 单臂 1 发；双臂 3 发（右、左、中）。
+		int count = v >= 2 ? 3 : 1;
+		var num = Component.literal(String.valueOf(count)).withStyle(aqua);
+		var thr = CataArmorHelper.healthPct(CataArmorHelper.HALF_HEALTH).copy().withStyle(aqua);
+		return List.of(Component.translatable(getDescriptionId() + ".desc", num, thr)
+				.withStyle(ChatFormatting.GREEN));
 	}
 
 

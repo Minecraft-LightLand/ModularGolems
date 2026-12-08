@@ -50,6 +50,7 @@ public class CataCompatRegistry {
 	public static final RegistryEntry<HarbingerHowitzerModifier> HARBINGER_HOWITZER;
 	public static final RegistryEntry<HarbingerMissileModifier> HARBINGER_WITHER_MISSILE;
 	public static final RegistryEntry<HarbingerChargeModifier> HARBINGER_CHARGE;
+	public static final RegistryEntry<HarbingerForceFieldModifier> HARBINGER_FORCE_FIELD;
 
 	public static final RegistryEntry<LeviathanBlastPortalModifier> PORTAL;
 	public static final RegistryEntry<EnderGuardianVoidRuneModifier> RUNE;
@@ -247,6 +248,9 @@ public class CataCompatRegistry {
 
 		HARBINGER_CHARGE = reg("harbinger_charge", () -> new HarbingerChargeModifier(StatFilterType.HEAD, 1),
 				"Harbinger Charge", "Charge toward a distant target, damaging all targets in the path. Damage taken is reduced by %s while charging, up to %s dashes. Below %s of max HP, its cooldown is halved.");
+
+		HARBINGER_FORCE_FIELD = reg("harbinger_force_field", () -> new HarbingerForceFieldModifier(StatFilterType.HEALTH, 1),
+				"Harbinger Force Field", "Immune to fire damage and wither effect. Heals %s HP per second, and %s HP on kill. Below %s of max HP, immune to projectiles and reflects them back.");
 
 
 		ANCIENT_RENANT_LEAP = reg("ancient_remnant_leap", () -> new AncientRemnantLeapModifier(StatFilterType.MOVEMENT, 1),

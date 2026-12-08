@@ -1,39 +1,161 @@
 package dev.xkmc.modulargolems.compat.materials.cataclysm.modifiers;
 
 import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.CataArmorHelper;
+import dev.xkmc.modulargolems.init.registrate.GolemTypes;
+import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemPartType;
+import dev.xkmc.modulargolems.compat.materials.cataclysm.CataCompatRegistry;
 import dev.xkmc.cataclysm_mux.GolemCataProxy;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
-import dev.xkmc.modulargolems.content.modifier.special.BaseRangedAttackGoal;
+import dev.xkmc.modulargolems.content.modifier.special.BurstRangedGoal;
+import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
 
 /**
- * Lobs a volley of howitzer shells at the target. Built on {@link BaseRangedAttackGoal} like the other
- * ranged skills, so it shares their cooldown and the melee goal lockout.
+ * 凋灵榴弹：先一侧抛出一整轮，6 tick 后另一侧再抛一轮。
+ * <p>
+ * 用 {@link BurstRangedGoal} 表达：每轮齐射的发数 = 该侧榴弹数，{@code fire} 每次只抛一枚，
+ * 左右由轮次决定。原 boss {@code LaunchGoal} 在 tick 13 / 19 各出手一次，单侧 5 发
+ * （{@code isPowered()} 时 7 发）。
  */
-public class HarbingerHowitzerAttackGoal extends BaseRangedAttackGoal {
+public class HarbingerHowitzerAttackGoal extends BurstRangedGoal {
+
+	/** 两轮之间的间隔（tick）。原 boss LaunchGoal 在 tick 13 与 19 各出手一次。 */
+	private static final int ROUND_GAP = 6;
+
+	/** 当前轮次用哪一侧；{@code true} 为右。 */
+	private boolean fireSide = true;
+
+	/** 当前是否处于一次施放中（用于判断何时重新初始化）。 */
+	private boolean cycleActive = false;
+
+	/** 两轮之间的剩余等待 tick。原 boss 在 tick 13 / 19 各出手一次，间隔 6。 */
+	private int roundGap = 0;
+
+	/** 剩余轮数：单臂 1 轮，双臂 2 轮。 */
+	private int roundsLeft = 1;
 
 	public HarbingerHowitzerAttackGoal(AbstractGolemEntity<?, ?> golem, int lv) {
 		super(HarbingerHowitzerModifier.COOLDOWN, HarbingerHowitzerModifier.MIN_RANGE, HarbingerHowitzerModifier.MAX_RANGE, golem, lv);
 	}
 
 	@Override
+	public void start() {
+		super.start();
+		cycleActive = false;
+	}
+
+	@Override
+	public void stop() {
+		super.stop();
+		// 施放被中断（目标消失 / 超出范围）时也要复位，否则下一次施放不会重新初始化，
+		// 会沿用上一轮耗尽的 roundsLeft，只打一侧就结束。
+		cycleActive = false;
+	}
+
+	/** 每轮的发数 = 该侧榴弹数。 */
+	@Override
+	protected int getBurstCount() {
+		return HarbingerHowitzerModifier.sideCount(golem);
+	}
+
+	/** 同一侧一次抛完，两轮之间隔 6 tick（对齐原 boss 的 tick 13 / 19）。 */
+	@Override
+	protected int getBurstDelay() {
+		return 0;
+	}
+
+	/** 一轮瞬间倾泻，与幻影匕首 / 咒灵箭一致。 */
+	@Override
+	protected boolean fireAllAtOnce() {
+		return true;
+	}
+
+	/** 不按目标数分摊：整轮都打同一个目标。 */
+	@Override
+	protected boolean repeatTargets() {
+		return true;
+	}
+
+	/** 不用横向偏移，位置由 {@link #fire} 自己按手臂算。 */
+	@Override
+	protected boolean useLateral() {
+		return false;
+	}
+
+	/**
+	 * 第一轮打完返回 {@code false}，让基类再建一轮；第二轮打完才返回 {@code true}。
+	 * <p>
+	 * {@code finishVolley()} 会把内部 {@code delay} 重置为 -1，所以返回 {@code false} 后
+	 * 下一 tick 会自动重新建一轮 volley。
+	 */
+	/**
+	 * 每次施放的第一次调用时重新判定左右臂 —— 不能只在 {@link #start()} 里做：
+	 * Goal 实例跨多次施放复用，{@code start()} 只在 Goal 真正启动时调用一次，
+	 * 否则第二次施放会沿用上一轮耗尽的 {@code roundsLeft}，只打一侧就结束。
+	 */
+	@Override
 	protected boolean performAttack(LivingEntity target) {
 		if (golem.level().isClientSide()) return true;
-		HarbingerDeathBeamModifier.addBeamReduction(golem);
+		if (!cycleActive) {
+			cycleActive = true;
+			fireSide = firstSide();
+			roundsLeft = hasArm(true) && hasArm(false) ? 2 : 1;
+			roundGap = 0;
+			HarbingerDeathBeamModifier.addBeamReduction(golem);
+		}
+		// 轮次间隔：等够 6 tick 再打另一侧，对齐原 boss 的 tick 13 / 19。
+		if (roundGap > 0) {
+			roundGap--;
+			return false;
+		}
+		boolean done = super.performAttack(target);
+		if (!done) return false;
+		// 这一轮打完：还有轮次就换边，隔 6 tick 再打。
+		if (--roundsLeft > 0) {
+			fireSide = !fireSide;
+			roundGap = ROUND_GAP;
+			return false;
+		}
+		cycleActive = false;
+		return true;
+	}
 
-		double d3 = target.getX() - golem.getX();
-		double d4 = target.getY() + target.getEyeHeight() * 0.5 - golem.getEyeY();
-		double d5 = target.getZ() - golem.getZ();
+	@Override
+	protected void fire(LivingEntity target, float lateral) {
+		Vec3 spawn = sidePos(fireSide);
+		double d3 = target.getX() - spawn.x;
+		double d4 = target.getY() + target.getEyeHeight() * 0.5 - spawn.y;
+		double d5 = target.getZ() - spawn.z;
 		double d6 = Math.sqrt(d3 * d3 + d5 * d5);
 		Vec3 dir = new Vec3(d3, d4 + d6 * 6F, d5);
+		GolemCataProxy.shootHowitzer(golem, dir, spawn);
+	}
 
-		int count = lv >= 2 ? 7 : 5;
-		for (int i = 0; i < count; i++) {
-			GolemCataProxy.shootHowitzer(golem, dir);
-		}
-		return true;
+	/** 本轮先手的那一侧：优先选装了技能的手臂。 */
+	private boolean firstSide() {
+		return hasArm(true) || !hasArm(false);
+	}
+
+	private boolean hasArm(boolean right) {
+		if (golem.getType() != GolemTypes.ENTITY_GOLEM.get()) return true;
+		return golem.getMaterials().get((right ? MetalGolemPartType.RIGHT : MetalGolemPartType.LEFT).ordinal())
+				.modifiers().containsKey(CataCompatRegistry.HARBINGER_HOWITZER.get());
+	}
+
+	/**
+	 * 该侧手臂上的发射口位置。
+	 * <p>
+	 * 与原 boss {@code getHeadX/Y/Z} 一致：沿 yBodyRot 的侧向偏移，高度取傀儡眼睛高度。
+	 * 模型里 right_arm 在 X 负侧，所以 RIGHT 对应 -X。
+	 */
+	private Vec3 sidePos(boolean right) {
+		double w = 0.4F * golem.getBbWidth();
+		double yaw = golem.yBodyRot * Mth.DEG_TO_RAD;
+		double dx = Math.cos(yaw) * w;
+		double dz = Math.sin(yaw) * w;
+		return golem.position().add(right ? -dx : dx, golem.getEyeHeight(), right ? -dz : dz);
 	}
 
 	@Override
@@ -41,11 +163,13 @@ public class HarbingerHowitzerAttackGoal extends BaseRangedAttackGoal {
 		return new BackstepHelper(golem, BackstepHelper.DEFAULT_DISTANCE, BackstepHelper.DEFAULT_HEIGHT);
 	}
 
-
 	@Override
 	protected double getLeapRange() {
 		return BackstepHelper.DEFAULT_LEAP_RANGE;
 	}
+
+	/** 冷却固定，不再因二阶段缩短：数量已经随二阶段提升。 */
+	/** 生命值低于上限的一半（或穿胸甲）时冷却减半，与原 boss 一致。 */
 	@Override
 	protected int getWaitTime() {
 		int base = super.getWaitTime();

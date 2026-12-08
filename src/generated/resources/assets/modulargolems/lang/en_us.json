@@ -598,6 +598,8 @@
   "modifier.modulargolems.harbinger_charge.desc": "Charge toward a distant target, damaging all targets in the path. Damage taken is reduced by %s while charging, up to %s dashes. Below %s of max HP, its cooldown is halved.",
   "modifier.modulargolems.harbinger_death_beam": "Death Beam",
   "modifier.modulargolems.harbinger_death_beam.desc": "Shoot a death beam toward the target. Below %s of max HP, its cooldown is halved.",
+  "modifier.modulargolems.harbinger_force_field": "Harbinger Force Field",
+  "modifier.modulargolems.harbinger_force_field.desc": "Immune to fire damage and wither effect. Heals %s HP per second, and %s HP on kill. Below %s of max HP, immune to projectiles and reflects them back.",
   "modifier.modulargolems.harbinger_howitzer": "Harbinger Howitzer",
   "modifier.modulargolems.harbinger_howitzer.desc": "Launch wither howitzers toward the target, leaving wither smoke. Below %s of max HP, its cooldown is halved.",
   "modifier.modulargolems.harbinger_missile": "Harbinger Homing Missile",

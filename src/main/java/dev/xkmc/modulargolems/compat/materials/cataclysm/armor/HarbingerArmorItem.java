@@ -35,18 +35,16 @@ public class HarbingerArmorItem extends MetalGolemArmorItem {
 	public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> list, TooltipFlag flag) {
 		super.appendHoverText(stack, level, list, flag);
 		switch (getSlot()) {
+			// 头盔：四个技能都无视无敌帧（激光 + 巡回导弹 + 飞弹 + 榴弹）。
 			case HEAD -> list.add(MGLangData.SKILL_BYPASS
-					.get(CataArmorHelper.skillName(CataCompatRegistry.HARBINGER_BEAM.get()))
+					.get(CataArmorHelper.skillList(CataCompatRegistry.HARBINGER_BEAM.get(),
+							CataCompatRegistry.HARBINGER_MISSILE.get(),
+							CataCompatRegistry.HARBINGER_WITHER_MISSILE.get(),
+							CataCompatRegistry.HARBINGER_HOWITZER.get()))
 					.withStyle(ChatFormatting.GOLD));
-			case CHEST -> {
-				list.add(MGLangData.SKILL_IGNORE_HEALTH.get(CataArmorHelper.materialName("witherite"))
-						.withStyle(ChatFormatting.GOLD));
-				list.add(MGLangData.SKILL_BYPASS
-						.get(CataArmorHelper.skillList(CataCompatRegistry.HARBINGER_MISSILE.get(),
-								CataCompatRegistry.HARBINGER_WITHER_MISSILE.get(),
-								CataCompatRegistry.HARBINGER_HOWITZER.get()))
-						.withStyle(ChatFormatting.GOLD));
-			}
+			// 胸甲只剩「无视生命值要求」。
+			case CHEST -> list.add(MGLangData.SKILL_IGNORE_HEALTH.get(CataArmorHelper.materialName("witherite"))
+					.withStyle(ChatFormatting.GOLD));
 			case LEGS -> list.add(CataArmorHelper.damageLine(MGConfig.COMMON.chargeArmorBonus.get(),
 					CataArmorHelper.skillName(CataCompatRegistry.HARBINGER_CHARGE.get()))
 					.withStyle(ChatFormatting.GOLD));
