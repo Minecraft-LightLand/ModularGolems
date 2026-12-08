@@ -77,9 +77,14 @@ public class HarbingerHomingMissileAttackGoal extends BaseRangedAttackGoal {
 			boolean right = golem.getMaterials().get(MetalGolemPartType.RIGHT.ordinal())
 					.modifiers().containsKey(CataCompatRegistry.HARBINGER_MISSILE.get());
 
-			if (left && right) addMissile(target, y, j % 2 == 0 ? -w : w);
-			else if (left) addMissile(target, y, -w);
-			else if (right) addMissile(target, y, w);
+			// r 的正负对应世界坐标：+r 沿 +X。
+			// 模型里 right_arm 的 box 在 X 负侧、left_arm 在 X 正侧
+			// （GolemEquipmentModels: right_arm addBox(-13,...), left_arm addBox(+9,...)），
+			// 而 MetalGolemModel#renderToBufferInternal 把 RIGHT 映射到 rightArm，
+			// 所以 RIGHT 手臂在世界坐标里是 -X 侧，LEFT 是 +X 侧。
+			if (left && right) addMissile(target, y, j % 2 == 0 ? w : -w);
+			else if (left) addMissile(target, y, w);
+			else if (right) addMissile(target, y, -w);
 		} else {
 			addMissile(target, y, j % 2 == 0 ? -w : w);
 		}
