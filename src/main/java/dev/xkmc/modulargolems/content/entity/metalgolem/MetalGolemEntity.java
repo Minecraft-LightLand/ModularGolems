@@ -218,7 +218,9 @@ public class MetalGolemEntity extends SweepGolemEntity<MetalGolemEntity, MetalGo
 		} else {
 			kb = 0;
 		}
-		boolean flag = performRangedDamage(target, damage, kb);
+		// 标记为「挥击」：伤害是同步结算的，武器命中音效（戍卫战斧 / 歼灭刃锯）据此
+		// 区分「挥击命中」与技能 / 爆炸 / 反伤 —— 后者不该播武器命中声。
+		boolean flag = runAsMeleeSwing(() -> performRangedDamage(target, damage, kb));
 		this.playSound(SoundEvents.IRON_GOLEM_ATTACK, 1.0F, 1.0F);
 		if (flag && shouldHurtWeapon(getMainHandItem())) {
 			getMainHandItem().hurtAndBreak(1, this, self -> self.broadcastBreakEvent(EquipmentSlot.MAINHAND));

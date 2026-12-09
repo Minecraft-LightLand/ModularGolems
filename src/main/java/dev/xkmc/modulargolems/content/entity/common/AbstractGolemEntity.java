@@ -88,6 +88,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import java.util.*;
+import java.util.function.Supplier;
 
 @SerialClass
 public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends IGolemPart<P>> extends GuardedEntity
@@ -837,6 +838,38 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 
 	public boolean isAlliedTo(Entity other) {
 		return isAlliedToImpl(other, super.isAlliedTo(other));
+	}
+
+	/**
+	 * 当前这次伤害是否来自<b>武器挥击</b>（{@code doHurtTarget}）。
+	 * <p>
+	 * 武器命中音效（戍卫战斧、歼灭刃锯）只应在挥击命中时播放。但
+	 * {@code ModifierEventListeners#onWeaponMeleeHit} 挂在原生 {@code LivingHurtEvent} 上，
+	 * 只能看到「攻击者是傀儡 + 主手持这把武器」，分不清这一下是挥击还是技能/爆炸/反伤 ——
+	 * 于是拿着战斧放任何技能都会响战斧的命中声。
+	 * <p>
+	 * 由 {@code MetalGolemEntity#doHurtTarget} 在造成伤害的<b>前后</b>置位/复位（伤害是同步结算的），
+	 * 音效回调据此判断。
+	 */
+	private boolean meleeSwingActive = false;
+
+	public boolean isMeleeSwingActive() {
+		return meleeSwingActive;
+	}
+
+	/**
+	 * 在「挥击」期间执行，期间的伤害都算武器挥击。
+	 * <p>
+	 * 用 {@code try/finally} 保证即使中途抛异常也会复位，不会把后续所有伤害都误判成挥击。
+	 */
+	public boolean runAsMeleeSwing(Supplier<Boolean> action) {
+		boolean prev = meleeSwingActive;
+		meleeSwingActive = true;
+		try {
+			return action.get();
+		} finally {
+			meleeSwingActive = prev;
+		}
 	}
 
 	@Override

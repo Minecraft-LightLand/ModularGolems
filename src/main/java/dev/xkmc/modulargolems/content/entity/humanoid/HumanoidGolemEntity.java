@@ -168,6 +168,12 @@ public class HumanoidGolemEntity extends SweepGolemEntity<HumanoidGolemEntity, H
 	}
 
 	public boolean doHurtTarget(Entity target) {
+		// 与 MetalGolemEntity 一致：挥击期间置位标记，供武器命中音效区分
+		// 「挥击命中」与技能 / 爆炸 / 反伤。
+		return runAsMeleeSwing(() -> doHurtTargetInner(target));
+	}
+
+	private boolean doHurtTargetInner(Entity target) {
 		boolean can_sweep = getMainHandItem().canPerformAction(ToolActions.SWORD_SWEEP);
 		if (!can_sweep) {
 			if (super.doHurtTarget(target)) {
