@@ -97,11 +97,16 @@ public class CommandWandItem extends BaseWandItem implements GolemInteractItem, 
 	@Override
 	public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
 		if (!(attacker instanceof Player player)) return false;
+		// 范围里会捞到别人的傀儡、野生的敌对傀儡等，逐个筛。
+		// 过滤谓词要提到循环外：getFilter 每次都会读副手并构造 lambda。
+		var filter = ConfigCard.getFilter(player);
 		var list = target.level().getEntities(EntityTypeTest.forClass(AbstractGolemEntity.class), attacker.getBoundingBox().inflate(32), e -> true);
 		int size = 0;
 		for (var e : list) {
-			if (!ConfigCard.getFilter(player).test(e)) return false;
-			if (!e.canWandModify(player)) return false;
+			// 不匹配的傀儡直接跳过，不能用 return —— 那会让排在它后面的己方傀儡
+			// 全部失去机会，表现为「命令手杖点了没反应」。
+			if (!filter.test(e)) continue;
+			if (!e.canWandModify(player)) continue;
 			if (e.getOwner() == attacker) {
 				size++;
 				e.resetTarget(target);
