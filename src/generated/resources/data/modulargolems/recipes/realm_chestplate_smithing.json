@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": [
+    {
+      "item": "eeeabsmobs:chain_gear"
+    },
+    {
+      "item": "eeeabsmobs:guardian_cube"
+    }
+  ],
+  "base": {
+    "item": "modulargolems:barbaric_vanguard_chestplate"
+  },
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "eeeabsmobs"
+    }
+  ],
+  "result": {
+    "item": "modulargolems:realm_chestplate"
+  },
+  "template": {
+    "item": "eeeabsmobs:relicron_upgrade_smithing_template"
+  }
+}

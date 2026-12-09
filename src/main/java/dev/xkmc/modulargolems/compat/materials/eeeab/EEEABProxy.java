@@ -1,6 +1,7 @@
 package dev.xkmc.modulargolems.compat.materials.eeeab;
 
 import com.eeeab.eeeabsmobs.sever.init.ItemInit;
+import dev.xkmc.modulargolems.compat.materials.eeeab.realm.armor.RealmArmorRegistry;
 import com.tterrag.registrate.providers.RegistrateRecipeProvider;
 import dev.xkmc.l2library.serial.recipe.ConditionalRecipeWrapper;
 import dev.xkmc.modulargolems.init.ModularGolems;
@@ -298,6 +299,35 @@ public class EEEABProxy {
 						RecipeCategory.COMBAT, EEEABCompatRegistry.REALM_WARDEN_AXE.get())::unlocks,
 						axeBase)
 				.save(ConditionalRecipeWrapper.mod(pvd, EEEABDispatch.MODID), ModularGolems.loc("realm_warden_axe_smithing"));
+
+		// 界域盔甲三件套：锻造。模板复用戍卫战斧的遗物升级模板，材料二选一（链齿核心/守卫核心），
+		// 基材取上位的蛮荒傀儡护甲（对应战斧用下界合金傀儡战斧作基材）。
+		var realmHelmBase = GolemItems.BARBARICFLAMEVANGUARD_HELMET.get();
+		var realmChestBase = GolemItems.BARBARICFLAMEVANGUARD_CHESTPLATE.get();
+		var realmShinBase = GolemItems.BARBARICFLAMEVANGUARD_SHINGUARD.get();
+		// 材料二选一：链齿核心或守卫核心（同远古金属套装的二选一写法）。
+		Ingredient realmMaterial = Ingredient.of(ItemInit.CHAIN_GEAR.get(), ItemInit.GUARDIAN_CUBE.get());
+		RecipeGen.unlock(pvd, SmithingTransformRecipeBuilder.smithing(
+						Ingredient.of(ItemInit.RELICRON_UPGRADE_SMITHING_TEMPLATE.get()),
+						Ingredient.of(realmHelmBase),
+						realmMaterial,
+						RecipeCategory.COMBAT, RealmArmorRegistry.REALM_HELMET.get())::unlocks,
+						realmHelmBase)
+				.save(ConditionalRecipeWrapper.mod(pvd, EEEABDispatch.MODID), ModularGolems.loc("realm_helmet_smithing"));
+		RecipeGen.unlock(pvd, SmithingTransformRecipeBuilder.smithing(
+						Ingredient.of(ItemInit.RELICRON_UPGRADE_SMITHING_TEMPLATE.get()),
+						Ingredient.of(realmChestBase),
+						realmMaterial,
+						RecipeCategory.COMBAT, RealmArmorRegistry.REALM_CHESTPLATE.get())::unlocks,
+						realmChestBase)
+				.save(ConditionalRecipeWrapper.mod(pvd, EEEABDispatch.MODID), ModularGolems.loc("realm_chestplate_smithing"));
+		RecipeGen.unlock(pvd, SmithingTransformRecipeBuilder.smithing(
+						Ingredient.of(ItemInit.RELICRON_UPGRADE_SMITHING_TEMPLATE.get()),
+						Ingredient.of(realmShinBase),
+						realmMaterial,
+						RecipeCategory.COMBAT, RealmArmorRegistry.REALM_SHINGUARD.get())::unlocks,
+						realmShinBase)
+				.save(ConditionalRecipeWrapper.mod(pvd, EEEABDispatch.MODID), ModularGolems.loc("realm_shinguard_smithing"));
 	}
 
 }
