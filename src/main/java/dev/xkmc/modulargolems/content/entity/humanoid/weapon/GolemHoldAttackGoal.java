@@ -138,7 +138,8 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 		// 只有「已经进入拉扯距离」才后退。原条件是 `dist < far && end > 2.4 || hasRange`，
 		// 只要 hasRangeAttack 为真（傀儡带远程能力时常驻为真）就无条件后退 —— 距离再远也后退，
 		// 表现为手持近战 HOLD 武器（绞肉锯 / 歼灭战锤 / 守卫者护手等）的傀儡无限后撤、永远不贴脸。
-		if (dist < far && end > 2.4) {
+		// end 约等于攻击触及距离；仅在 > 1 格时后撤拉扯（原阈值 2.4，会让短射程武器永不拉扯）。
+		if (dist < far && end > 1.0) {
 			if (!mob.getNavigation().isDone()) mob.getNavigation().stop();
 			mob.getMoveControl().strafe(hasRange || dist < far - 1 ? -1F : -0.5F, 0);
 		} else if (dist > far) {

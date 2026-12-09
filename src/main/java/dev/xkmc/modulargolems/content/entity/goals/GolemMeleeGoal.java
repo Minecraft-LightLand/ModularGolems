@@ -236,7 +236,9 @@ public class GolemMeleeGoal extends Goal implements IMeleeGoal {
 		// 表现就是「一直后退、不放技能、也不近战」。
 		// 它同时覆盖「手持射线枪这类纯远程武器」的情况：那时确实该保持距离。
 		boolean hasRange = golem.shouldAvoidMelee() || jump.shouldRetreat(target, dist, end);
-		if (dist < far && end > 2.4 || hasRange) {
+		// end 约等于攻击触及距离；只在 > 1 格时才允许后撤拉扯（原来阈值 2.4）。
+		// 阈值过大会让触及距离较短的傀儡永远不进入拉扯。
+		if (dist < far && end > 1.0 || hasRange) {
 			if (!golem.getNavigation().isDone())
 				golem.getNavigation().stop();
 			golem.getMoveControl().strafe(hasRange || dist < far - 1 ? -1f : -0.5F, 0);
