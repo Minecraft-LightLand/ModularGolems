@@ -35,7 +35,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * 实现方式：{@code tick()} 的选目标发生在 {@code id == -1} 分支里，锁定后写
  * {@code setArcTowardsID}。这里在 {@code tick()} TAIL 检查已锁定目标，
  * 若 owner 是傀儡且该目标「不能打」，就清空锁定，让下一 tick 重新选目标。
- * 这样不需要 {@code @Redirect} 到 vanilla 方法，避免跨 mod 方法的 remap 歧义
+ * 这样不需要 {@code @WrapOperation} 到 vanilla 方法，避免跨 mod 方法的 remap 歧义
  * （{@code method=tick} 是 AC 方法不该 remap，而 {@code target=isAlliedTo} 是 vanilla 该 remap，
  * 一个注解只有一个 remap 属性，冲突时必然有一侧在正式环境静默失效）。
  */

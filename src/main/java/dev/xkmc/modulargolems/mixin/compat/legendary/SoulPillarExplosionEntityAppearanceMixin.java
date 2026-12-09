@@ -1,5 +1,7 @@
 package dev.xkmc.modulargolems.mixin.compat.legendary;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.miauczel.legendary_monsters.Particle.ModParticles;
 import net.miauczel.legendary_monsters.entity.AnimatedMonster.Projectile.SoulPillarExplosionEntity;
 import net.minecraft.core.particles.ParticleOptions;
@@ -9,7 +11,6 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -39,27 +40,27 @@ public class SoulPillarExplosionEntityAppearanceMixin {
 	}
 
 	/** 起手/爆炸的地面灵魂粒子本体硬编码 GROUNDSOUL_RED；非红形态换成 GROUNDSOUL。 */
-	@Redirect(method = "tick",
+	@WrapOperation(method = "tick",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V"),
 			require = 0)
 	private void mg$groundSoul(Level level, ParticleOptions type, double x, double y, double z,
-							   double dx, double dy, double dz) {
+							   double dx, double dy, double dz, Operation<Void> original) {
 		ParticleOptions chosen = type;
 		if (type == ModParticles.GROUNDSOUL_RED.get()
 				&& !((SoulPillarExplosionEntity) (Object) this).getRed()) {
 			chosen = ModParticles.GROUNDSOUL.get();
 		}
-		level.addParticle(chosen, x, y, z, dx, dy, dz);
+		original.call(level, chosen, x, y, z, dx, dy, dz);
 	}
 
-	@Redirect(method = "tick",
+	@WrapOperation(method = "tick",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;addAlwaysVisibleParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V"),
 			require = 0)
 	private void mg$explosionParticle(Level level, ParticleOptions type, double x, double y, double z,
-									  double dx, double dy, double dz) {
+									  double dx, double dy, double dz, Operation<Void> original) {
 		ParticleOptions chosen = ((SoulPillarExplosionEntity) (Object) this).getRed()
 				? type : ModParticles.SOULSTRIKE.get();
-		level.addAlwaysVisibleParticle(chosen, x, y, z, dx, dy, dz);
+		original.call(level, chosen, x, y, z, dx, dy, dz);
 	}
 
 }

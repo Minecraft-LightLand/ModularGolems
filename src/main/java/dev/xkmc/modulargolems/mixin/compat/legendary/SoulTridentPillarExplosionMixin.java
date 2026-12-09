@@ -1,5 +1,7 @@
 package dev.xkmc.modulargolems.mixin.compat.legendary;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.xkmc.modulargolems.compat.materials.legendarymonsters.armor.LMArmorHelper;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.common.GolemFormAppearance;
@@ -12,7 +14,6 @@ import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
  * 堕魂掷戟命中后的灵魂柱爆炸（本体硬编码 isRed=true）随形态外观改色：
@@ -22,10 +23,10 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(targets = "net.miauczel.legendary_monsters.entity.AnimatedMonster.Projectile.SoulTridentEntity")
 public class SoulTridentPillarExplosionMixin {
 
-	@Redirect(method = "spawnSoulPillarExplosions",
+	@WrapOperation(method = "spawnSoulPillarExplosions",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z"),
 			require = 0)
-	private boolean mg$formAppearanceRed(Level world, Entity entity) {
+	private boolean mg$formAppearanceRed(Level world, Entity entity, Operation<Boolean> original) {
 		if (entity instanceof SoulPillarExplosionEntity explosion) {
 			Object self = this;
 			if (self instanceof SoulTridentEntity trident
@@ -33,15 +34,15 @@ public class SoulTridentPillarExplosionMixin {
 				explosion.setRed(GolemFormAppearance.visualFinal(golem, true, LMArmorHelper.PHASE_TWO));
 			}
 		}
-		return world.addFreshEntity(entity);
+		return original.call(world, entity);
 	}
 
 	/** 命中落点的大范围特效（本体硬编码 SOUL_EXPLOSION_RED）：按外观换成非红版本。 */
-	@Redirect(method = "onHit",
+	@WrapOperation(method = "onHit",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V"),
 			require = 0)
 	private void mg$formAppearanceExplosion(Level level, ParticleOptions type, double x, double y, double z,
-											double dx, double dy, double dz) {
+											double dx, double dy, double dz, Operation<Void> original) {
 		ParticleOptions chosen = type;
 		if (type == ModParticles.SOUL_EXPLOSION_RED.get()) {
 			Object self = this;
@@ -51,7 +52,7 @@ public class SoulTridentPillarExplosionMixin {
 				chosen = ModParticles.SOUL_EXPLOSION.get();
 			}
 		}
-		level.addParticle(chosen, x, y, z, dx, dy, dz);
+		original.call(level, chosen, x, y, z, dx, dy, dz);
 	}
 
 }

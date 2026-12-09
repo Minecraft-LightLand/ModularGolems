@@ -1,6 +1,8 @@
 package dev.xkmc.modulargolems.mixin.compat.alexcaves;
 
 import com.github.alexmodguy.alexscaves.client.sound.ItemTickableSound;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -10,7 +12,6 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -35,10 +36,10 @@ public class ItemTickableSoundMixin {
 	 * 直接 {@code stop()}。只放宽 {@code canPlaySound()} 不够——音效请求发出去了，下一 tick 又会被停掉。
 	 * 这里对傀儡把这道判断换成"手里有匹配物品"。
 	 */
-	@Redirect(method = "tick", at = @At(value = "INVOKE",
+	@WrapOperation(method = "tick", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/world/entity/LivingEntity;isUsingItem()Z"), require = 0)
-	private boolean mg$golemUsing(LivingEntity entity) {
-		if (entity.isUsingItem()) return true;
+	private boolean mg$golemUsing(LivingEntity entity, Operation<Boolean> original) {
+		if (original.call(entity)) return true;
 		if (!(entity instanceof AbstractGolemEntity<?, ?>)) return false;
 		ItemTickableSound self = (ItemTickableSound) (Object) this;
 		return self.isValidItem(entity.getItemInHand(InteractionHand.MAIN_HAND))
