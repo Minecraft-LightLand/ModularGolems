@@ -54,8 +54,58 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.Collections;
+import java.util.WeakHashMap;
+import net.minecraftforge.event.TickEvent;
 
 public class LMProxyImpl {
+
+	/** 跟踪本 mod 生成的控制气旋，每 tick 把它们贴到下方地面（跟随地形上下坡）。 */
+	private static final Set<Tornado> TRACKED_TORNADOES = Collections.newSetFromMap(new WeakHashMap<>());
+
+	/**
+	 * 每 tick 把跟踪中的气旋吸附到下方地面。
+	 * <p>
+	 * Tornado 的 tick 里 {@code deltaMovement.y} 恒为 0、没有重力，只做纯水平移动 ——
+	 * 靠 {@code maxUpStep} 能跨台阶，但爬上去后遇到下坡会悬空。这里统一按「脚下地面」
+	 * 对齐，上坡、下坡都能贴地跟随。
+	 */
+	public static void tickTornadoes(TickEvent.ServerTickEvent event) {
+		if (event.phase != TickEvent.Phase.END) return;
+		var it = TRACKED_TORNADOES.iterator();
+		while (it.hasNext()) {
+			Tornado t = it.next();
+			if (t == null || t.isRemoved() || t.level().isClientSide) { it.remove(); continue; }
+			double gy = tornadoGroundY(t);
+			if (Math.abs(gy - t.getY()) > 0.05) {
+				t.setPos(t.getX(), gy, t.getZ());
+			}
+		}
+	}
+
+	/**
+	 * 从气旋上方 3 格向下找地面（取碰撞形状顶面）；找不到就保持当前高度。
+	 * <p>
+	 * 探测范围照 {@code LeviathanBlastPortalModifier#spawnFangs}：向上 3 格、向下 50 格，
+	 * 足够覆盖傀儡与目标之间的高低差，避免气旋在下坡/悬崖边缘悬空。
+	 */
+	private static double tornadoGroundY(Tornado t) {
+		Level lv = t.level();
+		BlockPos pos = BlockPos.containing(t.getX(), t.getY() + 3, t.getZ());
+		int bottom = Mth.floor(t.getY()) - 50;
+		double dy = 0.0;
+		do {
+			BlockPos below = pos.below();
+			if (lv.getBlockState(below).isFaceSturdy(lv, below, Direction.UP)) {
+				VoxelShape shape = lv.getBlockState(pos).getCollisionShape(lv, pos);
+				if (!shape.isEmpty()) dy = shape.max(Direction.Axis.Y);
+				return pos.getY() + dy;
+			}
+			pos = pos.below();
+		} while (pos.getY() >= bottom - 1);
+		return t.getY();
+	}
 
 	public static void shake(LivingEntity user, Vec3 pos) {
 		CameraShakeEntity.cameraShake(user.level(), pos, 15.0F, 0.3F, 0, 15);
@@ -760,6 +810,14 @@ public class LMProxyImpl {
 	 * <b>多把齐射必须逐把传入不同目标</b>，否则每把都只拿到「首个目标」，
 	 * 表现就是所有匕首全追踪同一个主目标，而不是各自锁定。
 	 */
+	/** 计算从 (sx,sy,sz) 指向 target 中心的俯仰角（度，MC 约定：负=向上）。用于让弹体打到高低差目标。 */
+	private static float aimPitch(double sx, double sy, double sz, LivingEntity target) {
+		double dx = target.getX() - sx;
+		double dz = target.getZ() - sz;
+		double dy = target.getY(0.5) - sy;
+		double horiz = Math.sqrt(dx * dx + dz * dz);
+		return (float) -Math.toDegrees(Mth.atan2(dy, horiz));
+	}
 	public static void spawnSinglePhantomDagger(LivingEntity golem, LivingEntity target, int lv, float yawOffset,
 			@Nullable LivingEntity homingTarget) {
 		if (golem.level().isClientSide) return;
@@ -772,6 +830,8 @@ public class LMProxyImpl {
 		double spawnZ = golem.getZ();
 		float baseYaw = (float) Math.toDegrees(Mth.atan2(-(target.getX() - golem.getX()), target.getZ() - golem.getZ()));
 		float yaw = baseYaw + yawOffset;
+		// 俯仰：朝目标高低拉开，让匕首能打到高低差目标（原来 pitch 恒为 0 只会平飞）。
+		float pitch = aimPitch(spawnX, spawnY, spawnZ, target);
 		@SuppressWarnings("unchecked")
 		EntityType<ThrownPhantomDaggerEntity> type = (EntityType<ThrownPhantomDaggerEntity>) (EntityType<?>) ModEntities.THROWN_PHANTOM_DAGGER.get();
 		ThrownPhantomDaggerEntity dagger = new ThrownPhantomDaggerEntity(type, golem.level());
@@ -781,7 +841,7 @@ public class LMProxyImpl {
 		dagger.setReturnTick(10 + distance);
 		dagger.setYRot(yaw);
 		dagger.setPos(spawnX, spawnY, spawnZ);
-		dagger.shootFromRotation(golem, 0.0f, yaw, 0.0f, 1.0f, 0.0f);
+		dagger.shootFromRotation(golem, pitch, yaw, 0.0f, 1.0f, 0.0f);
 		dagger.setDamage(damage);
 		dagger.setRed(red);
 		golem.level().addFreshEntity(dagger);
@@ -808,6 +868,7 @@ public class LMProxyImpl {
 		double spawnY = golem.getY() + golem.getBbHeight() / 2.0;
 		double spawnZ = golem.getZ();
 		float baseYaw = (float) Math.toDegrees(Mth.atan2(-(target.getX() - golem.getX()), target.getZ() - golem.getZ()));
+		float pitch = aimPitch(spawnX, spawnY, spawnZ, target);
 		for (int i = 0; i < count; i++) {
 			float yaw = baseYaw + (i - 1) * 30.0f;
 			@SuppressWarnings("unchecked")
@@ -819,7 +880,7 @@ public class LMProxyImpl {
 			dagger.setReturnTick(10 + distance);
 			dagger.setYRot(yaw);
 			dagger.setPos(spawnX, spawnY, spawnZ);
-			dagger.shootFromRotation(golem, 0.0f, yaw, 0.0f, speed, 0.0f);
+			dagger.shootFromRotation(golem, pitch, yaw, 0.0f, speed, 0.0f);
 			dagger.setDamage(damage);
 			dagger.setRed(red);
 			golem.level().addFreshEntity(dagger);
@@ -964,8 +1025,12 @@ public class LMProxyImpl {
 		double spawnX = golem.getX() + Math.cos(theta) * 1;
 		double spawnZ = golem.getZ() + Math.sin(theta) * 1;
 		Tornado tornado = new Tornado(golem, dx, 0, dz, golem.level(), damage, yaw, life);
+		// 气旋 tick 里只做水平移动、不会自动抬升，撞到 1 格方块的台阶就会卡住。
+		// 把 maxUpStep 设为 1，move() 就能像生物一样跨过一格高的方块，追到高低差目标。
+		tornado.setMaxUpStep(1.0F);
 		tornado.setPos(spawnX, golem.getY(0.15D), spawnZ);
 		golem.level().addFreshEntity(tornado);
+		TRACKED_TORNADOES.add(tornado);
 	}
 
 	/**

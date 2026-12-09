@@ -19,6 +19,8 @@ public class LMDispatch extends ModDispatch {
 		LMCompatRegistry.register();
 		// 调试：记录传奇 boss 每次切换 attackState（用于识别招式）
 		MinecraftForge.EVENT_BUS.addListener(LMBossDebug::onLivingTick);
+		// 控制气旋贴地跟随地形（Tornado 自身无重力，只在水平方向移动）
+		MinecraftForge.EVENT_BUS.addListener(LMProxyImpl::tickTornadoes);
 	}
 
 	@Override
