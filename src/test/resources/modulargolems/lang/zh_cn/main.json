@@ -216,7 +216,10 @@
 			"time": "在被卸载的区块",
 			"dimensional": "回到空间背包",
 			"ender": "回到末影背包",
-			"inventory": "回到物品栏"
+			"inventory": "回到物品栏",
+			"dist": "距离：%s格",
+			"ridden_by": "正在被以下傀儡骑乘：",
+			"riding": "正在骑乘：%s"
 		},
 		"gui": {
 			"player_skin": "玩家/生物/贴图皮肤",
