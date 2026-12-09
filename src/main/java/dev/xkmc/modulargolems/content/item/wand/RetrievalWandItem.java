@@ -3,7 +3,6 @@ package dev.xkmc.modulargolems.content.item.wand;
 import com.tterrag.registrate.util.entry.ItemEntry;
 import dev.xkmc.l2library.util.raytrace.IGlowingTarget;
 import dev.xkmc.l2library.util.raytrace.RayTraceUtil;
-import dev.xkmc.l2serial.util.Wrappers;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity;
 import dev.xkmc.modulargolems.content.item.card.ConfigCard;
@@ -16,6 +15,9 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -56,17 +58,41 @@ public class RetrievalWandItem extends BaseWandItem implements GolemInteractItem
 			}
 			return success ? InteractionResultHolder.success(stack) : InteractionResultHolder.fail(stack);
 		} else {
-			var result = RayTraceUtil.rayTraceEntity(user, MGConfig.COMMON.retrieveDistance.get(), e -> (e instanceof AbstractGolemEntity<?, ?> golem) && golem.canWandModify(user));
-			if (result == null) return InteractionResultHolder.fail(stack);
-			var golem = result.getEntity();
-			return attemptRetrieve(level, user, Wrappers.cast(golem)) ? InteractionResultHolder.success(stack) : InteractionResultHolder.fail(stack);
+			var golem = pickGolem(user);
+			if (golem == null) return InteractionResultHolder.fail(stack);
+			return attemptRetrieve(level, user, golem) ? InteractionResultHolder.success(stack) : InteractionResultHolder.fail(stack);
 		}
 	}
 
 	@Override
 	public InteractionResult interactLivingEntity(ItemStack stack, Player user, LivingEntity target, InteractionHand hand) {
-		if (!(target instanceof AbstractGolemEntity<?, ?> golem)) return InteractionResult.PASS;
-		return attemptRetrieve(target.level(), user, Wrappers.cast(golem)) ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+		// MC 右键交互用的实体触及距离很短（约 3 格），而泰坦体型巨大：3 格内可能只命中本体，
+		// 肩上的乘客在 3 格外，于是「高亮的是乘客、实际回收的却是坐骑」。
+		// 用 retrieveDistance 重新做一次射线拾取（走带 maxDist 的重载，GolemPassengerPickMixin
+		// 会在这里把被本体包住的乘客改判出来），保证「高亮谁就回收谁」。
+		AbstractGolemEntity<?, ?> golem = pickGolem(user);
+		if (golem == null && target instanceof AbstractGolemEntity<?, ?> t) golem = t;
+		if (golem == null) return InteractionResult.PASS;
+		return attemptRetrieve(user.level(), user, golem) ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+	}
+
+	/**
+	 * 以 {@link MGConfig} 的回收距离做一次实体拾取。
+	 * <p>
+	 * 必须走带 {@code maxDist} 的 {@code ProjectileUtil#getEntityHitResult} 重载 —— 
+	 * {@link GolemPassengerPickMixin} 只注入这个重载，会把「命中的傀儡本体肩上的乘客」
+	 * 改判成乘客本身。{@code RayTraceUtil#rayTraceEntity} 用的是不带 maxDist 的旧重载，
+	 * mixin 不生效，会一直只拿到本体。
+	 */
+	@Nullable
+	private static AbstractGolemEntity<?, ?> pickGolem(Player user) {
+		double dist = MGConfig.COMMON.retrieveDistance.get();
+		Vec3 from = user.getEyePosition();
+		Vec3 to = from.add(user.getViewVector(1).scale(dist));
+		AABB aabb = new AABB(from, to).inflate(1);
+		var hit = ProjectileUtil.getEntityHitResult(user, from, to, aabb,
+				e -> e instanceof AbstractGolemEntity<?, ?> g && g.canWandModify(user), dist * dist);
+		return hit != null && hit.getEntity() instanceof AbstractGolemEntity<?, ?> g ? g : null;
 	}
 
 	public static boolean attemptRetrieve(Level level, Player user, AbstractGolemEntity<?, ?> golem) {
