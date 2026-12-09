@@ -33,13 +33,13 @@ public class HarbingerMissileAttackGoal extends BurstRangedGoal {
 	}
 
 	/**
-	 * 单臂 1 发；双臂 3 发（右、左、中）。
+	 * 1 级 1 发；2 级 3 发（右、左、中）。
 	 * <p>
 	 * 原 boss 是三个头各自独立开火（各 3 发、间隔 30~50 tick），这里简化成一轮齐射。
 	 */
 	@Override
 	protected int getBurstCount() {
-		return hasArm(true) && hasArm(false) ? 3 : 1;
+		return lv >= 2 ? 3 : 1;
 	}
 
 	/** 原 boss MissileLaunchGoal：80/84/88 一侧三发，98/102/106 另一侧三发。 */
@@ -55,18 +55,21 @@ public class HarbingerMissileAttackGoal extends BurstRangedGoal {
 	 * {@code head<=0} 是 {@code Y+3.0}（头部），{@code head>0} 是 {@code Y+2.6}（手臂）。
 	 * 原 boss 三个头各自独立开火，这里简化成一轮各一发。
 	 * <p>
-	 * 等级 1（只有单臂装）时只在装了技能的那一侧发 1 发。
+	 * 1 级只发 1 发：人形 / 金属随机选一侧手臂，犬形从正中发射。
 	 */
 	@Override
 	protected void fire(LivingEntity target, float lateral) {
-		boolean right = hasArm(true);
-		boolean left = hasArm(false);
-		// 单臂：只在该侧发一发，位置取手臂高度。
-		if (right != left) {
-			shoot(target, right, false);
+		// 犬形没有手臂：从正中（头部）出膛。
+		if (golem.getType() == GolemTypes.ENTITY_DOG.get()) {
+			shoot(target, false, true);
 			return;
 		}
-		// 双臂：按本轮的序号取右 → 左 → 中。
+		// 1 级只发一发：人形 / 金属随机选一侧手臂。
+		if (lv < 2) {
+			shoot(target, golem.getRandom().nextBoolean(), false);
+			return;
+		}
+		// 2 级 3 发：按本轮的序号取右 → 左 → 中。
 		// 不能用 lateral：它是「同一目标第几次被打」的槽位（0 / -0.5 / +0.5），
 		// 单目标时恰好是 0/-0.5/+0.5，映射到中/右/左，与我们要的顺序不符。
 		int idx = shotIndex++ % 3;
@@ -104,6 +107,7 @@ public class HarbingerMissileAttackGoal extends BurstRangedGoal {
 		Vec3 dir = target.getEyePosition().subtract(from).normalize();
 		MWCataProxy.shootMissile(golem, dir, from);
 	}
+
 
 	private boolean hasArm(boolean right) {
 		if (golem.getType() != GolemTypes.ENTITY_GOLEM.get()) return true;
