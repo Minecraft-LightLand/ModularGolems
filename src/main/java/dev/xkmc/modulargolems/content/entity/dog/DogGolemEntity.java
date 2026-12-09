@@ -348,7 +348,10 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 		int index = this.getPassengers().indexOf(rider);
 		if (index < 0) return;
 		positionRiderBySeat(rider, setPos);
-		if (index > 0) {
+		// 控制乘客排除（与 onPassengerTurned 一致）：他的身体朝向由自己的视角决定，
+		// 不该被坐骑按着头摆。原来的 index > 0 只是碰巧把他排除了（控制乘客总在首位），
+		// 乘客顺序一变就会失效，所以显式判断。
+		if (index > 0 && this.getControllingPassenger() != rider) {
 			this.clampRotation(rider);
 		}
 	}
@@ -360,26 +363,14 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 	}
 
 	/**
-	 * 把乘客的身体朝向限制在坐骑朝向附近，头部则保留乘客自己的 look 目标。
+	 * 让乘客的<b>身体</b>对齐坐骑身体，不限制乘客自己的朝向。
 	 * <p>
-	 * 头必须相对<b>身体</b>限幅（原版坐骑也是 ±85°）：乘客的 {@code yHeadRot} 是世界绝对朝向，
-	 * 而渲染时算的是 {@code yHeadRot - yBodyRot}。身体被强制对齐坐骑后，如果头还留着原来的
-	 * 绝对朝向不变，差值可能接近 180°，模型就会把头拧到背后（表现为背对目标俯仰）。
+	 * 只改 {@code yBodyRot}：渲染时算的是 {@code yHeadRot - yBodyRot}，乘客往哪儿看
+	 * 都不会让模型把头拧到背后。不再动 {@code yRot} / {@code yHeadRot}——
+	 * 对玩家乘客来说那是他的视角，以前 clamp 到 ±160° 会强行扭视角。
 	 */
 	private void clampRotation(Entity rider) {
-		float body = this.getYRot();
-		rider.setYBodyRot(body);
-		float yr0 = rider.getYRot();
-		float dyr = Mth.wrapDegrees(yr0 - body);
-		float yr1 = Mth.clamp(dyr, -160.0F, 160.0F);
-		rider.yRotO += yr1 - dyr;
-		rider.setYRot(yr0 + yr1 - dyr);
-		// 头部跟着身体一起校正，但保留乘客自己看哪儿的方向。
-		if (rider instanceof LivingEntity le) {
-			float head = Mth.wrapDegrees(le.yHeadRot - body);
-			le.yHeadRotO += Mth.clamp(head, -85.0F, 85.0F) - head;
-			le.setYHeadRot(body + Mth.clamp(head, -85.0F, 85.0F));
-		}
+		rider.setYBodyRot(this.getYRot());
 	}
 
 	protected boolean canAddPassenger(Entity entity) {
