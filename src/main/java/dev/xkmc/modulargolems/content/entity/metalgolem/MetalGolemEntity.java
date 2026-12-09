@@ -333,7 +333,10 @@ public class MetalGolemEntity extends SweepGolemEntity<MetalGolemEntity, MetalGo
 		// 不校正的话，乘客的 yHeadRot 是世界绝对朝向，而身体被固定在坐骑上，
 		// 渲染时算 yHeadRot - yBodyRot 可能接近 180° —— 模型把头拧到背后，
 		// 表现为「玩家上下移动时乘客背对着玩家俯仰」。
-		if (!isCenterSeat(rider)) clampRotation(rider);
+		// <p>
+		// <b>控制乘客排除</b>（与 {@link #onPassengerTurned} 一致）：他的身体朝向应当由自己的
+		// 视角决定，不该被坐骑按着头摆。非控制乘客（肩上的同伴傀儡）才需要跟着坐骑身体转。
+		if (!isCenterSeat(rider) && getControllingPassenger() != rider) clampRotation(rider);
 	}
 
 	public void onPassengerTurned(Entity rider) {
@@ -343,25 +346,17 @@ public class MetalGolemEntity extends SweepGolemEntity<MetalGolemEntity, MetalGo
 	}
 
 	/**
-	 * 把乘客的身体朝向限制在坐骑朝向附近，头部则保留乘客自己的 look 目标。
+	 * 让乘客的<b>身体</b>对齐坐骑身体，不限制乘客自己的朝向。
 	 * <p>
-	 * 头必须相对<b>身体</b>限幅（原版坐骑也是 ±85°）：乘客的 {@code yHeadRot} 是世界绝对朝向，
-	 * 而渲染时算的是 {@code yHeadRot - yBodyRot}。身体被强制对齐坐骑后，如果头还留着原来的
-	 * 绝对朝向不变，差值可能接近 180°，模型就会把头拧到背后。
+	 * 只改 {@code yBodyRot}：它是「躯干朝向」，被强制对齐坐骑后，渲染时算的是
+	 * {@code yHeadRot - yBodyRot}，乘客往哪儿看都不会让模型把头拧到背后 —— 这正是要的效果。
+	 * <p>
+	 * 不再动 {@code yRot} / {@code yHeadRot}：那两个是乘客自己的朝向与视线，
+	 * 对玩家乘客来说就是他的视角。以前在这里 clamp 到坐骑朝向 ±160°，
+	 * 相当于强行扭玩家的视角，超出阈值还会与坐骑朝向构成正反馈（疯狂旋转）。
 	 */
 	private void clampRotation(Entity rider) {
-		float body = this.getYRot();
-		rider.setYBodyRot(body);
-		float yr0 = rider.getYRot();
-		float dyr = Mth.wrapDegrees(yr0 - body);
-		float yr1 = Mth.clamp(dyr, -160.0F, 160.0F);
-		rider.yRotO += yr1 - dyr;
-		rider.setYRot(yr0 + yr1 - dyr);
-		if (rider instanceof LivingEntity le) {
-			float head = Mth.wrapDegrees(le.yHeadRot - body);
-			le.yHeadRotO += Mth.clamp(head, -85.0F, 85.0F) - head;
-			le.setYHeadRot(body + Mth.clamp(head, -85.0F, 85.0F));
-		}
+		rider.setYBodyRot(this.getYRot());
 	}
 
 	/** 中间站立位渲染期间临时置 true，让它的模型不进入"骑坐"姿势。仅客户端渲染使用。 */
@@ -432,20 +427,30 @@ public class MetalGolemEntity extends SweepGolemEntity<MetalGolemEntity, MetalGo
 	 */
 	@Override
 	protected float tickHeadTurn(float yBodyRot, float yHeadRot) {
-		float ans = super.tickHeadTurn(yBodyRot, yHeadRot);
-		// 载着 Mob 乘客且静止时，原版不会更新 yBodyRot —— 这里补上。
+		// 原版 BodyRotationControl 在 getFirstPassenger() instanceof Mob 时不调
+		// rotateBodyIfNecessary()，于是 aiStep 传给 tickHeadTurn 的第一个参数就是
+		// yBodyRot 自己 —— 原版那行 yBodyRot += wrapDegrees(参数1 - yBodyRot) * 0.3
+		// 恒为 0，身体永远不动。这正是「头转了、身子纹丝不动」的成因。
+		//
+		// 所以载着傀儡乘客且静止时，这里<b>完整接管</b>原版逻辑，用自己的推进量：
+		// 先按 0.3 系数把身体转向 yHeadRot，再限幅到 ±50°，最后按原版规则返回头朝向。
+		//
+		// 不能调 super() 再补一次：super 内部已经推进过一次（用的是过期参数），
+		// 外面再推进一次就是同 tick 两次、两个基准互相拉扯 → 高频抖动（已踩过）。
 		if (getFirstPassenger() instanceof Mob && !isMovingHorizontally()) {
+			// 与原版同一套算法，只是把「参数1」换成 yHeadRot（身体该追随的目标）。
+			// 原版用 0.3 插值 + ±50° 限幅，两段是先后关系：先插值靠近，再强制拉进 50° 内。
 			float d = Mth.wrapDegrees(this.yHeadRot - this.yBodyRot);
 			this.yBodyRot += d * 0.3F;
-			// 上限的基准取 yHeadRot 而不是 yRot：yRot 是实体实际朝向，静止时不会跟着视线走，
-			// 拿它做基准等于每 tick 把身体往回拽，表现就是「头在转、身体卡在某个角度」。
-			// 原版 BodyRotationControl 的语义也是让 yBodyRot 追随 yHeadRot。
 			float diff = Mth.wrapDegrees(this.yHeadRot - this.yBodyRot);
 			if (Math.abs(diff) > 50.0F) {
 				this.yBodyRot += diff - Mth.sign(diff) * 50.0F;
 			}
+			// 与原版一致：头相对身体偏转超过 ±90° 时把返回值取反。
+			if (diff < -90.0F || diff >= 90.0F) return -yHeadRot;
+			return yHeadRot;
 		}
-		return ans;
+		return super.tickHeadTurn(yBodyRot, yHeadRot);
 	}
 
 	/** 本 tick 是否有水平位移（与原版 {@code BodyRotationControl.isMoving()} 同一判据）。 */

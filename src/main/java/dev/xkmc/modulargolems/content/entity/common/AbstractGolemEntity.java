@@ -677,7 +677,11 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	public void setTarget(@Nullable LivingEntity target) {
 		var prev = getTarget();
 		if (!setTargetRaw(target)) return;
-		if (getVehicle() instanceof AbstractGolemEntity<?, ?> veh) {
+		// 只有「驾驶位乘客」设目标才传染给坐骑。
+		// 肩鞍上可以坐多个傀儡，它们各有独立的配置卡与目标；无条件传染会让
+		// 任意一个乘客设目标都把坐骑一起拽过去 —— 表现为「命令肩上的傀儡攻击，
+		// 大型傀儡也跟着打」，且坐骑自己的命令反而被覆盖。
+		if (getVehicle() instanceof AbstractGolemEntity<?, ?> veh && veh.getControllingPassenger() == this) {
 			veh.setTargetRaw(target);
 		}
 		if (getControllingPassenger() != null) return;
