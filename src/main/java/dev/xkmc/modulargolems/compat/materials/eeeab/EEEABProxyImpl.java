@@ -148,8 +148,8 @@ public class EEEABProxyImpl {
 		Vec3 look = golem.getLookAngle();
 		Vec3 targetPos = golem.position().add(look.scale(12 + golem.getRandom().nextDouble() * 3));
 		// 发射架在背部两侧：沿 -fwd 退到身后，再沿 side 左右分开。
-		double back = golem.getBbWidth() * 0.5 - 0.15;
-		double apart = golem.getBbWidth() * 0.35 + 0.2;
+		double back = golem.getBbWidth() * 0.5 - 0.6;
+		double apart = golem.getBbWidth() * 0.35 + 0.1;
 		double podHeight = golem.getBbHeight() * MISSILE_POD_HEIGHT_FACTOR;
 		Vec3 spawn = golem.position()
 				.add(fwd.scale(-back))
@@ -243,8 +243,8 @@ public class EEEABProxyImpl {
 	@Nullable
 	public static Entity annihilatorInfraredRay(LivingEntity golem) {
 		if (golem.level().isClientSide) return null;
-		EntityInfraredRay ray = new EntityInfraredRay(golem.level(), golem, golem.getX(),
-				golem.getEyeY(), golem.getZ(), 29);
+		double[] o = infraredOrigin(golem);
+		EntityInfraredRay ray = new EntityInfraredRay(golem.level(), golem, o[0], o[1], o[2], 29);
 		golem.level().addFreshEntity(ray);
 		return ray;
 	}
@@ -252,17 +252,30 @@ public class EEEABProxyImpl {
 	/** EntityInfraredRay 只跟随 EntityRelicAnnihilator，这里手动移动使其跟随傀儡。 */
 	public static void annihilatorInfraredRayUpdate(Entity ray, LivingEntity golem) {
 		if (ray instanceof EntityInfraredRay r) {
-			r.setPos(golem.getX(), golem.getEyeY(), golem.getZ());
+			double[] o = infraredOrigin(golem);
+			r.setPos(o[0], o[1], o[2]);
 			r.setYaw((float) Math.toRadians(golem.yHeadRot + 90));
 			r.setPitch((float) Math.toRadians(-golem.getXRot()));
 		}
+	}
+
+	/** 预警线起点：眼睛位置沿朝向前移，和激光发射点同量（MGGuardianLaserEntity.MUZZLE_FORWARD）。 */
+	private static double[] infraredOrigin(LivingEntity golem) {
+		double yaw = Math.toRadians(golem.yHeadRot + 90);
+		double pitch = Math.toRadians(-golem.getXRot());
+		double f = MGGuardianLaserEntity.MUZZLE_FORWARD;
+		return new double[]{
+				golem.getX() + Math.cos(yaw) * Math.cos(pitch) * f,
+				golem.getEyeY() + Math.sin(pitch) * f,
+				golem.getZ() + Math.sin(yaw) * Math.cos(pitch) * f
+		};
 	}
 
 	@Nullable
 	public static Entity spawnAnnihilatorLaser(LivingEntity golem) {
 		if (golem.level().isClientSide) return null;
 		MGGuardianLaserEntity laser = new MGGuardianLaserEntity(EEEABCompatRegistry.GUARDIAN_LASER.get(),
-				golem.level(), golem, 20, (float) golem.getAttributeValue(Attributes.ATTACK_DAMAGE), 1);
+				golem.level(), golem, 20, (float) golem.getAttributeValue(Attributes.ATTACK_DAMAGE), 0);
 		golem.level().addFreshEntity(laser);
 		golem.playSound(SoundInit.RELIC_ANNIHILATOR_SHOOT_LASER.get(), 1.5F, golem.getVoicePitch());
 		return laser;

@@ -8,6 +8,9 @@ import dev.xkmc.l2library.serial.config.ConfigDataProvider;
 import dev.xkmc.modulargolems.compat.materials.common.ModDispatch;
 import dev.xkmc.modulargolems.init.loot.MGGLMGen;
 import net.minecraft.data.DataGenerator;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.DistExecutor;
 import org.jetbrains.annotations.Nullable;
 
 public class EEEABDispatch extends ModDispatch {
@@ -17,6 +20,8 @@ public class EEEABDispatch extends ModDispatch {
 	public EEEABDispatch() {
 		super(() -> EEEABClient::new);
 		EEEABCompatRegistry.register();
+		// 湮灭激光预警期的蓄力特效：只在客户端、且仅当本 mod 加载时注册（EEEABDispatch 只在 eeeab 加载时创建）。
+		DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MinecraftForge.EVENT_BUS.addListener(MGGuardianLaserClient::onClientTick));
 	}
 
 	@Override

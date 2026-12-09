@@ -41,6 +41,8 @@ public class RealmArmorItem extends MetalGolemArmorItem {
 		String pct = Math.round(RealmArmorHelper.LEGS_DAMAGE_BONUS * 100) + "%";
 		switch (getSlot()) {
 			case HEAD -> list.add(MGLangData.REALM_HEAD.get(pct,
+					RealmArmorHelper.skillName(EEEABCompatRegistry.ANNIHILATOR_LASER.get()),
+					RealmArmorHelper.skillName(EEEABCompatRegistry.ANNIHILATION_MISSILE.get()),
 					RealmArmorHelper.skillName(EEEABCompatRegistry.ANNIHILATION_MISSILE.get()))
 					.withStyle(ChatFormatting.GOLD));
 			case CHEST -> list.add(MGLangData.SKILL_IGNORE_HEALTH.get(RealmArmorHelper.materialName())

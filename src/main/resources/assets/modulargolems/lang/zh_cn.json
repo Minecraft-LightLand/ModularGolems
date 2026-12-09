@@ -371,7 +371,7 @@
   "modifier.modulargolems.annihilator_electromagnetic.desc": "砸地产生6个追踪目标的电磁场，电击周围实体。无视原版生命值条件必定触发",
   "modifier.modulargolems.annihilator_laser": "湮灭激光",
   "modifier.modulargolems.annihilator_laser.desc": "向单个目标发射红外制导激光，造成持续光束伤害",
-  "modulargolems.tooltip.eeeab.realm_helmet": "+%s %s伤害，且造成的伤害无视目标无敌帧，并会持续追踪目标攻击",
+  "modulargolems.tooltip.eeeab.realm_helmet": "+%s %s和%s伤害，且造成的伤害无视目标无敌帧，%s的追踪效果增强",
   "item.modulargolems.realm_helmet": "界域傀儡头盔",
   "item.modulargolems.realm_chestplate": "界域傀儡胸甲",
   "item.modulargolems.realm_shinguard": "界域傀儡护腿",
