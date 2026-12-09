@@ -2,7 +2,7 @@ package dev.xkmc.modulargolems.compat.materials.alexscaves.modifier;
 
 import dev.xkmc.modulargolems.compat.materials.alexscaves.ACCompatRegistry;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
-import dev.xkmc.modulargolems.compat.materials.alexscaves.client.AtomicBeamSound;
+import dev.xkmc.modulargolems.compat.materials.alexscaves.client.ACClientEffects;
 import dev.xkmc.modulargolems.content.core.StatFilterType;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.common.GolemFlags;
@@ -10,6 +10,8 @@ import dev.xkmc.modulargolems.content.entity.impl.GolemBeamSource;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
 import dev.xkmc.modulargolems.util.RomanNumerals;
 import net.minecraft.ChatFormatting;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.StringUtil;
@@ -106,7 +108,9 @@ public class AtomicBreathModifier extends GolemModifier {
 
 	@Override
 	public void onClientTick(AbstractGolemEntity<?, ?> golem, int level) {
-		AtomicBeamSound.update(golem);
+		// 音效类是客户端专属（继承 AbstractTickableSoundInstance），通过 DistExecutor 间接调用，
+		// 避免服务端加载本类时解析客户端类崩溃。
+		DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ACClientEffects.atomicBeamTick(golem));
 	}
 
 	@Override

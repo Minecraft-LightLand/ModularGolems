@@ -14,7 +14,7 @@ import com.github.alexmodguy.alexscaves.server.item.ResistorShieldItem;
 import com.github.alexmodguy.alexscaves.server.message.UpdateItemTagMessage;
 import com.github.alexmodguy.alexscaves.server.misc.ACDamageTypes;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
-import dev.xkmc.modulargolems.compat.materials.alexscaves.client.GolemPolarizeSound;
+import dev.xkmc.modulargolems.compat.materials.alexscaves.client.ACClientEffects;
 import dev.xkmc.modulargolems.compat.materials.alexscaves.client.MagneticWeaponLightningRenderer;
 import dev.xkmc.modulargolems.compat.materials.alexscaves.client.RaygunBeamRenderer;
 import dev.xkmc.modulargolems.compat.materials.alexscaves.modifier.PolarizeModifier;
@@ -214,44 +214,6 @@ public class ACDispatch extends ModDispatch {
 		}
 	}
 
-	/**
-	 * 阻尼盾的循环音效。
-	 * <p>
-	 * 原版由 {@code ResistorShieldItem#onUseTick} 里的 {@code playWorldSound(living, 9/10)} 驱动，
-	 * 但那条链路依赖 AC 的 {@code ItemTickableSound}——它要求实体"正在使用物品"，而傀儡的极化
-	 * 是 MG 复刻的，实体并不处于使用中，音效永远播不出来。
-	 * <p>
-	 * 所以直接复用磁力极化那套 {@link GolemPolarizeSound}：独立维护一条循环音，按红/蓝极性切换。
-	 */
-	private static final Map<Integer, GolemPolarizeSound> SHIELD_SOUNDS = new HashMap<>();
-
-	private static void playShieldSound(AbstractGolemEntity<?, ?> golem) {
-		ItemStack shield = ItemStack.EMPTY;
-		for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND}) {
-			ItemStack s = golem.getItemBySlot(slot);
-			if (s.getItem() instanceof ResistorShieldItem) {
-				shield = s;
-				break;
-			}
-		}
-		if (shield.isEmpty() || !golem.isAggressive()) {
-			GolemPolarizeSound old = SHIELD_SOUNDS.remove(golem.getId());
-			if (old != null) old.stopSound();
-			return;
-		}
-		boolean azure = !ResistorShieldItem.isScarlet(shield);
-		GolemPolarizeSound sound = SHIELD_SOUNDS.get(golem.getId());
-		if (sound != null && sound.isAzure() == azure) return;
-		if (sound != null) sound.stopSound();
-		GolemPolarizeSound created = new GolemPolarizeSound(golem, azure, g -> g.isAggressive() && hasShield(g));
-		SHIELD_SOUNDS.put(golem.getId(), created);
-		Minecraft.getInstance().getSoundManager().play(created);
-	}
-
-	private static boolean hasShield(AbstractGolemEntity<?, ?> golem) {
-		return golem.getItemBySlot(EquipmentSlot.MAINHAND).getItem() instanceof ResistorShieldItem
-				|| golem.getItemBySlot(EquipmentSlot.OFFHAND).getItem() instanceof ResistorShieldItem;
-	}
 
 	/**
 	 * 阻尼盾的 {@code ARROW_INDUCTING} 附魔：格挡箭矢时把它变成追踪箭反弹回去。
@@ -359,9 +321,9 @@ public class ACDispatch extends ModDispatch {
 		// 已经有极化 modifier 的傀儡不重复执行（它自己的 onClientTick / onAiStep 会跑）
 		if (golem.getModifiers().containsKey(ACCompatRegistry.POLARIZE.get())) return;
 		if (golem.level().isClientSide) {
-			// 粒子（红/蓝护盾闪电）只写在 PolarizeModifier#onClientTick 里，服务端跑不到
-			playShieldSound(golem);
-			PolarizeModifier.runOnceClient(golem, 1);
+			// 客户端音效 + 护盾闪电粒子全在 ACClientEffects 里（客户端专属），
+			// 经 DistExecutor 间接调用，服务端加载本类时不会去解析客户端类。
+			DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ACClientEffects.shieldGolemTick(golem));
 			return;
 		}
 		if (!golem.isAggressive()) return;
