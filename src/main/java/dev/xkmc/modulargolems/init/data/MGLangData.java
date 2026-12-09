@@ -252,6 +252,9 @@ public enum MGLangData {
 	TRACKER_INVENTORY("tracker.inventory", "To Inventory", 0, null),
 	TRACKER_ENDER("tracker.ender", "To Ender Backpack", 0, null),
 	TRACKER_DIMENSIONAL("tracker.dimensional", "To Dimensional Backpack", 0, null),
+	TRACKER_DIST("tracker.dist", "Distance: %s blocks", 1, null),
+	TRACKER_RIDDEN_BY("tracker.ridden_by", "Ridden by:", 0, null),
+	TRACKER_RIDING("tracker.riding", "Riding: %s", 1, null),
 
 	MAID_SKIN_BUTTON("tooltip.maid_skin_button", "Change skin: Maid (Right-click to reset)", 0, null),
 	PLAYER_SKIN_BUTTON("tooltip.player_skin_button", "Change skin: Player/Texture (Right-click to reset)", 0, null),
