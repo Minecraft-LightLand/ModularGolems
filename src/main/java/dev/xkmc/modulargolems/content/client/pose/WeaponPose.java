@@ -3,6 +3,7 @@ package dev.xkmc.modulargolems.content.client.pose;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemModel;
 import net.minecraft.client.model.AnimationUtils;
+import net.minecraft.util.Mth;
 
 public class WeaponPose extends MetalGolemPose {
 
@@ -18,8 +19,11 @@ public class WeaponPose extends MetalGolemPose {
 
 	@Override
 	public void aggressive(MetalGolemEntity entity, MetalGolemModel model, float walkTick, float speed, float pTick) {
+		// 主手（rightArm）保持举武器的姿态。
 		model.rightArm.xRot = -1.8f;
-		model.leftArm.xRot = 0;
+		// 另一只手照走路摆动 —— 原来硬设 0，移动时那条胳膊完全不动，很僵。
+		// 公式与 MetalGolemPose#walking 的 leftArm 一致（反相摆臂）。
+		model.leftArm.xRot = (-0.2F - 1.5F * Mth.triangleWave(walkTick, 13.0F)) * speed;
 		model.rightForeArm.xRot = 0;
 		model.leftForeArm.xRot = 0;
 	}

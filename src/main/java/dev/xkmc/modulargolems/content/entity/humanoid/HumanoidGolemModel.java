@@ -8,11 +8,11 @@ import dev.xkmc.mob_weapon_api.registry.WeaponRegistry;
 import dev.xkmc.modulargolems.content.client.armor.GolemEquipmentModels;
 import dev.xkmc.modulargolems.content.entity.common.IGolemModel;
 import dev.xkmc.modulargolems.content.entity.common.IHeadedModel;
-import net.minecraft.client.model.AnimationUtils;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
@@ -79,11 +79,25 @@ public class HumanoidGolemModel extends PlayerModel<HumanoidGolemEntity> impleme
 	}
 
 	protected void setupAttackAnimation(HumanoidGolemEntity entity, float time) {
-		if ((leftArmPose == ArmPose.ITEM || rightArmPose == ArmPose.ITEM) && this.attackTime > 0.0F) {
-			AnimationUtils.swingWeaponDown(this.rightArm, this.leftArm, entity, this.attackTime, time);
-		} else {
+		boolean left = this.leftArmPose == ArmPose.ITEM;
+		boolean right = this.rightArmPose == ArmPose.ITEM;
+		if ((!left && !right) || this.attackTime <= 0.0F) {
 			super.setupAttackAnimation(entity, time);
+			return;
 		}
+		// 原版 Illager 的 AnimationUtils.swingWeaponDown 会同时摆动两只手臂，
+		// 对单手持械的傀儡表现为「没拿东西的那条胳膊也跟着向后甩」。
+		// 这里只对<b>持武器</b>的那条手臂套用同一套挥击数值，另一条保持原位。
+		// 数值取自 swingWeaponDown 的主手分支：
+		//   -1.8849558 + sin(time*0.09)*0.15 + sin(attack*PI)*2.2 - sin((1-(1-attack)^2)*PI)*0.4
+		// 双持时按主手决定先挥哪只，另一只不动。
+		boolean swingRight = right && (!left || entity.getMainArm() == HumanoidArm.RIGHT);
+		float f = Mth.sin(this.attackTime * (float) Math.PI);
+		float f1 = Mth.sin((1.0F - (1.0F - this.attackTime) * (1.0F - this.attackTime)) * (float) Math.PI);
+		ModelPart arm = swingRight ? this.rightArm : this.leftArm;
+		arm.zRot = 0.0F;
+		arm.yRot = swingRight ? 0.15707964F : -0.15707964F;
+		arm.xRot = -1.8849558F + Mth.sin(time * 0.09F) * 0.15F + f * 2.2F - f1 * 0.4F;
 	}
 
 	public void prepareMobModel(HumanoidGolemEntity entity, float pLimbSwing, float pLimbSwingAmount, float pPartialTick) {
