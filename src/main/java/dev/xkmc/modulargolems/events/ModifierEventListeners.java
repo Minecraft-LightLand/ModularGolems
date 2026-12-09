@@ -78,6 +78,10 @@ public class ModifierEventListeners {
 	public static void onWeaponMeleeHit(LivingHurtEvent event) {
 		if (event.getEntity().level().isClientSide()) return;
 		if (!(event.getSource().getEntity() instanceof MetalGolemEntity golem)) return;
+		// 只处理「武器挥击」造成的伤害。这条事件挂的是通用 LivingHurtEvent，
+		// 技能 / 爆炸 / 反伤 / 范围伤害都会进来；若不筛，拿着戍卫战斧放任何技能都会响战斧命中声。
+		// 挥击标记由 MetalGolemEntity#doHurtTarget 在结算前后置位/复位。
+		if (!golem.isMeleeSwingActive()) return;
 		ItemStack stack = golem.getMainHandItem();
 		if (stack.getItem() instanceof IAttackListenerWeapon weapon) {
 			weapon.onMeleeHit(golem, stack, event.getEntity());
