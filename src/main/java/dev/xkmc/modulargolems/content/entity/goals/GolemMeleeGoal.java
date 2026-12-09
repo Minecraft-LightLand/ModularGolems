@@ -285,7 +285,9 @@ public class GolemMeleeGoal extends Goal implements IMeleeGoal {
 		if (!golem.getNavigation().moveTo(target, this.speedModifier)) {
 			this.repathDelay += 15;
 		}
-		if (activeRepathTime > 0)
+		// activeRepathTime 是绝对 tick，必须和当前 tick 比较；用 >0 会让该值在技能后永远成立，
+		// 导致 repathDelay 被永久压缩到 2tick，持续重寻路并拖垮服务器
+		if (activeRepathTime > golem.tickCount)
 			repathDelay = Math.min(repathDelay, 2);
 		this.repathDelay = this.adjustedTickDelay(this.repathDelay);
 	}
