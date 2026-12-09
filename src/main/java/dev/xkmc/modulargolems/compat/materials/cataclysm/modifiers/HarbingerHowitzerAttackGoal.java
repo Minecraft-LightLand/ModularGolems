@@ -33,7 +33,7 @@ public class HarbingerHowitzerAttackGoal extends BurstRangedGoal {
 	/** 两轮之间的剩余等待 tick。原 boss 在 tick 13 / 19 各出手一次，间隔 6。 */
 	private int roundGap = 0;
 
-	/** 剩余轮数：单臂 1 轮，双臂 2 轮。 */
+	/** 剩余轮数：1 级 1 轮，2 级 2 轮。 */
 	private int roundsLeft = 1;
 
 	public HarbingerHowitzerAttackGoal(AbstractGolemEntity<?, ?> golem, int lv) {
@@ -101,7 +101,8 @@ public class HarbingerHowitzerAttackGoal extends BurstRangedGoal {
 		if (!cycleActive) {
 			cycleActive = true;
 			fireSide = firstSide();
-			roundsLeft = hasArm(true) && hasArm(false) ? 2 : 1;
+			// 等级决定轮数：1 级一轮，2 级两轮。
+			roundsLeft = lv >= 2 ? 2 : 1;
 			roundGap = 0;
 			HarbingerDeathBeamModifier.addBeamReduction(golem);
 		}
@@ -133,8 +134,21 @@ public class HarbingerHowitzerAttackGoal extends BurstRangedGoal {
 		GolemCataProxy.shootHowitzer(golem, dir, spawn);
 	}
 
-	/** 本轮先手的那一侧：优先选装了技能的手臂。 */
+	/** 该傀儡有没有可用的左右手臂（人形有，犬形没有，金属有）。 */
+	private boolean hasArms() {
+		return golem.getType() != GolemTypes.ENTITY_DOG.get();
+	}
+
+	/**
+	 * 本轮从哪一侧发射。
+	 * <p>
+	 * 金属傀儡优先选装了技能的手臂。人形没有左右臂差异：1 级随机选一侧，
+	 * 2 级与金属傀儡同样从右侧起手、第二轮换边。犬形没有手臂，
+	 * {@link #sidePos} 会忽略这个值从正中发射。
+	 */
 	private boolean firstSide() {
+		if (golem.getType() != GolemTypes.ENTITY_GOLEM.get())
+			return lv >= 2 || golem.getRandom().nextBoolean();
 		return hasArm(true) || !hasArm(false);
 	}
 
@@ -151,6 +165,8 @@ public class HarbingerHowitzerAttackGoal extends BurstRangedGoal {
 	 * 模型里 right_arm 在 X 负侧，所以 RIGHT 对应 -X。
 	 */
 	private Vec3 sidePos(boolean right) {
+		// 犬形没有手臂，从正中抛射。
+		if (!hasArms()) return golem.position().add(0, golem.getEyeHeight(), 0);
 		double w = 0.4F * golem.getBbWidth();
 		double yaw = golem.yBodyRot * Mth.DEG_TO_RAD;
 		double dx = Math.cos(yaw) * w;

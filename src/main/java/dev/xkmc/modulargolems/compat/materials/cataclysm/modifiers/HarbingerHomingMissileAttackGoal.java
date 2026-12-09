@@ -12,13 +12,16 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * 凋灵巡回导弹：单侧连打三发，间隔 4 tick；等级 2 换另一侧再打三发。
+ * 凋灵巡回导弹：单侧连打三发，间隔 4 tick；等级 2 再打一轮。
  * <p>
  * 二阶段（生命值低于一半，或穿先行者胸甲）改为同一 tick 双侧齐射 —— 对齐原 boss
  * {@code MissileLaunchGoal2} 在 tick 71 / 75 / 79 各调一次 {@code mlaunch(2)} + {@code mlaunch(1)}。
  * <p>
  * 用 {@link BurstRangedGoal} 表达：每轮 3 发（{@code SHOT_COUNT}），间隔 4 tick；
  * 双侧齐射时 {@code fire} 每次同时打出左右两枚，所以发数仍是 3，不是 6。
+ * <p>
+ * 发射位置按傀儡种类区分：金属傀儡按左右臂材质（可两侧轮换），人形傀儡随机选一侧，
+ * 犬形傀儡没有手臂、从正中发射。轮数只由等级与是否双侧齐射决定，与手臂无关。
  */
 public class HarbingerHomingMissileAttackGoal extends BurstRangedGoal {
 
@@ -31,7 +34,7 @@ public class HarbingerHomingMissileAttackGoal extends BurstRangedGoal {
 	/** 当前是否处于一次施放中（用于判断何时重新初始化）。 */
 	private boolean cycleActive = false;
 
-	/** 剩余轮数：二阶段或单臂 1 轮，双臂普通态 2 轮。 */
+	/** 剩余轮数：1 级 1 轮，2 级 2 轮；二阶段双侧齐射只需 1 轮。 */
 	private int roundsLeft = 1;
 
 	public HarbingerHomingMissileAttackGoal(AbstractGolemEntity<?, ?> golem, int lv) {
@@ -52,10 +55,9 @@ public class HarbingerHomingMissileAttackGoal extends BurstRangedGoal {
 		cycleActive = false;
 	}
 
-
 	/**
-	 * 每轮的发数 = 轮数。双侧齐射时每一轮同时打出左右两枚，
-	 * 所以这里是 {@link HarbingerHomingMissileModifier#SHOT_COUNT}，不是它的两倍。
+	 * 每轮的发数固定为 {@link HarbingerHomingMissileModifier#SHOT_COUNT}。
+	 * 双侧齐射时每一轮同时打出左右两枚，所以这里不是它的两倍。
 	 */
 	@Override
 	protected int getBurstCount() {
@@ -95,9 +97,10 @@ public class HarbingerHomingMissileAttackGoal extends BurstRangedGoal {
 			cycleActive = true;
 			if (!golem.level().isClientSide()) HarbingerDeathBeamModifier.addBeamReduction(golem);
 			fireSide = firstSide();
-			// 双侧齐射时一轮就覆盖两侧；否则单侧一轮，等级 2 才有第二轮换边。
-			// 与灾变其它技能一致：施放开始时判定一次，本次施放内不再变化。
-			bothSides = CataArmorHelper.harbingerFinalForm(golem);
+			// 双侧齐射要同时满足「二阶段」和「2 级」——技能描述写的是「%s级导弹变为齐射」，
+			// 只判二阶段会让 1 级在半血时也齐射。与灾变其它技能一致：施放开始时判定一次。
+			bothSides = lv >= 2 && CataArmorHelper.harbingerFinalForm(golem);
+			// 等级决定轮数：1 级一轮，2 级两轮；齐射本就覆盖两侧，一轮即可。
 			roundsLeft = bothSides || lv < 2 ? 1 : 2;
 		}
 		boolean done = super.performAttack(target);
@@ -116,6 +119,11 @@ public class HarbingerHomingMissileAttackGoal extends BurstRangedGoal {
 	 */
 	@Override
 	protected void fire(LivingEntity target, float lateral) {
+		// 犬形没有手臂：只从正中发一枚，双侧齐射对它没有意义（两枚会重叠）。
+		if (golem.getType() == GolemTypes.ENTITY_DOG.get()) {
+			fireSide(target, false);
+			return;
+		}
 		if (bothSides) {
 			fireSide(target, true);
 			fireSide(target, false);
@@ -124,8 +132,17 @@ public class HarbingerHomingMissileAttackGoal extends BurstRangedGoal {
 		}
 	}
 
-	/** 本轮先手的那一侧：优先选装了技能的手臂。 */
+
+	/**
+	 * 本轮先手的那一侧。
+	 * <p>
+	 * 金属傀儡优先选装了技能的手臂。人形没有左右臂差异（{@link #hasArm} 恒为
+	 * {@code true}）：1 级随机选一侧，2 级与金属傀儡同样从右侧起手、第二轮换边。
+	 * 犬形没有手臂，{@link #fireSide} 会忽略这个值从正中发射。
+	 */
 	private boolean firstSide() {
+		if (golem.getType() != GolemTypes.ENTITY_GOLEM.get())
+			return lv >= 2 || golem.getRandom().nextBoolean();
 		return hasArm(true) || !hasArm(false);
 	}
 
@@ -140,9 +157,10 @@ public class HarbingerHomingMissileAttackGoal extends BurstRangedGoal {
 		if (golem.getType() == GolemTypes.ENTITY_GOLEM.get() && !hasArm(right)) return;
 		float w = 0.4F * golem.getBbWidth();
 		float y = 0.6F * golem.getEyeHeight();
-		// 模型里 right_arm 的 box 在 X 负侧、left_arm 在 X 正侧，而 MetalGolemModel
-		// 把 RIGHT 映射到 rightArm，所以 RIGHT 手臂对应 -X 侧。
-		float r = right ? -w : w;
+		// 模型里 right_arm 的 box 在 X 负侧、left_arm 在 X 正侧，
+		// 而 MetalGolemModel 把 RIGHT 映射到 rightArm，所以 RIGHT 对应 -X。
+		// 犬形没有手臂，从正中发射。
+		float r = golem.getType() == GolemTypes.ENTITY_DOG.get() ? 0 : right ? -w : w;
 		GolemCataProxy.addMissile(golem, target, golem.position().add(
 				r * Math.cos(golem.yBodyRot * Mth.DEG_TO_RAD),
 				y,
@@ -162,7 +180,7 @@ public class HarbingerHomingMissileAttackGoal extends BurstRangedGoal {
 
 	/**
 	 * 冷却固定，不再因等级或二阶段缩短：
-	 * 等级改为提升发射侧数，再减冷却会让高等级强度翻倍。
+	 * 等级改为提升发射轮数，再减冷却会让高等级强度翻倍。
 	 */
 	/** 生命值低于上限的一半（或穿胸甲）时冷却减半，与原 boss 一致。 */
 	@Override
