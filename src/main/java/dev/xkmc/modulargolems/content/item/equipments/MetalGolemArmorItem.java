@@ -6,7 +6,10 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.ArmorMaterials;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentCategory;
@@ -32,6 +35,29 @@ public class MetalGolemArmorItem extends GolemEquipmentItem implements GolemMode
 					new AttributeModifier(uuid, "Armor knockback resistance", knockbackResistance, AttributeModifier.Operation.ADDITION));
 		});
 		this.model = model;
+	}
+
+	/**
+	 * 穿装备音效按材质：1.20.1 没有按部位命名的 ARMOR_EQUIP_*，只有按材质的，
+	 * 所以这里按 item id 前缀把各套装映射到 铁 / 金 / 钻石 / 下界合金。
+	 * 所有护甲 item 都在 {@code modulargolems} 命名空间下，靠路径前缀区分。
+	 */
+	@Override
+	public SoundEvent getEquipSound() {
+		return soundMaterial().getEquipSound();
+	}
+
+	private ArmorMaterial soundMaterial() {
+		ResourceLocation id = ForgeRegistries.ITEMS.getKey(this);
+		String p = id == null ? "" : id.getPath();
+		if (p.startsWith("wind_spirit") || p.startsWith("beacon")) return ArmorMaterials.DIAMOND;
+		if (p.startsWith("barbaric") || p.startsWith("ancient_metal") || p.startsWith("apocalyptium")
+				|| p.startsWith("cloud") || p.startsWith("ender_guardian") || p.startsWith("harbinger")
+				|| p.startsWith("ignis") || p.startsWith("maledictus") || p.startsWith("monstrosity")
+				|| p.startsWith("obliterator") || p.startsWith("paladin") || p.startsWith("realm")
+				|| p.startsWith("storm") || p.startsWith("netherite")) return ArmorMaterials.NETHERITE;
+		// roman_guard / ironwood / naga / knightmetal / fiery 及默认
+		return ArmorMaterials.IRON;
 	}
 
 	protected String namespace(String def) {

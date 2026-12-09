@@ -30,8 +30,11 @@ import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.init.data.MGLangData;
 import dev.xkmc.modulargolems.init.data.MGTagGen;
 import dev.xkmc.modulargolems.init.registrate.GolemTypes;
+import dev.xkmc.modulargolems.init.registrate.GolemMiscs;
 import dev.xkmc.modulargolems.util.EsterEggUtil;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -65,6 +68,7 @@ import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -340,8 +344,62 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		return InteractionResult.PASS;
 	}
 
+	/** 召唤时批量还原已装备物品会逐件触发 setItemSlot，用它把那一批装备音压掉。 */
+	private boolean suppressEquipSound = false;
+
+	public void runSuppressingEquipSound(Runnable action) {
+		boolean prev = suppressEquipSound;
+		suppressEquipSound = true;
+		try {
+			action.run();
+		} finally {
+			suppressEquipSound = prev;
+		}
+	}
+
+	/**
+	 * 空闲音效：金属 / 犬形傀儡用 golem_idle（音高由各自的 getVoicePitch 决定），
+	 * 人形傀儡覆写为 SoundManager 的音效，这里只是给没覆写的类型兜底。
+	 */
+	@Override
+	protected SoundEvent getAmbientSound() {
+		return GolemMiscs.GOLEM_IDLE.get();
+	}
+
+	/**
+	 * 穿上装备时播放对应装备的音效。玩家穿装备有 ARMOR_EQUIP_* 音效，傀儡此前是静音的。
+	 * <p>
+	 * 只在实际换上一件新物品时播：{@code stack.isEmpty()}（卸下）与内容相同（同步回写）都跳过。
+	 * 客户端侧也收到同步，靠 {@code level().isClientSide} 挡掉，避免播两遍。
+	 */
+	@Override
+	public void setItemSlot(EquipmentSlot slot, ItemStack stack) {
+		ItemStack old = getItemBySlot(slot);
+		super.setItemSlot(slot, stack);
+		if (suppressEquipSound || level().isClientSide || stack.isEmpty() || ItemStack.isSameItemSameTags(old, stack)) return;
+		SoundEvent sound = null;
+		// 傀儡专属护甲（IGolemEquipmentItem）按各自材质给音效（铁/金/钻石/下界合金）。
+		if (stack.getItem() instanceof IGolemEquipmentItem equip) {
+			sound = equip.getEquipSound();
+		}
+		if (sound == null && stack.getItem() instanceof ArmorItem armor) {
+			sound = armor.getEquipSound();
+		}
+		// 1.20.1 没有按部位命名的 ARMOR_EQUIP_*（原版按材质给：iron/diamond/netherite…）。
+		// 普通 ArmorItem 走上面的 getEquipSound()；傀儡专属护甲等取不到时用通用的兜底音。
+		if (sound == null) {
+			sound = switch (slot) {
+				case HEAD, CHEST, LEGS, FEET -> SoundEvents.ARMOR_EQUIP_GENERIC;
+				default -> null;
+			};
+		}
+		if (sound != null) playSound(sound, 1.0F, 1.0F);
+	}
+
 	@ServerOnly
 	public ItemStack toItem(LivingEntity player) {
+		// 收回傀儡（空手右键 / 手杖 / 紧急逃生等）时给个吹气音。
+		if (!level().isClientSide) playSound(SoundEvents.PUFFER_FISH_BLOW_OUT, 1.0F, 1.0F);
 		recordedPosition = position();
 		recordedGuardPos = getGuardPos();
 		leader = null;
@@ -829,7 +887,8 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	}
 
 	public ItemWrapper getWrapperOfHand(EquipmentSlot slot) {
-		return ItemWrapper.simple(() -> this.getItemBySlot(slot), e -> super.setItemSlot(slot, e));
+		// 必须走 this.setItemSlot（覆写），否则绕过穿装备音效。
+		return ItemWrapper.simple(() -> this.getItemBySlot(slot), e -> this.setItemSlot(slot, e));
 	}
 
 	/**
@@ -927,6 +986,8 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	@Override
 	public boolean specialDeath(DamageSource source) {
 		if (untrackRemoved(source)) {
+			// 回收升级触发、变回物品时给个不死的反馈音。
+			playSound(SoundEvents.TOTEM_USE, 1.0F, 1.0F);
 			playDeathSound();
 			dead = true;
 			discard();

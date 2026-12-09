@@ -21,6 +21,7 @@ import dev.xkmc.modulargolems.content.item.upgrade.UpgradeSort;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
 import dev.xkmc.modulargolems.init.data.MGLangData;
 import dev.xkmc.modulargolems.init.registrate.GolemTypes;
+import dev.xkmc.modulargolems.init.registrate.GolemMiscs;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -655,6 +656,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 				}
 				golem.applyCooldowns(getCooldowns(stack));
 				level.addFreshEntity(golem);
+				golem.playSound(GolemMiscs.GOLEM_SUMMON.get(), 1.0F, golem.getVoicePitch());
 				stack.removeTagKey(KEY_ENTITY);
 				stack.shrink(1);
 				if (callback != null) {
@@ -671,7 +673,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 				UUID id = player == null ? null : player.getUUID();
 				golem.onCreate(getMaterial(stack), getUpgrades(stack), id);
 				getGolemConfig(stack).ifPresent(e -> golem.setConfigCard(e.getFirst(), e.getSecond()));
-				GolemEquipUtil.addItemsToGolem(golem, root, true);
+				golem.runSuppressingEquipSound(() -> GolemEquipUtil.addItemsToGolem(golem, root, true));
 				if (stack.hasCustomHoverName()) {
 					golem.setCustomName(stack.getHoverName());
 				}
@@ -680,6 +682,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 				}
 				golem.applyCooldowns(getCooldowns(stack));
 				level.addFreshEntity(golem);
+				golem.playSound(GolemMiscs.GOLEM_SUMMON.get(), 1.0F, golem.getVoicePitch());
 				stack.shrink(1);
 				if (callback != null) {
 					callback.accept(golem);

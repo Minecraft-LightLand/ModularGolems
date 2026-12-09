@@ -2,7 +2,7 @@
   "man": {
     "sounds": [
       {
-        "name": "modulargolems:man",
+        "name": "modulargolems:easteregg/kobe/man",
         "stream": false
       }
     ]
@@ -10,7 +10,7 @@
   "manba": {
     "sounds": [
       {
-        "name": "modulargolems:manba",
+        "name": "modulargolems:easteregg/kobe/manba",
         "stream": false
       }
     ]
@@ -18,7 +18,7 @@
   "whatcanisay": {
     "sounds": [
       {
-        "name": "modulargolems:whatcanisay",
+        "name": "modulargolems:easteregg/kobe/whatcanisay",
         "stream": false
       }
     ]
@@ -26,9 +26,39 @@
   "crash": {
     "sounds": [
       {
-        "name": "modulargolems:crash",
+        "name": "modulargolems:easteregg/kobe/crash",
         "stream": false
       }
     ]
+  },
+  "golem_summon": {
+    "sounds": [
+      {
+        "name": "modulargolems:golem_summon",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.modulargolems.golem_summon"
+  },
+  "golem_idle": {
+    "sounds": [
+      {
+        "name": "modulargolems:golem_idle_1",
+        "stream": false
+      },
+      {
+        "name": "modulargolems:golem_idle_2",
+        "stream": false
+      },
+      {
+        "name": "modulargolems:golem_idle_3",
+        "stream": false
+      },
+      {
+        "name": "modulargolems:golem_idle_4",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.modulargolems.golem_idle"
   }
 }

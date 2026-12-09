@@ -252,5 +252,9 @@
 	"key.modulargolems.omni_wand_key.retrieval": "万能手杖：回收",
 	"key.modulargolems.omni_wand_key.summon": "万能手杖：召唤",
 	"key.modulargolems.omni_wand_key.rider": "万能手杖：骑乘",
-	"key.modulargolems.omni_wand_key.squad": "万能手杖：编队"
+	"key.modulargolems.omni_wand_key.squad": "万能手杖：编队",
+	"subtitles.modulargolems": {
+		"golem_summon": "傀儡：召唤",
+		"golem_idle": "傀儡：低鸣"
+	}
 }

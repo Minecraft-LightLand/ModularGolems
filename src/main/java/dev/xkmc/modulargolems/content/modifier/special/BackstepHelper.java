@@ -3,6 +3,7 @@ package dev.xkmc.modulargolems.content.modifier.special;
 import dev.xkmc.modulargolems.content.entity.mode.GolemModes;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeMod;
 
@@ -84,6 +85,7 @@ public class BackstepHelper {
 		// 腾空期间原版导航会取消任何下一节点高于自己的路径，
 		// 留着它只会得到一条在下降途中被丢弃的废路径。
 		golem.getNavigation().stop();
+		if (!golem.level().isClientSide) golem.playSound(SoundEvents.GOAT_LONG_JUMP, 1.0F, 1.0F);
 		EarthquakeHelper.setBusy(golem, true);
 	}
 

@@ -43,6 +43,8 @@ public class GolemMiscs {
 	public static final RegistryEntry<SoundEvent> MANBA = regSound("manba");
 	public static final RegistryEntry<SoundEvent> WHATCANISAY = regSound("whatcanisay");
 	public static final RegistryEntry<SoundEvent> CRASH = regSound("crash");
+	public static final RegistryEntry<SoundEvent> GOLEM_SUMMON = regSound("golem_summon");
+	public static final RegistryEntry<SoundEvent> GOLEM_IDLE = regSound("golem_idle");
 
 	private static RegistryEntry<SoundEvent> regSound(String id) {
 		return REGISTRATE.simple(id, ForgeRegistries.SOUND_EVENTS.getRegistryKey(),
