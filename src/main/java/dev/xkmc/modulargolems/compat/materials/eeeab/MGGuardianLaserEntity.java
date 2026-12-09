@@ -4,6 +4,8 @@ import dev.xkmc.l2library.base.BaseEntity;
 import dev.xkmc.l2serial.serialization.SerialClass;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.util.GolemTargetUtil;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -18,9 +20,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
  * EEEAB's guardian laser, reimplemented so the golem owns its own emitter.
@@ -51,6 +51,8 @@ public class MGGuardianLaserEntity extends BaseEntity {
 	public static final float BASE_SCALE = 0.5F;
 	/** {@code new ControlledAnimation(3)} in the original, i.e. the grow-in takes three ticks. */
 	public static final int ANIM_DURATION = 3;
+	/** 发射点沿光束方向前移的距离（格）。 */
+	public static final double MUZZLE_FORWARD = 0.3D;
 
 	private static final EntityDataAccessor<Integer> OWNER_ID = SynchedEntityData.defineId(MGGuardianLaserEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> ON = SynchedEntityData.defineId(MGGuardianLaserEntity.class, EntityDataSerializers.BOOLEAN);
@@ -80,8 +82,24 @@ public class MGGuardianLaserEntity extends BaseEntity {
 	 */
 	private int scaleTimer;
 
+	/**
+	 * 当前是否正在结算激光伤害。
+	 * <p>
+	 * 激光的伤害源是 {@code golem.damageSources().mobAttack(golem)}，{@code getDirectEntity()}
+	 * 就是傀儡自己 —— 和普通近战一模一样，技能侧无法靠伤害源区分「这一下是激光」。
+	 * 而 {@code target.hurt(...)} 是同步结算的（{@code LivingHurtEvent} 在同一次调用栈里派发），
+	 * 所以用这个标记把结算区间框出来，供 {@code AnnihilatorLaserModifier} 判定。
+	 * <p>
+	 * 和 {@code AbstractGolemEntity#runAsMeleeSwing} 同一思路，但作用域不同（那边是傀儡级，
+	 * 这边是「某条激光正在打人」），所以不共用。
+	 */
+	private static boolean damaging = false;
+
+	public static boolean isDamaging() {
+		return damaging;
+	}
+
 	public LivingEntity ownerCache;
-	private final Set<LivingEntity> hit = new HashSet<>();
 
 	public MGGuardianLaserEntity(EntityType<?> type, Level level) {
 		super(type, level);
@@ -161,12 +179,10 @@ public class MGGuardianLaserEntity extends BaseEntity {
 			discard();
 			return;
 		}
-		if (tickCount - countDown > life) {
-			if (getEntityData().get(ON)) getEntityData().set(ON, false);
-			else {
-				discard();
-				return;
-			}
+		// 到寿命后只关闭 ON，让 animTimer 递减完成「收束」动画（原 boss 的 displayControlled 也是
+		// 收束到 isStop 才移除），不在这里立即 discard。收束结束由上面的 animTimer == 0 && !ON 处理。
+		if (tickCount - countDown > life && getEntityData().get(ON)) {
+			getEntityData().set(ON, false);
 		}
 
 		var owner = getOwner();
@@ -176,12 +192,16 @@ public class MGGuardianLaserEntity extends BaseEntity {
 		}
 
 		// the emitter is ours to decide, which is the entire point of this entity existing
-		Vec3 origin = golem.getBeamOrigin();
-		setPos(origin.x, origin.y, origin.z);
 		yaw = (float) Math.toRadians(owner.yHeadRot + 90);
 		pitch = (float) -Math.toRadians(owner.getXRot());
 		setYRot(owner.yHeadRot);
 		setXRot(owner.getXRot());
+		// 发射点沿光束方向前移，避免光束/特效从头部模型内部射出。
+		Vec3 origin = golem.getBeamOrigin();
+		origin = origin.add(Math.cos(yaw) * Math.cos(pitch) * MUZZLE_FORWARD,
+				Math.sin(pitch) * MUZZLE_FORWARD,
+				Math.sin(yaw) * Math.cos(pitch) * MUZZLE_FORWARD);
+		setPos(origin.x, origin.y, origin.z);
 
 		calculateEndPos();
 		if (isAccumulating()) {
@@ -193,7 +213,7 @@ public class MGGuardianLaserEntity extends BaseEntity {
 			collidePosZ = endPosZ;
 			blockSide = null;
 		}
-		if (!level().isClientSide) hit.removeIf(e -> !e.isAlive());
+		DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MGGuardianLaserClient.spawn(this));
 	}
 
 	private void calculateEndPos() {
@@ -224,6 +244,13 @@ public class MGGuardianLaserEntity extends BaseEntity {
 		}
 	}
 
+	/**
+	 * 对光束上所有目标造成伤害，每 2 tick 一次 —— 与原 boss {@code EntityGuardianLaser#beamTick}
+	 * 一致：{@code tickCount % 2 == 0} 时遍历命中目标 {@code hurt}，<b>不做去重</b>，
+	 * 持续停留在光束里的目标会被反复伤害，节流交给 MC 的受击无敌帧。
+	 * <p>
+	 * 界域头盔的「无视无敌帧」加成会把 {@code invulnerableTime} 清零，此时就是每 2 tick 都掉血。
+	 */
 	private void damageTargets(AbstractGolemEntity<?, ?> golem) {
 		if (level().isClientSide || tickCount % 2 != 0) return;
 		Vec3 from = position();
@@ -232,7 +259,7 @@ public class MGGuardianLaserEntity extends BaseEntity {
 				Math.min(from.x, to.x), Math.min(from.y, to.y), Math.min(from.z, to.z),
 				Math.max(from.x, to.x), Math.max(from.y, to.y), Math.max(from.z, to.z)).inflate(1, 1, 1);
 		List<LivingEntity> candidates = level().getEntitiesOfClass(LivingEntity.class, area,
-				e -> !hit.contains(e) && GolemTargetUtil.canTarget(golem, e));
+				e -> GolemTargetUtil.canTarget(golem, e));
 		var source = golem.damageSources().mobAttack(golem);
 		for (LivingEntity target : candidates) {
 			// the original pads by getBaseScale() on top of the pick radius, which is what keeps the beam
@@ -240,8 +267,15 @@ public class MGGuardianLaserEntity extends BaseEntity {
 			float pad = target.getPickRadius() + BASE_SCALE;
 			AABB box = target.getBoundingBox().inflate(pad, pad, pad);
 			if (!box.contains(from) && !box.clip(from, to).isPresent()) continue;
-			if (target.hurt(source, damage)) {
-				hit.add(target);
+			boolean ok;
+			boolean prev = damaging;
+			damaging = true;
+			try {
+				ok = target.hurt(source, damage);
+			} finally {
+				damaging = prev;
+			}
+			if (ok) {
 				target.setSecondsOnFire(5);
 			}
 		}
