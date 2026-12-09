@@ -1,11 +1,13 @@
 package dev.xkmc.modulargolems.mixin.compat.alexcaves;
 
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
 /**
@@ -48,7 +50,7 @@ public class CandicornChargeSizeMixin {
 	 * 比咒魂（{@code 3.6 × bbHeight}）小一半，因为糖果的环本身带外发光、
 	 * 视觉占比比咒魂那种细线环大，按同尺寸会显得过于铺张。
 	 */
-	@ModifyConstant(method = "getQuadSize", constant = @org.spongepowered.asm.mixin.injection.Constant(floatValue = 8.0F), remap = false, require = 0)
+	@ModifyConstant(method = "getQuadSize", constant = @Constant(floatValue = 8.0F), remap = false, require = 0)
 	private float mg$golemRingSize(float original) {
 		if (mg$sizeScale < 0) {
 			mg$sizeScale = mg$resolveScale();
@@ -69,7 +71,7 @@ public class CandicornChargeSizeMixin {
 
 	@Unique
 	private static Entity mg$findEntity(int id) {
-		var mc = net.minecraft.client.Minecraft.getInstance();
+		var mc = Minecraft.getInstance();
 		var level = mc.level;
 		return level == null ? null : level.getEntity(id);
 	}

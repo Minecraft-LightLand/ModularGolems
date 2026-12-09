@@ -34,6 +34,7 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Comparator;
 
 
 /**
@@ -183,7 +184,7 @@ public class EEEABProxyImpl {
 		list.removeIf(m -> m.getOwner() != golem);
 		if (list.isEmpty()) return;
 		// 按 ID 稳定排序，保证同一个 tick 内遍历顺序固定。
-		list.sort(java.util.Comparator.comparingInt(Entity::getId));
+		list.sort(Comparator.comparingInt(Entity::getId));
 		int total = Math.max(1, list.size());
 		List<LivingEntity> targets = new ArrayList<>();
 		if (main != null && main.isAlive()) {

@@ -8,6 +8,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 
 public interface IAttackListenerWeapon {
 
@@ -30,7 +31,7 @@ public interface IAttackListenerWeapon {
 	/**
 	 * 近战命中时调用，用于播放命中音效。
 	 * <p>
-	 * 走原生 {@link net.minecraftforge.event.entity.living.LivingHurtEvent}，与 eeeab 自己
+	 * 走原生 {@link LivingHurtEvent}，与 eeeab 自己
 	 * 播命中音效的方式一致（{@code ServerEventHandler#onLivingEntityHurt} 里判断
 	 * 攻击者主手物品后 {@code playSound}）。不要用 l2damagetracker 的
 	 * {@code AttackCache} 回调（onHurt / onDamage）—— 那条链路要求

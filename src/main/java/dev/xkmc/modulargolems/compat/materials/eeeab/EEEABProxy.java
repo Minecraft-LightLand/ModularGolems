@@ -2,6 +2,7 @@ package dev.xkmc.modulargolems.compat.materials.eeeab;
 
 import com.eeeab.eeeabsmobs.sever.init.ItemInit;
 import dev.xkmc.modulargolems.compat.materials.eeeab.realm.armor.RealmArmorRegistry;
+import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import com.tterrag.registrate.providers.RegistrateRecipeProvider;
 import dev.xkmc.l2library.serial.recipe.ConditionalRecipeWrapper;
 import dev.xkmc.modulargolems.init.ModularGolems;
@@ -66,8 +67,7 @@ public class EEEABProxy {
 	}
 
 	/** 界域头盔：接管已发射导弹的追踪（照腾炎头盔对火球的做法）。 */
-	public static void steerAnnihilationMissiles(dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity<?, ?> golem,
-			net.minecraft.world.entity.LivingEntity main) {
+	public static void steerAnnihilationMissiles(AbstractGolemEntity<?, ?> golem, LivingEntity main) {
 		try {
 			EEEABProxyImpl.steerAnnihilationMissiles(golem, main);
 		} catch (Throwable t) {
@@ -76,7 +76,7 @@ public class EEEABProxy {
 	}
 
 	/** 该实体是不是界域戍卫射出的歼灭导弹。 */
-	public static boolean isAnnihilationMissile(net.minecraft.world.entity.Entity e) {
+	public static boolean isAnnihilationMissile(Entity e) {
 		try {
 			return EEEABProxyImpl.isAnnihilationMissile(e);
 		} catch (Throwable t) {

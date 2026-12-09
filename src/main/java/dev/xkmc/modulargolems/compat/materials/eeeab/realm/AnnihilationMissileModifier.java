@@ -1,5 +1,7 @@
 package dev.xkmc.modulargolems.compat.materials.eeeab.realm;
 
+import dev.xkmc.l2damagetracker.contents.attack.AttackCache;
+import dev.xkmc.l2damagetracker.contents.attack.DamageModifier;
 import dev.xkmc.modulargolems.compat.materials.eeeab.EEEABDispatch;
 import dev.xkmc.modulargolems.compat.materials.eeeab.EEEABProxy;
 import dev.xkmc.modulargolems.compat.materials.eeeab.EEEABProxyImpl;
@@ -7,7 +9,10 @@ import dev.xkmc.modulargolems.compat.materials.eeeab.realm.armor.RealmArmorHelpe
 import dev.xkmc.modulargolems.content.core.StatFilterType;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageType;
@@ -15,6 +20,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 
+import java.util.List;
 import java.util.function.BiConsumer;
 
 /**
@@ -81,16 +87,15 @@ public class AnnihilationMissileModifier extends GolemModifier {
 	}
 
 	@Override
-	public java.util.List<net.minecraft.network.chat.MutableComponent> getDetail(int v) {
-		var aqua = net.minecraft.ChatFormatting.AQUA;
+	public List<MutableComponent> getDetail(int v) {
+		var aqua = ChatFormatting.AQUA;
 		// 两臂都装时等级为 2，导弹数翻倍。
 		int arms = Math.max(1, Math.min(v, 2));
-		var base = net.minecraft.network.chat.Component.literal(String.valueOf(EEEABProxyImpl.MISSILE_COUNT_BASE * arms)).withStyle(aqua);
-		var thr = net.minecraft.network.chat.Component.literal(Math.round(RealmArmorHelper.HALF_HEALTH * 100) + "%").withStyle(aqua);
-		var unleashed = net.minecraft.network.chat.Component.literal(String.valueOf(EEEABProxyImpl.MISSILE_COUNT_UNLEASHED * arms)).withStyle(aqua);
-		return java.util.List.of(net.minecraft.network.chat.Component.translatable(getDescriptionId() + ".desc",
-				base, thr, unleashed)
-				.withStyle(net.minecraft.ChatFormatting.GREEN));
+		var base = Component.literal(String.valueOf(EEEABProxyImpl.MISSILE_COUNT_BASE * arms)).withStyle(aqua);
+		var thr = Component.literal(Math.round(RealmArmorHelper.HALF_HEALTH * 100) + "%").withStyle(aqua);
+		var unleashed = Component.literal(String.valueOf(EEEABProxyImpl.MISSILE_COUNT_UNLEASHED * arms)).withStyle(aqua);
+		return List.of(Component.translatable(getDescriptionId() + ".desc", base, thr, unleashed)
+				.withStyle(ChatFormatting.GREEN));
 	}
 
 	@Override
@@ -107,14 +112,14 @@ public class AnnihilationMissileModifier extends GolemModifier {
 	 * 筛，避免影响傀儡的其它伤害。
 	 */
 	@Override
-	public void modifyDamage(dev.xkmc.l2damagetracker.contents.attack.AttackCache cache,
+	public void modifyDamage(AttackCache cache,
 			AbstractGolemEntity<?, ?> entity, int level) {
 		var event = cache.getLivingHurtEvent();
 		if (event == null) return;
 		var direct = event.getSource().getDirectEntity();
 		if (direct == null || !EEEABProxy.isAnnihilationMissile(direct)) return;
 		if (!RealmArmorHelper.helmet(entity)) return;
-		cache.addHurtModifier(dev.xkmc.l2damagetracker.contents.attack.DamageModifier
+		cache.addHurtModifier(DamageModifier
 				.multTotal(1 + RealmArmorHelper.HEAD_DAMAGE_BONUS));
 	}
 
