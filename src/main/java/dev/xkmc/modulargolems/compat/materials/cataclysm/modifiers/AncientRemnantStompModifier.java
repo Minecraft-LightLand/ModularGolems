@@ -27,7 +27,12 @@ public class AncientRemnantStompModifier extends GolemModifier {
 	/** 施放的最小距离（格）；0 表示不限制。 */
 	public static final int MIN_RANGE = 0;
 
-	public static final int[] DISTANCES = {2, 3, 5, 7, 9, 10, 12, 14, 16, 18};
+	/**
+	 * 逐圈外推的距离（格）。每一圈还会在 {@code distance + 1} 处再补一道。
+	 * <p>本体从 2 起步，但傀儡是站在地上贴脸踏，2 格起手会让「身前一格」打不到；
+	 * 这里整体往里收 1 格，让第一道正好覆盖身前一格。
+	 */
+	public static final int[] DISTANCES = {1, 2, 4, 6, 8, 9, 11, 13, 15, 17};
 	/** 半血（或穿胸甲）时的连续重踏次数。 */
 	public static final int REPEAT = 2;
 
