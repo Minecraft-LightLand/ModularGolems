@@ -5,17 +5,17 @@ import dev.xkmc.modulargolems.compat.materials.legendarymonsters.LMTeleportBacks
 import dev.xkmc.modulargolems.compat.materials.legendarymonsters.armor.LMArmorHelper;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
-import dev.xkmc.modulargolems.content.modifier.special.BaseRangedAttackGoal;
+import dev.xkmc.modulargolems.content.modifier.special.BaseChargedRangedGoal;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
  * 克隆八向炮：Boss AmbushGoal 的节奏 ——
  * t29 瞬移到目标背后、t33 第一轮 8 个虚影、二阶段 t49 再补一轮。
  */
-public class ObliteratorCloneBarrageAttackGoal extends BaseRangedAttackGoal {
+public class ObliteratorCloneBarrageAttackGoal extends BaseChargedRangedGoal {
 
-	private boolean casting;
-	private int castTicks;
+	private static final int TOTAL_TICKS = 60;
+
 	private boolean secondDone;
 
 	public ObliteratorCloneBarrageAttackGoal(AbstractGolemEntity<?, ?> golem, int lv) {
@@ -24,55 +24,23 @@ public class ObliteratorCloneBarrageAttackGoal extends BaseRangedAttackGoal {
 	}
 
 	@Override
-	public void start() {
-		super.start();
-		casting = false;
-		castTicks = 0;
+	protected int castLength() {
+		return TOTAL_TICKS;
+	}
+
+	@Override
+	protected void onCastStart(LivingEntity target) {
 		secondDone = false;
 	}
 
 	@Override
-	public boolean canContinueToUse() {
-		return casting || super.canContinueToUse();
-	}
-	@Override
-	public void stop() {
-		super.stop();
-		casting = false;
-	}
-
-	@Override
-	public boolean requiresUpdateEveryTick() {
-		return true;
-	}
-
-	@Override
-	public void tick() {
-		if (casting) {
-			LivingEntity target = golem.getTarget();
-			if (target == null || golem.isRemoved()) {
-				casting = false;
-			} else {
-				castTicks++;
-				if (castTicks == 29) LMProxy.cloneBarrageStart(golem);
-				if (castTicks == 33) LMProxy.spawnCloneBarrage(golem, target, lv, false);
-				if (castTicks == 49 && !secondDone && LMArmorHelper.obliteratorPhaseTwo(golem)) {
-					LMProxy.spawnCloneBarrage(golem, target, lv, true);
-					secondDone = true;
-				}
-				if (castTicks >= 60) casting = false;
-			}
+	protected void tickCast(LivingEntity target) {
+		if (castTicks == 29) LMProxy.cloneBarrageStart(golem);
+		if (castTicks == 33) LMProxy.spawnCloneBarrage(golem, target, lv, false);
+		if (castTicks == 49 && !secondDone && LMArmorHelper.obliteratorPhaseTwo(golem)) {
+			LMProxy.spawnCloneBarrage(golem, target, lv, true);
+			secondDone = true;
 		}
-		super.tick();
-	}
-
-	@Override
-	protected boolean performAttack(LivingEntity target) {
-		if (casting) return false;
-		castTicks = 0;
-		secondDone = false;
-		casting = true;
-		return true;
 	}
 
 	@Override
@@ -84,4 +52,5 @@ public class ObliteratorCloneBarrageAttackGoal extends BaseRangedAttackGoal {
 	protected double getLeapRange() {
 		return BackstepHelper.DEFAULT_LEAP_RANGE;
 	}
+
 }

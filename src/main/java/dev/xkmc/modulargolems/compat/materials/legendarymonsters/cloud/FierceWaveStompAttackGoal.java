@@ -4,7 +4,7 @@ import dev.xkmc.modulargolems.compat.materials.legendarymonsters.LMProxy;
 import dev.xkmc.modulargolems.compat.materials.legendarymonsters.armor.LMArmorHelper;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
-import dev.xkmc.modulargolems.content.modifier.special.BaseRangedAttackGoal;
+import dev.xkmc.modulargolems.content.modifier.special.BaseChargedRangedGoal;
 import dev.xkmc.modulargolems.util.SkillSound;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -17,10 +17,8 @@ import net.minecraft.world.entity.LivingEntity;
  * 每次踏地：{@code DRAGON_FIREBALL_EXPLODE(3, 1)} + 扇形烈波 + 广播客户端表现事件。
  * 没有额外的范围伤害 —— 伤害全部来自烈波本身（{@code ElectricityEntity}，7 点、无视护甲与盾牌）。
  */
-public class FierceWaveStompAttackGoal extends BaseRangedAttackGoal {
+public class FierceWaveStompAttackGoal extends BaseChargedRangedGoal {
 
-	private boolean casting;
-	private int castTicks;
 	private float castYaw;   // 只锁朝向；位置每次用当时脚下（踏步技能）
 
 	public FierceWaveStompAttackGoal(AbstractGolemEntity<?, ?> golem, int lv) {
@@ -35,61 +33,29 @@ public class FierceWaveStompAttackGoal extends BaseRangedAttackGoal {
 	}
 
 	@Override
-	public void start() {
-		super.start();
-		casting = false;
-		castTicks = 0;
+	protected int castLength() {
+		return FierceWaveStompModifier.TOTAL_TICKS;
 	}
 
 	@Override
-	public boolean canContinueToUse() {
-		return casting || super.canContinueToUse();
-	}
-
-	@Override
-	public void stop() {
-		super.stop();
-		casting = false;
-	}
-
-	@Override
-	public boolean requiresUpdateEveryTick() {
-		return true;
-	}
-
-	@Override
-	public void tick() {
-		if (casting) {
-			LivingEntity target = golem.getTarget();
-			if (target == null || golem.isRemoved()) {
-				casting = false;
-			} else {
-				castTicks++;
-				if (castTicks == FierceWaveStompModifier.STOMP_1_TICK) {
-					stomp(FierceWaveStompModifier.WAVES_1, FierceWaveStompModifier.STEP_1, -1.0);
-				}
-				if (castTicks == FierceWaveStompModifier.STOMP_2_TICK) {
-					stomp(FierceWaveStompModifier.WAVES_2, FierceWaveStompModifier.STEP_2,
-							FierceWaveStompModifier.Y_OFFSET_2);
-				}
-				if (castTicks >= FierceWaveStompModifier.TOTAL_TICKS) casting = false;
-			}
-		}
-		super.tick();
-	}
-
-	@Override
-	protected boolean performAttack(LivingEntity target) {
-		if (casting) return false;
+	protected void onCastStart(LivingEntity target) {
 		// 起手锁定朝向，整招不再跟随目标转身（两次踏地共用同一朝向）
 		float yaw = (float) (Mth.atan2(-(target.getX() - golem.getX()), target.getZ() - golem.getZ()) * Mth.RAD_TO_DEG);
 		castYaw = yaw;
 		golem.setYRot(yaw);
 		golem.yBodyRot = yaw;
 		golem.yHeadRot = yaw;
-		castTicks = 0;
-		casting = true;
-		return true;
+	}
+
+	@Override
+	protected void tickCast(LivingEntity target) {
+		if (castTicks == FierceWaveStompModifier.STOMP_1_TICK) {
+			stomp(FierceWaveStompModifier.WAVES_1, FierceWaveStompModifier.STEP_1, -1.0);
+		}
+		if (castTicks == FierceWaveStompModifier.STOMP_2_TICK) {
+			stomp(FierceWaveStompModifier.WAVES_2, FierceWaveStompModifier.STEP_2,
+					FierceWaveStompModifier.Y_OFFSET_2);
+		}
 	}
 
 	/** 一次踏地：音效 + 扇形烈波 + 客户端表现事件。 */
@@ -101,6 +67,7 @@ public class FierceWaveStompAttackGoal extends BaseRangedAttackGoal {
 		LMProxy.spawnCloudGolemWaves(golem, waves, angleStep,
 				FierceWaveStompModifier.WAVE_DAMAGE, FierceWaveStompModifier.WAVE_LIFE, yOffsetRatio, anchor.getX(), anchor.getZ(), castYaw);
 	}
+
 	@Override
 	protected BackstepHelper backstep() {
 		return new BackstepHelper(golem, BackstepHelper.DEFAULT_DISTANCE, BackstepHelper.DEFAULT_HEIGHT);

@@ -4,7 +4,7 @@ import dev.xkmc.modulargolems.compat.materials.legendarymonsters.LMProxy;
 import dev.xkmc.modulargolems.compat.materials.legendarymonsters.LMTeleportBackstepHelper;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
-import dev.xkmc.modulargolems.content.modifier.special.BaseRangedAttackGoal;
+import dev.xkmc.modulargolems.content.modifier.special.BaseChargedRangedGoal;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
@@ -12,10 +12,9 @@ import net.minecraft.world.entity.LivingEntity;
  * t17 蓄力音 DIMENSIONAL_SHOOT_CHARGE、t20/t30 双 SHRINK 环、t37 爆发粒子 + 弹体 + THE_WARPED_ONE_SHOOT。
  * 伤害 10（按傀儡攻击力等比缩放），弹体自带 16 发子弹。
  */
-public class ObliteratorLargeBombAttackGoal extends BaseRangedAttackGoal {
+public class ObliteratorLargeBombAttackGoal extends BaseChargedRangedGoal {
 
-	private boolean casting;
-	private int castTicks;
+	private static final int TOTAL_TICKS = 44;
 
 	public ObliteratorLargeBombAttackGoal(AbstractGolemEntity<?, ?> golem, int lv) {
 		super(ObliteratorLargeBombModifier.cooldownFor(lv), ObliteratorLargeBombModifier.MIN_RANGE,
@@ -23,54 +22,16 @@ public class ObliteratorLargeBombAttackGoal extends BaseRangedAttackGoal {
 	}
 
 	@Override
-	public void start() {
-		super.start();
-		casting = false;
-		castTicks = 0;
+	protected int castLength() {
+		return TOTAL_TICKS;
 	}
 
 	@Override
-	public boolean canContinueToUse() {
-		return casting || super.canContinueToUse();
-	}
-
-	@Override
-	public void stop() {
-		super.stop();
-		casting = false;
-	}
-
-	@Override
-	public boolean requiresUpdateEveryTick() {
-		return true;
-	}
-
-	@Override
-	public void tick() {
-		if (casting) {
-			LivingEntity target = golem.getTarget();
-			if (target == null || golem.isRemoved()) {
-				casting = false;
-			} else {
-				castTicks++;
-				if (castTicks == 11) LMProxy.obliteratorTeleportBehind(golem, -6.0);
-				if (castTicks == 17) LMProxy.obliteratorBombCharge(golem);
-				if (castTicks == 20 || castTicks == 30) LMProxy.sendRing(golem, 80.0f, 20, true, 0.0);
-				if (castTicks == 37) {
-					LMProxy.obliteratorBombFire(golem, target, lv);
-				}
-				if (castTicks >= 44) casting = false;
-			}
-		}
-		super.tick();
-	}
-
-	@Override
-	protected boolean performAttack(LivingEntity target) {
-		if (casting) return false;
-		castTicks = 0;
-		casting = true;
-		return true;
+	protected void tickCast(LivingEntity target) {
+		if (castTicks == 11) LMProxy.obliteratorTeleportBehind(golem, -6.0);
+		if (castTicks == 17) LMProxy.obliteratorBombCharge(golem);
+		if (castTicks == 20 || castTicks == 30) LMProxy.sendRing(golem, 80.0f, 20, true, 0.0);
+		if (castTicks == 37) LMProxy.obliteratorBombFire(golem, target, lv);
 	}
 
 	@Override
@@ -82,4 +43,5 @@ public class ObliteratorLargeBombAttackGoal extends BaseRangedAttackGoal {
 	protected double getLeapRange() {
 		return BackstepHelper.DEFAULT_LEAP_RANGE;
 	}
+
 }

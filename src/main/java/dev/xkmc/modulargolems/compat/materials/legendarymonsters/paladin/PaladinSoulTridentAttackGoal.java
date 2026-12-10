@@ -4,7 +4,7 @@ import dev.xkmc.modulargolems.compat.materials.legendarymonsters.LMProxy;
 import dev.xkmc.modulargolems.compat.materials.legendarymonsters.armor.LMArmorHelper;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
-import dev.xkmc.modulargolems.content.modifier.special.BaseRangedAttackGoal;
+import dev.xkmc.modulargolems.content.modifier.special.BaseChargedRangedGoal;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
@@ -12,10 +12,10 @@ import net.minecraft.world.entity.LivingEntity;
  * Boss 原版后续的 t54 / t69 两次 90° 斩与 t69~83 灵魂柱冲击波均未复刻——
  * 前者按需求裁掉，后者已独立成「灵魂爆破」技能。
  */
-public class PaladinSoulTridentAttackGoal extends BaseRangedAttackGoal {
+public class PaladinSoulTridentAttackGoal extends BaseChargedRangedGoal {
 
-	private boolean casting;
-	private int castTicks;
+	private static final int THROW_TICK = 28, TOTAL_TICKS = 34;
+
 	private float castYaw;
 	private double centerX, centerZ;
 
@@ -30,46 +30,12 @@ public class PaladinSoulTridentAttackGoal extends BaseRangedAttackGoal {
 	}
 
 	@Override
-	public void start() {
-		super.start();
-		casting = false;
-		castTicks = 0;
+	protected int castLength() {
+		return TOTAL_TICKS;
 	}
 
 	@Override
-	public boolean canContinueToUse() {
-		return casting || super.canContinueToUse();
-	}
-
-	@Override
-	public void stop() {
-		super.stop();
-		casting = false;
-	}
-
-	@Override
-	public boolean requiresUpdateEveryTick() {
-		return true;
-	}
-
-	@Override
-	public void tick() {
-		if (casting) {
-			LivingEntity target = golem.getTarget();
-			if (target == null || golem.isRemoved()) {
-				casting = false;
-			} else {
-				castTicks++;
-				if (castTicks == 28) LMProxy.paladinThrowTrident(golem, target, lv);
-				if (castTicks >= 34) casting = false;   // 投掷完成即结束（纯远程，不再有后续招式）
-			}
-		}
-		super.tick();
-	}
-
-	@Override
-	protected boolean performAttack(LivingEntity target) {
-		if (casting) return false;
+	protected void onCastStart(LivingEntity target) {
 		// 锁定起手朝向与中心：后续冲击波固定在释放点，不再跟随傀儡
 		castYaw = (float) Math.toDegrees(Math.atan2(-(target.getX() - golem.getX()), target.getZ() - golem.getZ()));
 		golem.setYRot(castYaw);
@@ -79,9 +45,11 @@ public class PaladinSoulTridentAttackGoal extends BaseRangedAttackGoal {
 		var anchor = anchor();
 		centerX = anchor.getX();
 		centerZ = anchor.getZ();
-		castTicks = 0;
-		casting = true;
-		return true;
+	}
+
+	@Override
+	protected void tickCast(LivingEntity target) {
+		if (castTicks == THROW_TICK) LMProxy.paladinThrowTrident(golem, target, lv);
 	}
 
 	@Override
@@ -93,4 +61,5 @@ public class PaladinSoulTridentAttackGoal extends BaseRangedAttackGoal {
 	protected double getLeapRange() {
 		return BackstepHelper.DEFAULT_LEAP_RANGE;
 	}
+
 }
