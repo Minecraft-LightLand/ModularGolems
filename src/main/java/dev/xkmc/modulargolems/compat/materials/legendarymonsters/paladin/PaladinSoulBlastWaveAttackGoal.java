@@ -3,7 +3,7 @@ package dev.xkmc.modulargolems.compat.materials.legendarymonsters.paladin;
 import dev.xkmc.modulargolems.compat.materials.legendarymonsters.LMProxy;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
-import dev.xkmc.modulargolems.content.modifier.special.BaseRangedAttackGoal;
+import dev.xkmc.modulargolems.content.modifier.special.BaseChargedRangedGoal;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
@@ -12,7 +12,7 @@ import net.minecraft.world.entity.LivingEntity;
  * <p>
  * 起手时锁定朝向与圆心，后续圈固定在该点扩散，不跟随傀儡移动。
  */
-public class PaladinSoulBlastWaveAttackGoal extends BaseRangedAttackGoal {
+public class PaladinSoulBlastWaveAttackGoal extends BaseChargedRangedGoal {
 
 	/** 每圈间隔（tick），对应 Boss 的 i += 2。 */
 	private static final int RING_INTERVAL = 2;
@@ -21,8 +21,6 @@ public class PaladinSoulBlastWaveAttackGoal extends BaseRangedAttackGoal {
 	/** 终止半径，对应 Boss 的 i 到 83。 */
 	private static final int DISTANCE_END = 16;
 
-	private boolean casting;
-	private int castTicks;
 	private int nextRing;
 	private float castYaw;
 	private double centerX, centerZ;
@@ -33,48 +31,13 @@ public class PaladinSoulBlastWaveAttackGoal extends BaseRangedAttackGoal {
 	}
 
 	@Override
-	public void start() {
-		super.start();
-		casting = false;
-		castTicks = 0;
+	protected int castLength() {
+		// 最后一圈落在 castTicks = DISTANCE_END - DISTANCE_START + 1。
+		return DISTANCE_END - DISTANCE_START + 1;
 	}
 
 	@Override
-	public void stop() {
-		super.stop();
-		casting = false;
-	}
-
-	@Override
-	public boolean canContinueToUse() {
-		return casting || super.canContinueToUse();
-	}
-
-	@Override
-	public boolean requiresUpdateEveryTick() {
-		return true;
-	}
-
-	@Override
-	public void tick() {
-		if (casting) {
-			if (golem.isRemoved()) {
-				casting = false;
-			} else {
-				castTicks++;
-				if (nextRing <= DISTANCE_END && (castTicks - 1) % RING_INTERVAL == 0) {
-					LMProxy.paladinTridentWave(golem, lv, nextRing, centerX, centerZ, castYaw);
-					nextRing += RING_INTERVAL;
-				}
-				if (nextRing > DISTANCE_END) casting = false;
-			}
-		}
-		super.tick();
-	}
-
-	@Override
-	protected boolean performAttack(LivingEntity target) {
-		if (casting) return false;
+	protected void onCastStart(LivingEntity target) {
 		// 锁定起手朝向与圆心：整段冲击波固定在该点扩散
 		castYaw = (float) Math.toDegrees(Math.atan2(-(target.getX() - golem.getX()), target.getZ() - golem.getZ()));
 		golem.setYRot(castYaw);
@@ -84,10 +47,15 @@ public class PaladinSoulBlastWaveAttackGoal extends BaseRangedAttackGoal {
 		var anchor = anchor();
 		centerX = anchor.getX();
 		centerZ = anchor.getZ();
-		castTicks = 0;
 		nextRing = DISTANCE_START;
-		casting = true;
-		return true;
+	}
+
+	@Override
+	protected void tickCast(LivingEntity target) {
+		if (nextRing <= DISTANCE_END && (castTicks - 1) % RING_INTERVAL == 0) {
+			LMProxy.paladinTridentWave(golem, lv, nextRing, centerX, centerZ, castYaw);
+			nextRing += RING_INTERVAL;
+		}
 	}
 
 	@Override
@@ -99,4 +67,5 @@ public class PaladinSoulBlastWaveAttackGoal extends BaseRangedAttackGoal {
 	protected double getLeapRange() {
 		return BackstepHelper.DEFAULT_LEAP_RANGE;
 	}
+
 }
