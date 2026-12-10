@@ -4,6 +4,7 @@ import dev.xkmc.cataclysm_mux.MWCataProxy;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
 import dev.xkmc.modulargolems.content.modifier.special.BurstRangedGoal;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.phys.Vec3;
@@ -15,9 +16,18 @@ import net.minecraft.world.phys.Vec3;
  */
 public class MaledictusArrowAttackGoal extends BurstRangedGoal {
 
+	/** 本次齐射是否已播过发射音（一次齐射只响一次）。 */
+	private boolean firedSound;
+
 
 	public MaledictusArrowAttackGoal(AbstractGolemEntity<?, ?> golem, int lv) {
 		super(MaledictusArrowModifier.cooldownFor(lv), MaledictusArrowModifier.MIN_RANGE, MaledictusArrowModifier.MAX_RANGE, golem, lv);
+	}
+
+	@Override
+	public void start() {
+		super.start();
+		firedSound = false;
 	}
 
 	@Override
@@ -50,6 +60,11 @@ public class MaledictusArrowAttackGoal extends BurstRangedGoal {
 	@Override
 	protected void fire(LivingEntity target, float lateral) {
 		if (target == null || !target.isAlive()) return;
+		// 原版 Maledictus_Bow 每轮齐射播一次 CROSSBOW_SHOOT；这里一次齐射只响一次。
+		if (!firedSound && !golem.level().isClientSide) {
+			firedSound = true;
+			golem.playSound(SoundEvents.CROSSBOW_SHOOT, 1.0F, 1.0F / (golem.getRandom().nextFloat() * 0.4F + 0.8F));
+		}
 		Vec3 eye = golem.getEyePosition().add(0, -0.1, 0);
 		Vec3 dir = target.getEyePosition().subtract(eye).normalize().scale(1.5);
 		AbstractArrow arrow = MWCataProxy.createGhostArrow(golem.level(), golem, target);
