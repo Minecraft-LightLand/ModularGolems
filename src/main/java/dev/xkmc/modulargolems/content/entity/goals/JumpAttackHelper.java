@@ -63,6 +63,8 @@ public class JumpAttackHelper {
 			goal.resetAttackCooldown();
 			ins.modifier().performEarthQuake(ins.owner(), ins.lv());
 			ins.modifier().onEarthQuakeLanded(ins.owner(), ins.lv());
+			// 震地真正打出去了，此时才进入冷却。
+			ins.addCD();
 			mover.level().broadcastEntityEvent(mover, (byte) 83);
 			ins = null;
 			golem.setLeapActive(false);
@@ -74,7 +76,8 @@ public class JumpAttackHelper {
 			if (ins != null) {
 				if (!mover.level().isClientSide) mover.playSound(SoundEvents.GOAT_LONG_JUMP, 1.0F, 1.0F);
 				ins.performJump(mover);
-				ins.addCD();
+				// 冷却改到落地结算震地之后再加：起跳不算释放成功，落地打出震地才算。
+				// 若滞空途中被取消（stop 分支 ins = null），就不会进冷却。
 				mover.hasImpulse = true;
 				startJumpingTime = golem.tickCount;
 				EarthquakeHelper.setBusy(golem, true);

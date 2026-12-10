@@ -21,17 +21,24 @@ public interface GolemCooldownImpl extends GolemImplBase {
 			if (e.getKey() instanceof EarthquakeHelper.Modifier m) {
 				long last = self.getPersistentData().getLong(id + ":timestamp");
 				int rem = (int) Math.max(0, last + m.getCoolDown(self, e.getValue()) - time);
-				if (rem > 0) cd.putInt("e:" + id, rem);
+				cd.putInt("e:" + id, rem);
 			} else if (e.getKey() instanceof ChargeHelper.Modifier m) {
 				long last = self.getPersistentData().getLong(id + ":timestamp");
 				int rem = (int) Math.max(0, last + m.getCooldown(self, e.getValue()) - time);
-				if (rem > 0) cd.putInt("c:" + id, rem);
+				cd.putInt("c:" + id, rem);
 			}
 		}
 		for (var wg : self.goalSelector.getAvailableGoals()) {
 			if (wg.getGoal() instanceof ICooldownSkill skill) {
-				int rem = skill.getRemainingCooldown(self);
-				if (rem > 0) cd.putInt("g:" + skill.getCooldownSaveKey(), rem);
+				// 技能已经打出伤害、仍在持续（如激光已开火）：玩家收回 = 手动结束，
+				// 按已释放完毕写满冷却，否则收到一半再放出来能白嫖一次。
+				// 蓄力/前摇阶段 {@code isActive} 为 false，收回不进冷却。
+				int rem = skill.isActive(self)
+						? Math.max(skill.getFullCooldown(self), skill.getRemainingCooldown(self))
+						: skill.getRemainingCooldown(self);
+				// 即使已就绪（rem == 0）也要写：还原时据此把技能标记为「就绪」，
+				// 否则 attackTime 仍为 0，Goal 首次启动会当成初始冷却再走一整轮。
+				cd.putInt("g:" + skill.getCooldownSaveKey(), rem);
 			}
 		}
 		return cd;
