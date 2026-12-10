@@ -126,6 +126,18 @@ public abstract class BaseRangedAttackGoal extends Goal implements ICooldownSkil
 		attackTime = delay;
 	}
 
+	/** 完整冷却长度：本 Goal 的等待时间。 */
+	@Override
+	public int getFullCooldown(AbstractGolemEntity<?, ?> golem) {
+		return getWaitTime();
+	}
+
+	/** 施放中（{@code lock} 为真表示正在走一次技能的连续流程，尚未返回完成）。 */
+	@Override
+	public boolean isActive(AbstractGolemEntity<?, ?> golem) {
+		return lock;
+	}
+
 	/** Ticks until this skill can fire again; zero when ready. */
 	public int getCooldownRemaining() {
 		return (int) Math.max(0, this.attackTime - golem.level().getGameTime());
