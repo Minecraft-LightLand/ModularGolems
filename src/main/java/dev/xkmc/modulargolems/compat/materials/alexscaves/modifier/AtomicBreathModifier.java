@@ -41,7 +41,7 @@ public class AtomicBreathModifier extends GolemModifier {
 	public static final int IRRADIATED_AMPLIFIER = 2;
 
 	/** 冷却（tick）；核能强化期间减半。 */
-	public static final int COOLDOWN = 400;
+	public static final int COOLDOWN = 200;
 	/** 施放的最小距离（格）；0 表示不限制。 */
 	public static final int MIN_RANGE = 0;
 	/** 射线长度（格），同时也是施放的最大距离。 */

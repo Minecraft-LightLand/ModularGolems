@@ -107,7 +107,7 @@ public class FierceWaveStompModifier extends GolemModifier {
 		}
 		golem.level().addParticle(new Circle.RingData(0.0F, (float) (Math.PI / 2), 30,
 				1.0F, 1.0F, 1.0F, 1.0F, 20.0F, false, Circle.EnumRingBehavior.GROW),
-				x, y + 0.1, z, 0.0, 0.0, 0.0);
+				x, y, z, 0.0, 0.0, 0.0);
 		// state25 每踏一次都是 controlledSmashParticles(2, 0, 0, 0.5, 1)
 		ParticleUtils.controlledSmashParticles(golem, 2.0F, 0.0F, 0.0F, 0.5F, 1.0F);
 	}
