@@ -2,7 +2,7 @@ package dev.xkmc.modulargolems.compat.materials.eeeab.guardian;
 
 import dev.xkmc.modulargolems.compat.materials.eeeab.EEEABProxy;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
-import dev.xkmc.modulargolems.content.modifier.special.BaseRangedAttackGoal;
+import dev.xkmc.modulargolems.content.modifier.special.BaseLaserAttackGoal;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
@@ -21,45 +21,29 @@ import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
  * See: /tmp/eeeab_out/com/eeeab/eeeabsmobs/sever/entity/ai/goal/animate/GuardianShootLaserGoal.java:43-48
  * and com/eeeab/eeeabsmobs/sever/entity/effect/EntityGuardianLaser.java:76-95
  */
-public class GuardianLaserAttackGoal extends BaseRangedAttackGoal {
-
-	private Entity beam;
+public class GuardianLaserAttackGoal extends BaseLaserAttackGoal {
 
 	public GuardianLaserAttackGoal(AbstractGolemEntity<?, ?> golem, int lv) {
 		// wait 100, range 4..32 (matches EntityGuardianLaser.UserType.NAMELESS_GUARDIAN.beamLength = 32)
 		super(GuardianLaserModifier.COOLDOWN, GuardianLaserModifier.MIN_RANGE, GuardianLaserModifier.MAX_RANGE, golem, lv);
 	}
 
-	@Override
-	public boolean canContinueToUse() {
-		if (beam != null) return true;
-		return super.canContinueToUse();
-	}
-
-	@Override
-	public void tick() {
-		// the beam entity places itself on the golem's head mount every tick, so there is nothing to
-		// correct here; only the facing is the goal's business
-		if (beam != null && beam.isRemoved()) beam = null;
-		if (beam != null) {
-			var target = golem.getTarget();
-			if (target != null) golem.getLookControl().setLookAt(target, 30, 90);
-		}
-		super.tick();
-	}
 
 	@Override
 	protected int getWaitTime() {
 		return GuardianLaserModifier.cooldownFor(lv);
 	}
 
-	protected boolean performAttack(LivingEntity target) {
+	protected boolean performLaserAttack(LivingEntity target) {
 		if (golem.level().isClientSide) return true;
 		Entity laser = EEEABProxy.spawnGuardianLaser(golem, lv);
+		// 没生成光束 = 释放失败，不进冷却。
 		if (laser == null) return true;
-		beam = laser;
+		fireBeam(laser);
 		golem.specialAttackCoolDown = 20;
-		return true;
+		// 等光束结束后才收尾（基类据此延后冷却）。
+		markComplete();
+		return false;
 	}
 
 	@Override

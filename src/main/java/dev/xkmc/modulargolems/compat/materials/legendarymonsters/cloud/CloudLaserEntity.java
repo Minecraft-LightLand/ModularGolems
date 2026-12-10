@@ -48,6 +48,9 @@ public class CloudLaserEntity extends BaseEntity {
 	public UUID owner;
 	@SerialClass.SerialField
 	public int life;
+	/** 前多少 tick 只当预警线（蓄力），不结算伤害。 */
+	@SerialClass.SerialField
+	public int chargeTicks;
 	@SerialClass.SerialField
 	public float damage;
 
@@ -70,8 +73,9 @@ public class CloudLaserEntity extends BaseEntity {
 		this.noCulling = true;
 	}
 
-	public CloudLaserEntity(EntityType<?> type, Level level, LivingEntity owner, int life, float damage) {
+	public CloudLaserEntity(EntityType<?> type, Level level, LivingEntity owner, int life, int chargeTicks, float damage) {
 		this(type, level);
+		this.chargeTicks = chargeTicks;
 		this.owner = owner.getUUID();
 		this.ownerCache = owner;
 		entityData.set(OWNER_ID, owner.getId());
@@ -83,6 +87,11 @@ public class CloudLaserEntity extends BaseEntity {
 		} else {
 			setPos(owner.getX(), owner.getEyeY(), owner.getZ());
 		}
+	}
+
+	/** 是否仍处于蓄力/预警阶段（还没开始结算伤害）。 */
+	public boolean isCharging() {
+		return tickCount <= chargeTicks;
 	}
 
 	@Override
@@ -137,9 +146,8 @@ public class CloudLaserEntity extends BaseEntity {
 		endY = hitEnd.y;
 		endZ = hitEnd.z;
 		beamEffects(origin, hitEnd);
-		// 蓄力阶段（前 20 tick）不结算伤害：LM 的 EnergyBeamEntity 也是 tickCount > 20 才开始打人，
-		// 之前这里每 tick 都调 damageAlong，导致蓄力时就掉血。
-		if (!level().isClientSide() && tickCount > 20) damageAlong(o, origin, hitEnd);
+		// 蓄力阶段只当预警线，不结算伤害；蓄满后同一条光束转入开火。
+		if (!level().isClientSide() && tickCount > chargeTicks) damageAlong(o, origin, hitEnd);
 	}
 
 	/**
@@ -147,16 +155,12 @@ public class CloudLaserEntity extends BaseEntity {
 	 * 粒子（客户端），外加 Boss state14 在 20/39 tick 播的蓄力与开火音。缺了这些光束只剩一条静止的带子。
 	 */
 	private void beamEffects(Vec3 origin, Vec3 hitEnd) {
-		if (tickCount == 1 && !level().isClientSide) {
-			playSound(ModSounds.BEAM_CHARGE.get(), 3.0F, 1.0F);
-		}
-		// Boss state14：光束生成后 20 tick 播 BEAM_GO，LM 的光束也是 tickCount > 20 才开始结算
-		if (tickCount == 20 && !level().isClientSide) {
+		// 蓄力音（BEAM_CHARGE）由 Goal 在蓄力起手时播：蓄力期还没有光束实体。
+		// 蓄满开火：播 BEAM_GO，并开始画螺旋粒子 / 镜头抖动
+		if (tickCount == chargeTicks + 1 && !level().isClientSide) {
 			playSound(ModSounds.BEAM_GO.get(), 3.0F, 1.0F);
 		}
-		// 蓄力阶段不播粒子/镜头抖动：只在开火后（tickCount > 20）才出现，和别的开火特效同步。
-		// LM 的 EnergyBeamEntity 也是 tickCount > 20 才画螺旋粒子。
-		if (tickCount <= 20) return;
+		if (tickCount <= chargeTicks) return;
 		if (!level().isClientSide) {
 			CameraShakeEntity.cameraShake(level(), position(), 20.0F, 0.2F, 0, 2);
 		} else {

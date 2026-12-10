@@ -385,10 +385,11 @@ public class LMProxy {
 		}
 	}
 
-	public static void spawnQuadLaser(LivingEntity golem, int lv, boolean right, float castYaw) {
+	public static Entity spawnQuadLaser(LivingEntity golem, int lv, boolean right, float castYaw) {
 		try {
-			LMProxyImpl.spawnQuadLaser(golem, lv, right, castYaw);
+			return LMProxyImpl.spawnQuadLaser(golem, lv, right, castYaw);
 		} catch (Throwable ignored) {
+			return null;
 		}
 	}
 

@@ -2,21 +2,22 @@ package dev.xkmc.modulargolems.compat.materials.eeeab.annihilator;
 
 import dev.xkmc.modulargolems.compat.materials.eeeab.EEEABProxy;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
-import dev.xkmc.modulargolems.content.modifier.special.BaseRangedAttackGoal;
+import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
+import dev.xkmc.modulargolems.content.modifier.special.BaseLaserAttackGoal;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
 
 /**
  * 湮灭者激光的 Goal（单体），见 {@link AnnihilatorLaserModifier}。
  * 前摇：先出红外预警射线 {@code EntityInfraredRay}，之后生成 {@code EntityGuardianLaser} 造成持续光束伤害。
+ * <p>
+ * 蓄力/预警阶段还没造成任何伤害，{@link #isActive} 为 false：此时收回傀儡不进冷却；
+ * 光束结束（实体被移除）才收尾进冷却。
  */
-public class AnnihilatorLaserAttackGoal extends BaseRangedAttackGoal {
+public class AnnihilatorLaserAttackGoal extends BaseLaserAttackGoal {
 
 	/** boss 的 LASER_ANIMATION：tick9 红外预警射线，tick49 实际激光。 */
 
-
-	private Entity beam;
 	private int chargeTicks = -1;
 	private Entity infraredRay;
 
@@ -25,20 +26,8 @@ public class AnnihilatorLaserAttackGoal extends BaseRangedAttackGoal {
 	}
 
 	@Override
-	public boolean canContinueToUse() {
-		if (beam != null) return true;
-		return super.canContinueToUse();
-	}
-
-	@Override
-	public void tick() {
-		// 光束实体每 tick 自行贴到傀儡头部，这里只需管朝向
-		if (beam != null && beam.isRemoved()) beam = null;
-		if (beam != null) {
-			var target = golem.getTarget();
-			if (target != null) golem.getLookControl().setLookAt(target, 30, 90);
-		}
-		super.tick();
+	protected boolean isCasting() {
+		return chargeTicks >= 0;
 	}
 
 	@Override
@@ -54,7 +43,8 @@ public class AnnihilatorLaserAttackGoal extends BaseRangedAttackGoal {
 		return AnnihilatorLaserModifier.cooldownFor(lv);
 	}
 
-	protected boolean performAttack(LivingEntity target) {
+	@Override
+	protected boolean performLaserAttack(LivingEntity target) {
 		if (golem.level().isClientSide) return true;
 		if (chargeTicks < 0) {
 			chargeTicks = AnnihilatorLaserModifier.CHARGE_TICKS;
@@ -76,10 +66,13 @@ public class AnnihilatorLaserAttackGoal extends BaseRangedAttackGoal {
 		if (infraredRay != null && !infraredRay.isRemoved()) infraredRay.discard();
 		infraredRay = null;
 		Entity laser = EEEABProxy.spawnAnnihilatorLaser(golem);
+		// 发射失败（没能生成光束）：按「释放失败」处理，直接放行、不进冷却。
 		if (laser == null) return true;
-		beam = laser;
+		fireBeam(laser);
 		golem.specialAttackCoolDown = 20;
-		return true;
+		// 等光束结束后才收尾（基类据此延后冷却）。
+		markComplete();
+		return false;
 	}
 
 	@Override
