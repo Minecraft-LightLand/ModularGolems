@@ -68,7 +68,6 @@ public class AncientRemnantSandstormGroup {
 	public void maintain(AbstractGolemEntity<?, ?> golem, int lv) {
 		int want = lv * 3;
 		dropDead();
-		if (storms.isEmpty() && !assigned.isEmpty()) reacquire(golem);
 		if (storms.size() >= want) return;
 		int missing = want - storms.size();
 		float speed = CataArmorHelper.ancientHelmet(golem) ? SPEED * FAST_MULT : SPEED;
@@ -78,6 +77,19 @@ public class AncientRemnantSandstormGroup {
 		var added = GolemCataProxy.spawnSandstormGroup(anchor, missing, LIFESPAN, BASE_RADIUS, speed);
 		storms.addAll(added);
 		for (int i = 0; i < added.size(); i++) assigned.add(null);
+	}
+
+	/**
+	 * 是否还有存活的沙暴。
+	 * <p>
+	 * 只看本组持有的句柄：沙暴改成激光式冷却后，{@link #hasStorm} 只会在
+	 * {@code performAttack} 执行期间被问（Goal 正在运行），此时瞬态字段必然存在，
+	 * 不需要再按施法者回捞。
+	 */
+	public boolean hasStorm(AbstractGolemEntity<?, ?> golem) {
+		if (golem.level().isClientSide) return false;
+		dropDead();
+		return !storms.isEmpty();
 	}
 
 	private void dropDead() {
@@ -90,17 +102,6 @@ public class AncientRemnantSandstormGroup {
 		}
 	}
 
-	/**
-	 * 重新接管群组，用于句柄在区块卸载后失效的情况。
-	 */
-	public void reacquire(AbstractGolemEntity<?, ?> golem) {
-		List<Entity> found = GolemCataProxy.getSandstorms(golem);
-		if (found.isEmpty()) return;
-		storms.clear();
-		assigned.clear();
-		storms.addAll(found);
-		for (int i = 0; i < found.size(); i++) assigned.add(null);
-	}
 
 	/**
 	 * 每帧的便宜校验：只检查已在追踪的目标是否还有效，不扫全场。目标失效时立刻让沙暴脱离
