@@ -4,7 +4,7 @@ import com.github.alexmodguy.alexscaves.server.misc.ACDamageTypes;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
-import dev.xkmc.modulargolems.content.modifier.special.BaseRangedAttackGoal;
+import dev.xkmc.modulargolems.content.modifier.special.BaseLaserAttackGoal;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -21,7 +21,7 @@ import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
  * {@code specialAttackCoolDown} with the melee goals and declares no goal flags, meaning it cannot
  * be preempted by the movement goals.
  */
-public class AtomicBreathAttackGoal extends BaseRangedAttackGoal {
+public class AtomicBreathAttackGoal extends BaseLaserAttackGoal {
 
 	private static final float BEAM_SOUND_VOLUME = 2.0F;
 	/** 起手蓄力 tick：Boss Tremorzilla 的 PREPARE_BREATH 动画在 tick &gt; 15 才真正开火。 */
@@ -31,10 +31,25 @@ public class AtomicBreathAttackGoal extends BaseRangedAttackGoal {
 	private int breathDuration;
 	/** 剩余蓄力 tick；-1 = 未在蓄力。计数在 performAttack 里推进，避免基类跳过开火帧时空转。 */
 	private int chargeTicks = -1;
+	/** 本次吐息是否已经开始过（用于吐息结束时收尾）。 */
+	private boolean breathStarted;
 
 	public AtomicBreathAttackGoal(AbstractGolemEntity<?, ?> golem, int lv) {
 		super(AtomicBreathModifier.COOLDOWN, AtomicBreathModifier.MIN_RANGE,
 				AtomicBreathModifier.MAX_RANGE, golem, lv);
+	}
+
+
+	/** 吐息持续期间（相当于激光开火阶段）不占用其它技能短锁。 */
+	@Override
+	protected boolean firingPhase() {
+		return golem.isBreathAttack();
+	}
+
+	/** 蓄力阶段还没造成伤害，收回不进冷却；吐息开始后才算释放中。 */
+	@Override
+	public boolean isActive(AbstractGolemEntity<?, ?> golem) {
+		return breathStarted;
 	}
 
 	/** 核能强化期间冷却减半，见 {@link AtomicBreathModifier#cooldownFor}。 */
@@ -51,9 +66,8 @@ public class AtomicBreathAttackGoal extends BaseRangedAttackGoal {
 	}
 
 	@Override
-	public boolean canContinueToUse() {
-		if (golem.isBreathAttack()) return true;
-		return super.canContinueToUse();
+	protected boolean isCasting() {
+		return golem.isBreathAttack();
 	}
 
 	@Override
@@ -64,6 +78,7 @@ public class AtomicBreathAttackGoal extends BaseRangedAttackGoal {
 	@Override
 	public void stop() {
 		chargeTicks = -1;
+		breathStarted = false;
 		if (golem.isBreathAttack()) {
 			golem.setBreathAttack(false);
 			golem.playSound(ACSoundRegistry.TREMORZILLA_BEAM_END.get(), BEAM_SOUND_VOLUME, 1.0F);
@@ -90,7 +105,15 @@ public class AtomicBreathAttackGoal extends BaseRangedAttackGoal {
 	}
 
 	@Override
-	protected boolean performAttack(LivingEntity target) {
+	protected boolean performLaserAttack(LivingEntity target) {
+		// 吐息进行中：什么都不做，只报告「还没结束」。少了这一条会掉进下面的蓄力分支，
+		// 于是每 tick 重新起手一次 —— 表现就是蓄力音与发射音不停重复。
+		if (golem.isBreathAttack()) return false;
+		// 吐息结束：技能完成，放行让基类写冷却。
+		if (breathStarted) {
+			breathStarted = false;
+			return true;
+		}
 		// 起手：第一次进入蓄力时播一次蓄力音（-1 表示还没开始这次蓄力）
 		if (chargeTicks < 0) {
 			chargeTicks = CHARGE_TICKS;
@@ -103,13 +126,15 @@ public class AtomicBreathAttackGoal extends BaseRangedAttackGoal {
 		}
 		chargeTicks = -1;
 		startBreath();
-		return true;
+		// 不在这里返回 true：要等吐息持续时间结束才算释放完毕，冷却据此延后。
+		return false;
 	}
 
 	/** 蓄力结束，真正开始吐息。 */
 	private void startBreath() {
 		this.breathTicks = 0;
 		this.breathDuration = AtomicBreathModifier.DURATION;
+		breathStarted = true;
 		golem.setBreathAttack(true);
 		golem.playSound(ACSoundRegistry.TREMORZILLA_BEAM_START.get(), BEAM_SOUND_VOLUME, 1.0F);
 	}

@@ -32,6 +32,9 @@ import java.util.UUID;
  * 起手贴图 + 落点贴图（撞到方块时再贴一片平面 quad）＋ 沿光束的两道程序化闪电
  * （粗的白、细的粉），最后一道才是新版 Boss 激光最显眼的部分。
  * <p>
+ * <b>全部特效都从 {@code tickCount > 20} 才开始显现</b>：贴图的帧动画由 {@code appear} 计时器驱动，
+ * 该计时器在 {@code tickCount <= 20} 时被压回 0，于是 {@code frame} 为负、退到全透明帧。
+ * <p>
  * 贴图、发光 RenderType（{@code LMRenderTypes}）和闪电几何（{@code LightningBoltData} /
  * {@code LightningRender}）都直接引用 LM 的类，和原子吐息引用 Alex's Caves 是同一套做法。
  */
@@ -39,8 +42,15 @@ public class CloudLaserRenderer extends EntityRenderer<CloudLaserEntity> {
 
 	private static final ResourceLocation TEXTURE =
 			new ResourceLocation(LegendaryMonsters.MOD_ID, "textures/entity/energy_beam.png");
-	/** 出场动画时长（tick），对应 LM 的 {@code ControlledAnim(3)}。 */
+	/**
+	 * 出场贴图动画的帧时长，对应 LM 的 {@code ControlledAnim(3)}：timer 从 0 涨到 3 需要 3 tick。
+	 * <p>注意：这 3 tick 是从<b>光束开始结算伤害</b>（{@code tickCount > 20}）之后才开始计数的，
+	 * 不是实体生成就开始 —— boss 的 {@code appear.decreaseTimer()} 在 {@code tickCount <= 20} 时把 timer 压回 0，
+	 * 于是 {@code frame} 算出来是负数、退到全透明帧 6，贴图<b>不显示</b>。
+	 */
 	private static final int APPEAR_TICKS = 3;
+	/** 与 {@code EnergyBeamRender2d} 一致：贴图动画从这一 tick 之后才开始。 */
+	private static final int APPEAR_DELAY = 20;
 
 	private static final ColorPack BIG_BEAM_COLOR = new ColorPack(255.0F, 255.0F, 255.0F, 255.0F);
 	private static final ColorPack SMALL_BEAM_COLOR = new ColorPack(255.0F, 156.0F, 246.0F, 255.0F);
@@ -67,10 +77,13 @@ public class CloudLaserRenderer extends EntityRenderer<CloudLaserEntity> {
 		double endY = e.prevEndY + (e.endY - e.prevEndY) * delta;
 		double endZ = e.prevEndZ + (e.endZ - e.prevEndZ) * delta;
 		Vec3 pos = e.getPosition(delta);
-		int frame = Mth.floor((Math.min(APPEAR_TICKS, e.tickCount + delta) - 1) * 2.0F);
+		// 复刻 LM 的 appear 计时器：只有过了出场延迟（tickCount > 20）才开始从 0 涨到 APPEAR_TICKS，
+		// 之前恒为 0 → frame 为负 → 退到全透明帧，起手/落点贴图都不显示。
+		int appearTimer = Mth.clamp(Mth.floor(e.tickCount + delta) - APPEAR_DELAY, 0, APPEAR_TICKS);
+		int frame = Mth.floor((appearTimer - 1) * 2.0F);
 		if (frame < 0) frame = 6;
-
 		VertexConsumer buffer = source.getBuffer(LMRenderTypes.getGlowingEffect(TEXTURE));
+		// 照原 boss：起手/落点贴图与闪电都在 tickCount > 20 之后才真正显现（frame 为全透明帧时等于不画）。
 		renderStart(frame, pose, buffer, light);
 		pose.pushPose();
 		pose.translate(endX - pos.x, endY - pos.y, endZ - pos.z);
@@ -79,7 +92,11 @@ public class CloudLaserRenderer extends EntityRenderer<CloudLaserEntity> {
 		renderLightningBeam(e, delta, pose, source);
 	}
 
-	/** 新版渲染器的主体：粗白 + 细粉两道闪电填满整条光束（LM 只在 tickCount > 20 之后画）。 */
+	/**
+	 * 新版渲染器的主体：粗白 + 细粉两道闪电填满整条光束。
+	 * <p>照原 boss，{@code tickCount <= 20} 是实体的<b>出场延迟期</b>，此期间不画闪电，
+	 * 起手/落点贴图也因为 {@code frame} 落在全透明帧而不显示。
+	 */
 	private void renderLightningBeam(CloudLaserEntity e, float partialTick, PoseStack pose, MultiBufferSource source) {
 		if (e.tickCount <= 20) return;
 		Vec3 start = e.getPosition(partialTick);
@@ -89,20 +106,21 @@ public class CloudLaserRenderer extends EntityRenderer<CloudLaserEntity> {
 				e.prevEndZ + (e.endZ - e.prevEndZ) * partialTick);
 		pose.pushPose();
 		pose.translate(-start.x, -start.y, -start.z);
+		LightningRender lr = lightningRenderMap.computeIfAbsent(e.getUUID(), k -> new LightningRender());
 		LightningBoltData.BoltRenderInfo bigInfo = new LightningBoltData.BoltRenderInfo(1.0F, 0.1F, 0.1F, 0.25F,
 				new Vector4f(BIG_BEAM_COLOR.r / 255.0F, BIG_BEAM_COLOR.g / 255.0F, BIG_BEAM_COLOR.b / 255.0F, 0.7F), 0.6F);
 		LightningBoltData bigBolt = new LightningBoltData(bigInfo, start, end, 3)
 				.size(0.5F).lifespan(1)
 				.spawn(LightningBoltData.SpawnFunction.NO_DELAY)
 				.fade(LightningBoltData.FadeFunction.NONE);
+		lr.update(this, bigBolt, partialTick);
 		LightningBoltData.BoltRenderInfo smallInfo = new LightningBoltData.BoltRenderInfo(0.25F, 0.1F, 0.1F, 0.25F,
 				new Vector4f(SMALL_BEAM_COLOR.r / 255.0F, SMALL_BEAM_COLOR.g / 255.0F, SMALL_BEAM_COLOR.b / 255.0F, 0.7F), 0.35F);
 		LightningBoltData smallBolt = new LightningBoltData(smallInfo, start, end, 6)
 				.size(0.2F).lifespan(1)
 				.spawn(LightningBoltData.SpawnFunction.NO_DELAY)
 				.fade(LightningBoltData.FadeFunction.NONE);
-		LightningRender lr = lightningRenderMap.computeIfAbsent(e.getUUID(), k -> new LightningRender());
-		lr.update(this, bigBolt, partialTick);
+		// 细粉：内层。
 		lr.update(this, smallBolt, partialTick);
 		lr.render(partialTick, pose, source);
 		pose.popPose();

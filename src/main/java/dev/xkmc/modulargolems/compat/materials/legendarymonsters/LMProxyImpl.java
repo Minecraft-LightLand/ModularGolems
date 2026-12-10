@@ -298,8 +298,8 @@ public class LMProxyImpl {
 	 * 四向湮灭激光（Boss state46）：以自身为中心同时放 4 道旋转光束（偏移 0/90/180/270），
 	 * 伤害 7.5、持续 50 tick、旋转速度 2.6+目标速度、方向由 {@code right} 决定。
 	 */
-	public static void spawnQuadLaser(LivingEntity golem, int lv, boolean right, float castYaw) {
-		if (golem.level().isClientSide) return;
+	public static Entity spawnQuadLaser(LivingEntity golem, int lv, boolean right, float castYaw) {
+		if (golem.level().isClientSide) return null;
 		float damage = bossDamage(golem, lv, 7.5f);
 		double targetSpeed = 0.0;
 		if (golem instanceof Mob mob && mob.getTarget() != null) {
@@ -315,14 +315,17 @@ public class LMProxyImpl {
 		double y = golem.getY() + 2.0;
 		@SuppressWarnings("unchecked")
 		EntityType<AnnihilationBeamEntity> type = (EntityType<AnnihilationBeamEntity>) (EntityType<?>) ModEntities.ANNIHILATION_BEAM.get();
+		AnnihilationBeamEntity last = null;
 		for (float offset : new float[]{90.0f, 0.0f, 180.0f, 270.0f}) {
 			AnnihilationBeamEntity beam = new AnnihilationBeamEntity(type, golem.level(), golem,
 					golem.getX(), y, golem.getZ(), yRot, xRot, 50, damage, 5.0F, 1, true,
 					speed, offset, 0.5F, right, 30.0F);
 			golem.level().addFreshEntity(beam);
+			last = beam;
 		}
 		skillShake(golem, golem.position(), 30.0F, 0.15F, 40, 10);
 		playAt(golem, ModSounds.QUAD_ANNIHILATION_LASER_SHOOT.get(), 3.0f, 1.0f);
+		return last;
 	}
 
 	/** 四向激光蓄力音（Boss state46 tick9）。 */
@@ -1012,7 +1015,7 @@ public class LMProxyImpl {
 		}
 		golem.level().addParticle(new Circle.RingData(0.0F, (float) (Math.PI / 2), 30,
 				1.0F, 1.0F, 1.0F, 1.0F, 85.0F, false, Circle.EnumRingBehavior.GROW),
-				x, y + 0.1, z, 0.0, 0.0, 0.0);
+				x, y, z, 0.0, 0.0, 0.0);
 	}
 
 	// Cloud Golem: tornado (state 23/21) - Tornado, one per direction, aimed along the golem's facing.
