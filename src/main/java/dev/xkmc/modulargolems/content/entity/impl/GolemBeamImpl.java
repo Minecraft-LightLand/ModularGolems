@@ -41,6 +41,21 @@ public interface GolemBeamImpl extends GolemImplBase, GolemBeamSource {
 		return isBreathAttack();
 	}
 
+	/**
+	 * 光束渐入 / 渐出进度，0~1。复刻原版 {@code TremorzillaEntity.getBeamProgress}：
+	 * {@code (prev + (cur - prev) * partialTicks) * 0.2F}，其中进度字段 0~5、每 tick 一步。
+	 * <p>
+	 * 渲染宽度 = 本值 × 1.5（外层再 +0.25），峰值与原版一致（{@code 5 * 0.2 = 1.0}）；
+	 * 区别只是有了 5 tick 的生长/收缩过程，而非一出现就满粗。
+	 */
+	@Override
+	default float getBeamProgress(float partialTicks) {
+		var self = asGolem();
+		float prev = self.getPrevBeamProgress();
+		float cur = self.getCurrentBeamProgress();
+		return (prev + (cur - prev) * partialTicks) * 0.2F;
+	}
+
 	@Override
 	default Vec3 getBeamMouth(float partialTicks) {
 		return getBeamOrigin();

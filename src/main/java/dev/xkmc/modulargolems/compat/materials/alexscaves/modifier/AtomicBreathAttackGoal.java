@@ -14,12 +14,11 @@ import dev.xkmc.modulargolems.util.GolemTargetUtil;
 import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
 
 /**
- * Fires the atomic breath beam for a random duration, hitting everything in radius along the beam.
- * Mirrors {@code TremorzillaEntity.tickBreath()}, minus block destruction.
+ * 原子吐息：持续一段随机时长地射出光束，命中光束沿途半径内的所有实体。
+ * 复刻 {@code TremorzillaEntity.tickBreath()}，但不破坏方块。
  * <p>
- * Built on {@link BaseRangedAttackGoal} like the other beam skills, so it shares
- * {@code specialAttackCoolDown} with the melee goals and declares no goal flags, meaning it cannot
- * be preempted by the movement goals.
+ * 和其它光束技能一样基于 {@link BaseRangedAttackGoal}：与近战 Goal 共用 {@code specialAttackCoolDown}，
+ * 且不声明任何 goal flag，因此不会被移动类 Goal 抢占。
  */
 public class AtomicBreathAttackGoal extends BaseLaserAttackGoal {
 
@@ -44,6 +43,17 @@ public class AtomicBreathAttackGoal extends BaseLaserAttackGoal {
 	@Override
 	protected boolean firingPhase() {
 		return golem.isBreathAttack();
+	}
+
+	/**
+	 * 吐息一旦开始（{@code breathStarted}），即使目标中途丢失也要把剩下这段吐完、照常进冷却。
+	 * <p>
+	 * 原子吐息没有光束实体（{@code beamFired} 恒 false），不能靠基类按光束判断；否则目标一死
+	 * {@code performAttack} 不再被调用，吐息段走不到结束、冷却永远不写。
+	 */
+	@Override
+	protected boolean finishEvenIfTargetGone() {
+		return breathStarted;
 	}
 
 	/** 蓄力阶段还没造成伤害，收回不进冷却；吐息开始后才算释放中。 */
@@ -146,8 +156,13 @@ public class AtomicBreathAttackGoal extends BaseLaserAttackGoal {
 		float len = (float) dir.length();
 		if (len < 1) return;
 		dir = dir.scale(1 / len);
-		for (float walked = 0; walked < len; walked += AtomicBreathModifier.WALK_STEP) {
-			hurtAround(from.add(dir.scale(walked + AtomicBreathModifier.STEP)));
+		// 采样圆心沿光束排列，间距 WALK_STEP（远小于直径 12，整条光束无缝隙）。
+		// 首个圆心放在「半径」处而不是原版的 7.5：原 boss 体型大、嘴在身前很远，7.5 起也够贴脸；
+		// 傀儡嘴就在身上，若也 7.5 起会漏掉贴脸目标，从 0 起半径 6 的球又会罩到身后。
+		// 圆心 = 半径时，球面最近点正好落在发射点：覆盖从 0 开始、且绝不越到身后。
+		double radius = AtomicBreathModifier.radius();
+		for (float walked = 0; walked <= len; walked += AtomicBreathModifier.WALK_STEP) {
+			hurtAround(from.add(dir.scale(Math.min(walked + radius, len))));
 		}
 		hurtAround(to);
 	}

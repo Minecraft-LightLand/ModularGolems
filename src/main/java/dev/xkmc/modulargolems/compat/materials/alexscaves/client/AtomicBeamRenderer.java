@@ -37,7 +37,8 @@ public final class AtomicBeamRenderer {
 	 * pose, so that the beam inherits the golem's body yaw and scale.
 	 */
 	public static void render(GolemBeamSource golem, PoseStack stack, MultiBufferSource source, float partialTicks) {
-		if (!golem.isBeamActive()) return;
+		// 只按渐入进度判定，不看 {@code isBeamActive}：停火后 {@code BREATH_ATTACK} 立刻复位，
+		// 而进度还要 5 tick 才收到 0——只看活跃态会让光束在停火瞬间直接消失，没有渐出。
 		float progress = golem.getBeamProgress(partialTicks);
 		if (progress <= 0.0F) return;
 		Vec3 end = golem.getBeamEnd(partialTicks);
