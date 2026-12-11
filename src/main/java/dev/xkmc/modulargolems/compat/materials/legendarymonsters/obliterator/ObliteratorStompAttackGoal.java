@@ -38,6 +38,14 @@ public class ObliteratorStompAttackGoal extends BaseRangedAttackGoal {
 		// 连铺冲击波期间不因目标短暂漂出射程而中断
 		return ring >= 0 || super.canContinueToUse();
 	}
+	/**
+	 * 踏地起手已锁定落点与朝向，之后每圈不再依赖目标。放出来就必定铺完全部圈数再进冷却。
+	 */
+	@Override
+	protected boolean finishEvenIfTargetGone() {
+		return true;
+	}
+
 	@Override
 	protected boolean performAttack(LivingEntity target) {
 		if (ring < 0) {

@@ -49,7 +49,11 @@ public class PaladinSoulTridentAttackGoal extends BaseChargedRangedGoal {
 
 	@Override
 	protected void tickCast(LivingEntity target) {
-		if (castTicks == THROW_TICK) LMProxy.paladinThrowTrident(golem, target, lv);
+		if (castTicks == THROW_TICK) {
+			LMProxy.paladinThrowTrident(golem, target, lv);
+			// 三叉戟已掷出即算释放成功：t29~t34 只是收招，立刻进冷却。
+			commitCastNow();
+		}
 	}
 
 	@Override

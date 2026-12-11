@@ -19,6 +19,19 @@ public abstract class BaseChargedRangedGoal extends BaseRangedAttackGoal {
 	protected boolean casting;
 	/** 施法已进行 tick（从 1 开始）。 */
 	protected int castTicks;
+	/** 起手时锁定的目标。目标中途丢失后，已发射的招式仍用它把后续特效 / 多段结算放完。 */
+	protected LivingEntity lastCastTarget;
+	/**
+	 * 本次施法是否已经「打出主要效果」（射出弹体 / 召唤 / 落第一段伤害）。
+	 * <p>
+	 * 一旦提交，即使目标随后丢失也要把整招放完并照常进冷却 —— 否则会出现「弹体已射出，
+	 * 目标却被别的伤害打死，于是永远走不到 castLength、冷却永不写、还反复重新蓄力」。
+	 * 未提交前目标丢失仍按「释放失败」处理：中断、不进冷却。
+	 */
+	protected boolean castCommitted;
+	/** 冷却是否已提前写入（{@link #commitCastNow()}）。此时 {@code attackTime} 已被推后，
+	 * {@code performAttack} 不会再来收尾，改由 {@link #tick()} 自行结束施法。 */
+	private boolean cooldownWritten;
 
 	protected BaseChargedRangedGoal(int waitTime, int near, int far, AbstractGolemEntity<?, ?> golem, int lv) {
 		super(waitTime, near, far, golem, lv);
@@ -40,11 +53,43 @@ public abstract class BaseChargedRangedGoal extends BaseRangedAttackGoal {
 	}
 
 	/**
-	 * 施法中是否应中断。默认：目标丢失或自身被移除。
-	 * <p>有些技能（如风暴之怒）允许目标死后沿用起手时锁定的目标继续打完，覆写放宽即可。
+	 * 施法中是否应中断。
+	 * <p>
+	 * 自身被移除 → 必中断；已提交（{@link #castCommitted}）→ 目标丢失也不中断（把这招放完）；
+	 * 未提交时目标丢失 → 视为释放失败、中断。
 	 */
 	protected boolean castInterrupted(LivingEntity target) {
-		return target == null || golem.isRemoved();
+		if (golem.isRemoved()) return true;
+		if (castCommitted) return false;
+		return target == null || !target.isAlive();
+	}
+
+	/**
+	 * 声明本次施法已打出主要效果：此后即使目标丢失也把整招放完并进冷却。
+	 * <p>在「真正射出 / 召唤」的那一个 tick 调用（在 tickCast 里）。
+	 * <p>默认冷却仍在施法结束时写。若该技能发射后剩余部分只是后摇（没有实质内容），
+	 * 用 {@link #commitCastNow()} 让冷却立刻写入。
+	 */
+	protected void commitCast() {
+		castCommitted = true;
+	}
+
+	/**
+	 * 同 {@link #commitCast()}，但<b>立刻</b>按完整长度写入冷却，不等施法结束。
+	 * <p>
+	 * 用于「成功发射即算释放成功」的技能：弹体/召唤物已经出去了，剩余 tick 只是收招动画，
+	 * 不该让玩家再等一遍。剩余动画照常播完（{@code casting} 仍为 true），只是不再影响冷却。
+	 */
+	protected void commitCastNow() {
+		castCommitted = true;
+		cooldownWritten = true;
+		setRemainingCooldown(golem, getWaitTime());
+	}
+
+	/** 已提交后目标丢失时，基类要继续驱动 performAttack（用最后的有效目标）直到放完。 */
+	@Override
+	protected boolean finishEvenIfTargetGone() {
+		return castCommitted;
 	}
 
 	/** 每 tick 都会跑（不管是否在施法），用于结算延迟下落物等。 */
@@ -66,6 +111,9 @@ public abstract class BaseChargedRangedGoal extends BaseRangedAttackGoal {
 		super.stop();
 		casting = false;
 		castTicks = 0;
+		castCommitted = false;
+		cooldownWritten = false;
+		lastCastTarget = null;
 		onCastStop();
 	}
 
@@ -77,11 +125,19 @@ public abstract class BaseChargedRangedGoal extends BaseRangedAttackGoal {
 	public void tick() {
 		if (casting) {
 			LivingEntity target = golem.getTarget();
+			// 已提交后目标丢失：沿用起手锁定的目标把后续段放完（位置仍可读，避免 tickCast 拿到 null）。
+			if (castCommitted && (target == null || !target.isAlive())) target = lastCastTarget;
 			if (castInterrupted(target)) {
 				casting = false;
 			} else {
 				castTicks++;
 				tickCast(target);
+				// 提前写过冷却时 performAttack 不会再被调用（attackTime 已推后），
+				// 这里自行收尾，否则 casting 会一直为 true、拖到冷却结束才停。
+				if (cooldownWritten && castTicks >= castLength()) {
+					casting = false;
+					onCastFinish(target);
+				}
 			}
 		}
 		tickAlways();
@@ -100,6 +156,9 @@ public abstract class BaseChargedRangedGoal extends BaseRangedAttackGoal {
 		// 起手：招式刚开始，冷却等整招放完再写。
 		castTicks = 0;
 		casting = true;
+		castCommitted = false;
+		cooldownWritten = false;
+		lastCastTarget = target;
 		onCastStart(target);
 		return false;
 	}

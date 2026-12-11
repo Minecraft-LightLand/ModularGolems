@@ -51,6 +51,7 @@ public class FierceWaveStompAttackGoal extends BaseChargedRangedGoal {
 	protected void tickCast(LivingEntity target) {
 		if (castTicks == FierceWaveStompModifier.STOMP_1_TICK) {
 			stomp(FierceWaveStompModifier.WAVES_1, FierceWaveStompModifier.STEP_1, -1.0);
+			commitCast();
 		}
 		if (castTicks == FierceWaveStompModifier.STOMP_2_TICK) {
 			stomp(FierceWaveStompModifier.WAVES_2, FierceWaveStompModifier.STEP_2,

@@ -56,6 +56,8 @@ public class ScyllaLineLightningAttackGoal extends BaseChargedRangedGoal {
 		castTarget = target;
 		prevPos = null;
 		lastFireTarget = null;
+		// 一旦起手就放完：两道雷排都会在开火当刻重新索敌，target 死了也不影响后续排。
+		commitCast();
 	}
 
 	@Override

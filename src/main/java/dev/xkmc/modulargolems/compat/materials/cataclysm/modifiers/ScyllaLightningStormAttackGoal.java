@@ -36,6 +36,8 @@ public class ScyllaLightningStormAttackGoal extends BaseChargedRangedGoal {
 	@Override
 	protected void onCastStart(LivingEntity target) {
 		castTarget = target;
+		// 风暴之怒本身是范围技：一旦起手就放完（castInterrupted 已放宽为只在本体消失时中断）。
+		commitCast();
 	}
 
 	@Override

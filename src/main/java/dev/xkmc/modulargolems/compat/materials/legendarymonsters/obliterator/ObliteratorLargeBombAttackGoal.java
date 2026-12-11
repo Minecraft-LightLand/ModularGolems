@@ -31,7 +31,11 @@ public class ObliteratorLargeBombAttackGoal extends BaseChargedRangedGoal {
 		if (castTicks == 11) LMProxy.obliteratorTeleportBehind(golem, -6.0);
 		if (castTicks == 17) LMProxy.obliteratorBombCharge(golem);
 		if (castTicks == 20 || castTicks == 30) LMProxy.sendRing(golem, 80.0f, 20, true, 0.0);
-		if (castTicks == 37) LMProxy.obliteratorBombFire(golem, target, lv);
+		if (castTicks == 37) {
+			LMProxy.obliteratorBombFire(golem, target, lv);
+			// 弹体已射出即算释放成功：立刻进冷却。t38~t44 只是收招动画，没有实质内容。
+			commitCastNow();
+		}
 	}
 
 	@Override
