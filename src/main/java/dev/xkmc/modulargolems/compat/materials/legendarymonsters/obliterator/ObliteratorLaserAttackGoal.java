@@ -46,6 +46,8 @@ public class ObliteratorLaserAttackGoal extends BaseLaserAttackGoal {
 	private boolean firing;
 	private boolean quadChain;
 	private boolean quadRight;
+	/** 本次施放是否已真正开过火。用于区分「蓄力被打断（该退冷却）」与「打完/击杀目标（该保留冷却）」。 */
+	private boolean everFired;
 	private float castYaw;
 
 	public ObliteratorLaserAttackGoal(AbstractGolemEntity<?, ?> golem, int lv) {
@@ -60,6 +62,7 @@ public class ObliteratorLaserAttackGoal extends BaseLaserAttackGoal {
 		postTicks = 0;
 		firing = false;
 		quadChain = false;
+		everFired = false;
 	}
 
 	@Override
@@ -72,8 +75,10 @@ public class ObliteratorLaserAttackGoal extends BaseLaserAttackGoal {
 		super.stop();
 		chargeTicks = -1;
 		firing = false;
-		// 蓄力/施法未真正发射就被中断（如目标丢失/被打断）：退还冷却，避免「听到音效却没放出来就进冷却」
-		if (!isActive(golem)) this.attackTime = golem.level().getGameTime();
+		// 蓄力/施法未真正发射就被中断（如目标丢失/被打断）：退还冷却，避免「听到音效却没放出来就进冷却」。
+		// 只能用 everFired 判断：正常打完时 beamFired 已被清、isActive 变 false，若用 isActive 会把刚写好的冷却又清掉，
+		// 于是「激光击杀目标后不进冷却、连续释放」。
+		if (!everFired) this.attackTime = golem.level().getGameTime();
 	}
 
 	@Override
@@ -85,15 +90,17 @@ public class ObliteratorLaserAttackGoal extends BaseLaserAttackGoal {
 	public void tick() {
 		// 只有开火后的时间轴在这里推进；蓄力在 performLaserAttack 里，两者不会同时跑。
 		if (firing) {
-			LivingEntity target = golem.getTarget();
-			if (target == null || golem.isRemoved()) {
+			// 已开火后，时间轴只在本体被移除时中止。目标中途死亡也要把后续段（瞬移 / 四向激光衔接）走完，
+			// 否则四向激光还没到发射 tick 就不发了、markComplete 永不触发，冷却不写还会重新蓄力连放。
+			if (golem.isRemoved()) {
 				firing = false;
 			} else {
+				LivingEntity target = golem.getTarget();
 				postTicks++;
 				faceCast();
 				// 小型炸弹由 AnnihilationBeamEntity 自身在 onAddedToWorld 里沿光束生成（无需这里额外处理）
-				// 激光结束后：若目标过远且不是远程模式，瞬移到目标身边（Boss 的「瞬移至目标身边」）
-				if (postTicks == TELEPORT_TICK - FIRE_TICK && golem.distanceTo(target) > TELEPORT_RANGE
+				// 激光结束后：若目标过远且不是远程模式，瞬移到目标身边（Boss 的「瞬移至目标身边」）。目标已死则跳过。
+				if (target != null && postTicks == TELEPORT_TICK - FIRE_TICK && golem.distanceTo(target) > TELEPORT_RANGE
 						&& !golem.isInRangedMode()) {
 					LMProxy.obliteratorTeleportBehind(golem, -3.0);
 				}
@@ -144,6 +151,7 @@ public class ObliteratorLaserAttackGoal extends BaseLaserAttackGoal {
 		// 蓄满，开火
 		chargeTicks = -1;
 		fireBeam(LMProxy.obliteratorLaserFire(golem, target, lv, castYaw));
+		everFired = true;
 		golem.specialAttackCoolDown = 20;
 		quadChain = LMArmorHelper.obliteratorPhaseTwo(golem)
 				&& golem.getRandom().nextFloat() < ObliteratorLaserModifier.QUAD_CHANCE;

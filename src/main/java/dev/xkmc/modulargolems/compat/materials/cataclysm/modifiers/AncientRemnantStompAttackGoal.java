@@ -11,12 +11,15 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 裂地重踏：重踏地面，向目标方向逐圈推出一道擦地冲击波。
  * <p>
- * 复刻灾变远古遗魂的招式 attackState 8：本体在 attackTicks 28/30/32/…/46 每 2 tick 推进一次，
- * 每次在 distance 与 distance+1 两处各造成一道 0.4π 的擦地冲击，距离从 2 一路收到 19；
- * 起手附带一次碎块尘土爆发与重踏音效。
+ * 复刻灾变远古遗魂的招式 attackState 8：本体每 2 tick 推进一次，每次在 distance 与 distance+1
+ * 两处各造成一道 0.4π 的擦地冲击；起手附带碎块尘土与重踏音效。
  * <p>
  * 与远古金属其它技能一致：半血（或穿胸甲）时连踏 {@link AncientRemnantStompModifier#REPEAT} 次。
  * 每踏的起点与朝向在起手时锁定，之后不跟随傀儡。
+ * <p>
+ * 多段推进靠 {@code performAttack} 逐次返回 {@code false}、整套踏完才返回 {@code true} 写冷却。
+ * 目标中途丢失时，{@link BaseRangedAttackGoal} 会用最后的目标快照兜底继续推进（见基类 lastTarget），
+ * 因此不会出现「没命中就永远不进冷却」「只踏出前几圈」。
  */
 public class AncientRemnantStompAttackGoal extends BaseRangedAttackGoal {
 
@@ -42,6 +45,17 @@ public class AncientRemnantStompAttackGoal extends BaseRangedAttackGoal {
 		// 裂地重踏要踩在地面上，空中释放会踏空（与扫戟扇形阵一致）
 		if (!golem.onGround()) return false;
 		return super.canUse();
+	}
+
+	/**
+	 * 放出来就必定放完：起手后即使目标丢失/死亡，也把整套逐圈推完再进冷却。
+	 * <p>
+	 * 不这样处理时，目标一丢基类就不再调用 {@code performAttack}，永远走不到 {@code return true}，
+	 * 于是「没命中就不进冷却」且「范围只踏出前几圈」。
+	 */
+	@Override
+	protected boolean finishEvenIfTargetGone() {
+		return true;
 	}
 
 	/**
@@ -107,7 +121,6 @@ public class AncientRemnantStompAttackGoal extends BaseRangedAttackGoal {
 		center = null;
 	}
 
-
 	/**
 	 * 技能落点：取实际执行的地面实体（乘客释放时是最底层坐骑）。
 	 * <p>
@@ -119,4 +132,5 @@ public class AncientRemnantStompAttackGoal extends BaseRangedAttackGoal {
 		while (anchor.getVehicle() instanceof AbstractGolemEntity<?, ?> up) anchor = up;
 		return anchor.position();
 	}
+
 }

@@ -49,6 +49,14 @@ public class MaledictusHalberdFanAttackGoal extends BaseRangedAttackGoal {
 	 * 每次调用只铺一圈，铺完返回 true。返回 false 时基类会把它当成「连发中」并保持占用，
 	 * 于是下个 tick 继续调用，从而实现本体那种每 2 tick 一圈的推进。
 	 */
+	/**
+	 * 扇形阵起手已锁定落点与朝向，之后每圈不再依赖目标。放出来就必定铺完全部圈数再进冷却。
+	 */
+	@Override
+	protected boolean finishEvenIfTargetGone() {
+		return true;
+	}
+
 	@Override
 	protected boolean performAttack(LivingEntity target) {
 		if (ring < 0) {

@@ -61,6 +61,7 @@ public class CloudDropAttackGoal extends BaseChargedRangedGoal {
 		if (castTicks % CloudDropModifier.RING_GAP == 0) {
 			dropRing(ringsDone);
 			ringsDone++;
+			commitCast();
 		}
 	}
 

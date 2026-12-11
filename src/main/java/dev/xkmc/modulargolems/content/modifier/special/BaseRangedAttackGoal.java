@@ -22,6 +22,14 @@ public abstract class BaseRangedAttackGoal extends Goal implements ICooldownSkil
 	private boolean lock;
 	private BackstepHelper step;
 	private boolean backstepped;
+	/**
+	 * 最后一次有效的目标。
+	 * <p>
+	 * 多段技能（齐射、连踏、蓄力、光束……）靠 {@code performAttack} 多次返回 {@code false} 推进，
+	 * 而基类原本要求「目标存在且存活」才会再次调用它。目标中途丢失/死亡时，推进就停、永远走不到
+	 * {@code return true}，于是<b>冷却永远不写、技能只放出一半</b>。这里留一个快照，多段推进时用它兜底。
+	 */
+	private LivingEntity lastTarget;
 
 	public BaseRangedAttackGoal(int waitTime, int near, int far, AbstractGolemEntity<?, ?> golem, int lv) {
 		this.golem = golem;
@@ -73,6 +81,27 @@ public abstract class BaseRangedAttackGoal extends Goal implements ICooldownSkil
 			step = null;
 		}
 		backstepped = false;
+		lock = false;
+		lastTarget = null;
+	}
+
+	/**
+	 * 多段技能（{@code performAttack} 多次返回 false 推进）在中途目标丢失后，是否仍应继续放完。
+	 * <p>
+	 * 默认 {@code false}：目标丢失即停止推进——蓄力/施法类正依赖这一点（{@code castInterrupted}
+	 * 把丢失目标视为释放失败、不进冷却）。
+	 * <p>
+	 * 需要「放出来就必定放完」的技能（连段、多环、齐射）覆写返回 {@code true}：基类会保持 Goal 运行、
+	 * 用最后的目标快照继续调用 {@code performAttack}，直到真正走完 {@code return true} 写入冷却。
+	 */
+	protected boolean finishEvenIfTargetGone() {
+		return false;
+	}
+
+	/** 多段推进中（{@code lock}）且允许脱离目标放完时，不因目标丢失被停。 */
+	@Override
+	public boolean canContinueToUse() {
+		return (finishEvenIfTargetGone() && lock) || super.canContinueToUse();
 	}
 
 	public boolean requiresUpdateEveryTick() {
@@ -84,6 +113,7 @@ public abstract class BaseRangedAttackGoal extends Goal implements ICooldownSkil
 	 */
 	public void tick() {
 		LivingEntity le = golem.getTarget();
+		if (le != null && le.isAlive()) lastTarget = le;
 		long time = golem.level().getGameTime();
 		// the leap is ticked every frame regardless of the attack timers. Landing is what releases the
 		// hold, and while the golem is still airborne it must not spend the attack cooldown either, or a
@@ -101,13 +131,15 @@ public abstract class BaseRangedAttackGoal extends Goal implements ICooldownSkil
 			return;
 		}
 		boolean mayAttack = golem.specialAttackCoolDown <= 0 || lock;
-		if (attackTime <= time && le != null && le.isAlive() && mayAttack) {
+		// 多段推进中（lock）目标丢失时用 lastTarget 兜底继续推进——否则永远走不到返回 true，冷却不写、技能只放一半。
+		LivingEntity target = (le != null && le.isAlive()) ? le : (lock && finishEvenIfTargetGone() ? lastTarget : null);
+		if (attackTime <= time && target != null && mayAttack) {
 			// one leap per attack. Without this a short leap lands the golem back inside the leap range
 			// and it immediately starts hopping again, so the attack would never leave the golem.
-			if (!backstepped && beginBackstep(le)) {
+			if (!backstepped && (le != null && le.isAlive()) && beginBackstep(le)) {
 				backstepped = true;
 				lock = true;
-			} else if (performAttack(le)) {
+			} else if (performAttack(target)) {
 				// only a completed attack clears the mark. A goal that reports false is still part way
 				// through a burst, and letting it leap again would interrupt the shots it is sending.
 				backstepped = false;

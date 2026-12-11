@@ -58,6 +58,9 @@ public class ThunderAttackGoal extends BaseChargedRangedGoal {
 		if (wave < WAVE_TICKS.length && t >= WAVE_TICKS[wave]) {
 			fireWave(target);
 			wave++;
+			// 最后一段（t40）发出即算释放成功：后面 5 tick 只是收招，立刻进冷却。
+			if (wave >= WAVE_TICKS.length) commitCastNow();
+			else commitCast();
 		}
 	}
 

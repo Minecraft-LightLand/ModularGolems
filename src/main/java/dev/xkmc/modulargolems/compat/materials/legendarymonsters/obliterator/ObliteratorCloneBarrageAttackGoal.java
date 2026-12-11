@@ -36,7 +36,10 @@ public class ObliteratorCloneBarrageAttackGoal extends BaseChargedRangedGoal {
 	@Override
 	protected void tickCast(LivingEntity target) {
 		if (castTicks == 29) LMProxy.cloneBarrageStart(golem);
-		if (castTicks == 33) LMProxy.spawnCloneBarrage(golem, target, lv, false);
+		if (castTicks == 33) {
+			LMProxy.spawnCloneBarrage(golem, target, lv, false);
+			commitCast();
+		}
 		if (castTicks == 49 && !secondDone && LMArmorHelper.obliteratorPhaseTwo(golem)) {
 			LMProxy.spawnCloneBarrage(golem, target, lv, true);
 			secondDone = true;

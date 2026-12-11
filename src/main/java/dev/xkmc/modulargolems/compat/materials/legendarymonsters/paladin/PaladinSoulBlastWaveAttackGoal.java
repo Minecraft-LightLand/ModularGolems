@@ -55,6 +55,7 @@ public class PaladinSoulBlastWaveAttackGoal extends BaseChargedRangedGoal {
 		if (nextRing <= DISTANCE_END && (castTicks - 1) % RING_INTERVAL == 0) {
 			LMProxy.paladinTridentWave(golem, lv, nextRing, centerX, centerZ, castYaw);
 			nextRing += RING_INTERVAL;
+			commitCast();
 		}
 	}
 

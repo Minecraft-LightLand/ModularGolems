@@ -86,6 +86,16 @@ public abstract class BaseLaserAttackGoal extends BaseRangedAttackGoal {
 		return false;
 	}
 
+	/**
+	 * 光束一旦发射（{@code beamFired}），即使目标中途丢失也要等光束走完再收尾进冷却。
+	 * 否则 {@code awaitingBeam} 永远清不掉，冷却也就永远不写（激光已打出伤害却像「白嫖」）。
+	 * <p>蓄力/前摇阶段目标丢失仍按「释放失败」处理（{@code beamFired} 为 false，不放行）。
+	 */
+	@Override
+	protected boolean finishEvenIfTargetGone() {
+		return beamFired;
+	}
+
 	@Override
 	public boolean canContinueToUse() {
 		return awaitingBeam || beamAlive() || isCasting() || super.canContinueToUse();

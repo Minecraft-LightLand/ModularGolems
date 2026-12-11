@@ -57,6 +57,15 @@ public class AncientRemnantSandstormAttackGoal extends BaseRangedAttackGoal {
 		return waitingForStorm() || super.canUse();
 	}
 
+	/**
+	 * 沙暴一旦召出，即使目标中途丢失，也要等它们全部消失再进冷却。
+	 * 否则 {@code waiting} 标志永远清不掉，冷却也就永远不写。
+	 */
+	@Override
+	protected boolean finishEvenIfTargetGone() {
+		return waiting;
+	}
+
 	@Override
 	public boolean canContinueToUse() {
 		// 沙暴在场时保持本 Goal 运行，让 performAttack 持续返回 false 把冷却压住。

@@ -63,6 +63,7 @@ public class LineCloudAttackGoal extends BaseChargedRangedGoal {
 	protected void tickCast(LivingEntity target) {
 		if (castTicks % DROP_GAP == 0) {
 			dropOne();
+			commitCast();
 		}
 	}
 
