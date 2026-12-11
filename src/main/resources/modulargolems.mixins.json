@@ -30,7 +30,6 @@
 		"compat.alexcaves.RaygunGunOffsetMixin",
 		"compat.legendary.SoulPillarExplosionEntityAppearanceMixin",
 		"compat.legendary.SoulTridentTextureMixin",
-		"GolemRideCameraMixin",
 		"compat.alexcaves.CandicornChargeSizeMixin"
 	],
 	"injectors": {
