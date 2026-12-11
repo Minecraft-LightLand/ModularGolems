@@ -122,6 +122,15 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	public static final EntityDataAccessor<Integer> FORM_APPEARANCE = GOLEM_DATA.define(SyncedData.INT, 0, "form_appearance");
 
 	/**
+	 * 光束「渐入 / 渐出」进度，0~5 每 tick ±1，渲染时换算成宽度（× 0.2 × 1.5）。
+	 * <p>
+	 * 复刻原版 Tremorzilla 的 {@code beamProgress}：它是纯客户端推演的普通字段，不是同步数据 ——
+	 * 开火状态 {@code BREATH_ATTACK} 本身是同步的，两侧各自按它推演即可，无需再同步进度。
+	 * 之前这里固定返回 1.0，光束一出现就是满粗；补上这段才有 5 tick 的生长/收缩动画。
+	 */
+	private float beamProgress, prevBeamProgress;
+
+	/**
 	 * 服务端把"正在使用哪只手"同步给客户端（0 = 未使用，1 = 主手，2 = 副手）。
 	 * <p>
 	 * vanilla 的 {@code DATA_LIVING_ENTITY_FLAGS} 不可靠：{@code startUsingItem} 只在服务端设 flag，
@@ -701,6 +710,7 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	@Override
 	public void tick() {
 		super.tick();
+		tickBeamProgress();
 		if (this.inventoryTick > 0) {
 			this.inventoryTick--;
 		}
@@ -737,6 +747,27 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		}
 		tickInventory();
 		tickTracker();
+	}
+
+	/**  照原版 {@code TremorzillaEntity} 推演光束渐入进度：开火时 0→5，停火时 5→0，每 tick 一步。 */
+	private void tickBeamProgress() {
+		prevBeamProgress = beamProgress;
+		boolean active = entityData().get(BREATH_ATTACK);
+		if (active) {
+			if (beamProgress < 5.0F) beamProgress += 1.0F;
+		} else if (beamProgress > 0.0F) {
+			beamProgress -= 1.0F;
+		}
+	}
+
+	/** 上一 tick 的光束进度（供渲染做 partialTicks 插值）。 */
+	public float getPrevBeamProgress() {
+		return prevBeamProgress;
+	}
+
+	/** 当前光束进度（0~5）。 */
+	public float getCurrentBeamProgress() {
+		return beamProgress;
 	}
 
 	@Override

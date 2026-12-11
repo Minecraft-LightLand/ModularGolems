@@ -24,19 +24,20 @@ import java.util.List;
 import java.util.function.BiConsumer;
 
 /**
- * Atomic Breath - continuous beam fired from the mouth, modeled after Alex's Caves Tremorzilla.
- * Original: {@code TremorzillaEntity.tickBreath()} (every 3 ticks, steps 7.5 blocks along the beam,
- * hits everything in radius 6 for 20 damage), plus {@code hurtEntitiesAround} which applies
- * irradiated and knockback only to entities it can actually see.
+ * 原子吐息：从嘴部持续射出的光束，复刻 Alex's Caves 的震颤龙（Tremorzilla）。
+ * 原版 {@code TremorzillaEntity.tickBreath()} 每 3 tick 沿光束采样一次，对每个采样点半径 6 内的实体造成 20 伤害；
+ * 另由 {@code hurtEntitiesAround} 只对真正能看见的实体附加辐射与击退。
  * <p>
- * Blocks are never destroyed, unlike the original.
+ * 采样：从发射点起每 {@link #WALK_STEP} 格取一个圆心，半径 {@link #RADIUS}（6）。
+ * 相邻圆直径 12 远大于间距 5，因此整条光束（含近处与端点）都被覆盖。
+ * <p>
+ * 与原版不同：不破坏方块。
  */
 public class AtomicBreathModifier extends GolemModifier {
 
-	public static final float STEP = 7.5F;
+	/** 沿光束取采样圆心的间距（格）。半径 6 时相邻圆完全重叠，保证整条光束无缝隙。 */
 	public static final float WALK_STEP = 5F;
 	public static final int DAMAGE_INTERVAL = 3;
-	public static final float END_RADIUS = 6F;
 	public static final int IRRADIATED_DURATION = 6000;
 	public static final int IRRADIATED_AMPLIFIER = 2;
 
@@ -48,7 +49,10 @@ public class AtomicBreathModifier extends GolemModifier {
 	public static final int MAX_RANGE = 100;
 	/** 每次命中的基础伤害。 */
 	public static final double DAMAGE = 20D;
-	/** 每次命中的基础半径。 */
+	/**
+	 * 每次命中的基础半径。原 boss {@code tickBreath} 对每个采样点调
+	 * {@code hurtEntitiesAround(pos, step + 1.0F, ...)}，即半径 6 格。
+	 */
 	public static final double RADIUS = 6D;
 	/** 每次命中的基础击退。 */
 	public static final double FORCE = 1D;

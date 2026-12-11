@@ -93,7 +93,10 @@ public abstract class AbstractGolemRenderer<T extends AbstractGolemEntity<T, P>,
 		entity.validateData();
 		if (model instanceof IHeadedModel headed) headed.getHead().visible = true;
 		super.render(entity, f1, f2, stack, source, i);
-		if (entity.isBeamActive()) AtomicBeamRenderer.render(entity, stack, source, f2);
+		// 停火后进度还要 5 tick 才归零，这段时间也要继续渲染，才有渐出（原版按进度判定，不看活跃态）。
+		if (entity.isBeamActive() || entity.getBeamProgress(f2) > 0.0F) {
+			AtomicBeamRenderer.render(entity, stack, source, f2);
+		}
 	}
 
 	@Nullable
