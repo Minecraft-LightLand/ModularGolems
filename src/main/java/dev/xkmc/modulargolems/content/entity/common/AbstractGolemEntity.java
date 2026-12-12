@@ -108,6 +108,15 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	public static final EntityDataAccessor<Integer> DATA_REMAINING_ANGER_TIME = GOLEM_DATA.define(SyncedData.INT, 0, null);
 	public static final EntityDataAccessor<Boolean> IS_IN_RANGE_ATTACK = GOLEM_DATA.define(SyncedData.BOOL, false, null);
 	public static final EntityDataAccessor<Boolean> BREATH_ATTACK = GOLEM_DATA.define(SyncedData.BOOL, false, null);
+	/**
+	 * 冰火龙息状态（服务端维护、同步给客户端）：{@code -1} = 未吐息，{@code 0/1/2} = 火/冰/雷。
+	 * <p>
+	 * 必须和 {@link #BREATH_ATTACK} 分开：那个标志会触发原子吐息的光束渲染器
+	 * （{@code AtomicBeamRenderer}），共用就会让龙息画成原子吐息的光束。
+	 * <p>
+	 * 存龙种而不是布尔值，是因为客户端渲染要按龙种选贴图（火 / 冰）和画法（雷用闪电束）。
+	 */
+	public static final EntityDataAccessor<Integer> DRAGON_BREATH = GOLEM_DATA.define(SyncedData.INT, -1, null);
 	public static final EntityDataAccessor<Float> DASH_YAW = GOLEM_DATA.define(SyncedData.FLOAT, Float.NaN, null);
 	/**
 	 * 是否处于"大跳砸地"技能期间（服务端维护、同步给客户端）。

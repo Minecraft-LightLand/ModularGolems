@@ -12,7 +12,9 @@ public class IAFDispatch extends ModDispatch {
 	public static final String MODID = "iceandfire";
 
 	public IAFDispatch() {
+		super(() -> IAFClient::new);
 		IAFCompatRegistry.register();
+		IAFParticles.register();
 	}
 
 	@Override
