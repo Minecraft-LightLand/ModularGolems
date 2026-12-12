@@ -1,4 +1,6 @@
 2.7.9
+- fix crashes with Alex's Caves and Cataclysm compat
+- fix dedicated server crash with alex cave or opening golem equipment menu from item
 - add shoulder saddles: large golems can be ridden and carry passengers on their shoulders,
 - golem groups save and restore multi-layer riding setups
 - non-driver golems can use leap and charge skills
@@ -13,7 +15,6 @@
 - right-click a golem item to open its equipment menu; stats and curios tabs are restored
 - offhand config cards only affect golems that have a config card; main-hand wand no longer opens the config card screen
 - add golem sounds for summoning, idle, equipping and other actions
-- fix crashes with Alex's Caves and Cataclysm compat
 
 2.7.8
 - fix bug that parts can be crafted in bulk without consuming extra material
