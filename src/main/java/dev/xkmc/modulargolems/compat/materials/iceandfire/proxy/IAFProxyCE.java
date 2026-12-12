@@ -5,9 +5,15 @@ import com.iafenvoy.iceandfire.config.IafCommonConfig;
 import com.iafenvoy.iceandfire.data.component.IafEntityData;
 import com.iafenvoy.iceandfire.entity.EntityFireDragon;
 import com.iafenvoy.iceandfire.entity.EntityIceDragon;
+import com.iafenvoy.iceandfire.registry.IafDamageTypes;
 import com.iafenvoy.iceandfire.registry.IafItems;
+import com.iafenvoy.iceandfire.registry.IafSounds;
+import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
@@ -78,6 +84,82 @@ public class IAFProxyCE implements IAFProxy {
 				target.knockback(1.0, user.getX() - target.getX(), user.getZ() - target.getZ());
 			}
 		} catch (Throwable ignored) {
+		}
+	}
+
+	/**
+	 * 龙息伤害源：用冰火自己的三种龙伤害类型，与真龙一致。
+	 * <p>
+	 * 默认实现退回 {@code mobAttack}，会让傀儡龙息失去「龙焰/龙霜/龙霆」伤害类型，
+	 * 连带失去对应的抗性/免疫判定，所以这里必须覆写。
+	 */
+	@Override
+	public DamageSource breathDamage(AbstractGolemEntity<?, ?> golem, DragonKind kind) {
+		try {
+			return switch (kind) {
+				case FIRE -> IafDamageTypes.causeDragonFireDamage(golem);
+				case ICE -> IafDamageTypes.causeDragonIceDamage(golem);
+				case LIGHTNING -> IafDamageTypes.causeDragonLightningDamage(golem);
+			};
+		} catch (Throwable ignored) {
+			return golem.damageSources().mobAttack(golem);
+		}
+	}
+
+	/**
+	 * 龙息附加效果：火点燃、冰冻结、雷击退，与 {@code destroyAreaBreath} 一致。
+	 * <p>
+	 * 默认实现的冰只是「缓慢」而不是真冻结，这里用 CE 的 {@code frozenData} 补上。
+	 */
+	@Override
+	public void breathEffect(LivingEntity target, AbstractGolemEntity<?, ?> golem, DragonKind kind, int stage) {
+		try {
+			switch (kind) {
+				case FIRE -> target.setSecondsOnFire(stage * 5 + 5);
+				case ICE -> IafEntityData.get(target).frozenData.setFrozen(target, 50 * stage);
+				case LIGHTNING -> target.knockback(stage / 10.0D,
+						golem.getX() - target.getX(), golem.getZ() - target.getZ());
+			}
+		} catch (Throwable ignored) {
+		}
+	}
+
+	/** 三种龙的吐息音效，取自 CE 的 {@code IafSounds}。 */
+	@Override
+	public SoundEvent breathSound(DragonKind kind) {
+		try {
+			return switch (kind) {
+				case FIRE -> IafSounds.FIREDRAGON_BREATH.get();
+				case ICE -> IafSounds.ICEDRAGON_BREATH.get();
+				// 雷龙持续吐息播的是 CRACKLE 而不是 BREATH。
+				case LIGHTNING -> IafSounds.LIGHTNINGDRAGON_BREATH_CRACKLE.get();
+			};
+		} catch (Throwable ignored) {
+			return null;
+		}
+	}
+
+	/**
+	 * 弹体拖尾。CE 没有 {@code EnumParticles} 那套旧 API，用原版粒子代替，
+	 * 但<b>偏移算法要和 Alex 版一致</b>（冰弹每轴 0~1 格单向、火弹按 bbWidth 居中），
+	 * 否则同一技能在两个版本下视觉差异明显。
+	 */
+	@Override
+	public void chargeTrailParticle(Entity charge, DragonKind kind) {
+		var random = charge.level().random;
+		if (kind == DragonKind.ICE) {
+			charge.level().addParticle(net.minecraft.core.particles.ParticleTypes.SNOWFLAKE,
+					charge.getX() + random.nextDouble() * (random.nextBoolean() ? -1.0D : 1.0D),
+					charge.getY() + random.nextDouble() * (random.nextBoolean() ? -1.0D : 1.0D),
+					charge.getZ() + random.nextDouble() * (random.nextBoolean() ? -1.0D : 1.0D),
+					0.0D, 0.0D, 0.0D);
+		} else {
+			double w = charge.getBbWidth();
+			charge.level().addParticle(net.minecraft.core.particles.ParticleTypes.FLAME,
+					charge.getX() + (random.nextDouble() - 0.5D) * w,
+					charge.getY() + (random.nextDouble() - 0.5D) * w,
+					charge.getZ() + (random.nextDouble() - 0.5D) * w,
+					0.0D, 0.0D, 0.0D);
 		}
 	}
 

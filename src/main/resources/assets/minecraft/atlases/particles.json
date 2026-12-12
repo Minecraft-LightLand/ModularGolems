@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "iceandfire:particles/dragon_flame",
+      "sprite": "modulargolems:dragon_breath_fire"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "iceandfire:particles/snowflake_0",
+      "sprite": "modulargolems:dragon_breath_ice"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "iceandfire:particles/snowflake_1",
+      "sprite": "modulargolems:dragon_breath_ice_1"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "iceandfire:particle/dragon_flame",
+      "sprite": "modulargolems:dragon_breath_fire"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "iceandfire:particle/snowflake_0",
+      "sprite": "modulargolems:dragon_breath_ice"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "iceandfire:particle/snowflake_1",
+      "sprite": "modulargolems:dragon_breath_ice_1"
+    }
+  ]
+}

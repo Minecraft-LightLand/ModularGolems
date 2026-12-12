@@ -6,6 +6,8 @@
   },
   "modifiers": {
     "iceandfire:ice_dragonsteel": {
+      "modulargolems:ice_dragon_breath": 1,
+      "modulargolems:ice_dragon_charge": 1,
       "modulargolems:ice_dragonsteel_armor": 1,
       "modulargolems:ice_dragonsteel_attack": 1
     }

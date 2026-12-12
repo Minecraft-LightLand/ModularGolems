@@ -36,6 +36,23 @@ public interface GolemBeamImpl extends GolemImplBase, GolemBeamSource {
 		entityData().set(AbstractGolemEntity.BREATH_ATTACK, flag);
 	}
 
+	/** 冰火龙息状态：{@code -1} 未吐息，{@code 0/1/2} = 火/冰/雷。 */
+	default int getDragonBreathKind() {
+		return entityData().get(AbstractGolemEntity.DRAGON_BREATH);
+	}
+
+	default boolean isDragonBreath() {
+		return getDragonBreathKind() >= 0;
+	}
+
+	default void setDragonBreath(int kind) {
+		entityData().set(AbstractGolemEntity.DRAGON_BREATH, kind);
+	}
+
+	default void clearDragonBreath() {
+		entityData().set(AbstractGolemEntity.DRAGON_BREATH, -1);
+	}
+
 	@Override
 	default boolean isBeamActive() {
 		return isBreathAttack();
