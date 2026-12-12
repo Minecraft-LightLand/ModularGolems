@@ -15,6 +15,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
 
@@ -28,7 +29,7 @@ public class GolemItemCuriosListMenu extends BaseCuriosListMenu<GolemItemCuriosL
 		ItemStack stack = buf.readItem();
 		PlayerSlot<?> slot = PlayerSlot.read(buf);
 		int page = buf.readInt();
-		var level = Proxy.getClientWorld();
+		Level level = Proxy.getWorld();
 		if (level == null) return null;
 		AbstractGolemEntity<?, ?> dummy = GolemItemCuriosMenuPvd.createDummy(stack, level);
 		if (dummy == null) return null;
