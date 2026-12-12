@@ -5,7 +5,7 @@ import dev.xkmc.l2tabs.compat.BaseCuriosListMenu;
 import dev.xkmc.l2tabs.compat.CuriosEventHandler;
 import dev.xkmc.l2tabs.compat.CuriosWrapper;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
-import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -22,7 +22,7 @@ public class GolemCuriosListMenu extends BaseCuriosListMenu<GolemCuriosListMenu>
 	public static GolemCuriosListMenu fromNetwork(MenuType<GolemCuriosListMenu> type, int wid, Inventory plInv, FriendlyByteBuf buf) {
 		int id = buf.readInt();
 		int page = buf.readInt();
-		ClientLevel level = Proxy.getClientWorld();
+		Level level = Proxy.getWorld();
 		assert level != null;
 		Entity entity = level.getEntity(id);
 		if (entity instanceof LivingEntity le)
