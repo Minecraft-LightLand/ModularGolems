@@ -121,6 +121,8 @@ public class GolemClient {
 	@SubscribeEvent
 	public static void registerParticles(RegisterParticleProvidersEvent event) {
 		event.registerSpecial(GolemParticles.AFTERIMAGE.get(), new GolemAfterimageParticle.Factory());
+		// 联动模组专属的粒子由各自 ClientModDispatch 注册（只有模组加载时才会走到）。
+		ClientCompatManager.dispatchParticleProviders(event);
 	}
 
 
