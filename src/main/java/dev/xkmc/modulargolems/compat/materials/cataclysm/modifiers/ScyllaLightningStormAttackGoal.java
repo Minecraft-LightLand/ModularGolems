@@ -91,7 +91,7 @@ public class ScyllaLightningStormAttackGoal extends BaseChargedRangedGoal {
 			}
 		}
 		if (castTicks == ScyllaLightningStormModifier.SERPENT_RING_TICK) {
-			GolemCataProxy.scyllaSummonRing(anchor);
+			GolemCataProxy.scyllaSummonRing(golem, anchor.position(), anchor.getYRot());
 			GolemCataProxy.scyllaSummonRoar(golem);
 		}
 		for (int i = 1; i <= ScyllaLightningStormModifier.SERPENT_ROAR_COUNT; i++) {
@@ -112,8 +112,8 @@ public class ScyllaLightningStormAttackGoal extends BaseChargedRangedGoal {
 		float half = spread / 2.0F;
 		double area = CataArmorHelper.serpentAreaScale(golem);
 		var anchor = anchor();
-		GolemCataProxy.summonStormSerpent(anchor, target, -half, 0, area);
-		GolemCataProxy.summonStormSerpent(anchor, target, half, 8, area);
+		GolemCataProxy.summonStormSerpent(golem, anchor.position(), anchor.getYRot(), target, -half, 0, area);
+		GolemCataProxy.summonStormSerpent(golem, anchor.position(), anchor.getYRot(), target, half, 8, area);
 	}
 
 	/** 本体 {@code SummonSnake} 的召唤帧：attackTicks 28 / 40。 */

@@ -73,18 +73,21 @@ public class ThunderAttackGoal extends BaseChargedRangedGoal {
 		int mode = WAVE_MODES[wave];
 		SkillSound.playChargeOnly(golem, SoundEvents.LIGHTNING_BOLT_THUNDER, 3.0F, 1.0F);
 		SkillSound.playChargeOnly(golem, SoundEvents.DRAGON_FIREBALL_EXPLODE, 1.0F, 1.2F);
-		castColumns(golem, target, columnsOf(mode), damage());
+		// 地面释放类：雷柱从最底层坐骑脚下铺开（乘客释放时不在乘客身上）。
+		var a = anchor();
+		castColumns(golem, target, columnsOf(mode), damage(), a.getX(), a.getY(), a.getZ());
 	}
 
-	private void castColumns(AbstractGolemEntity<?, ?> golem, LivingEntity main, int columns, float dmg) {
+	private void castColumns(AbstractGolemEntity<?, ?> golem, LivingEntity main, int columns, float dmg,
+			double ax, double ay, double az) {
 		List<LivingEntity> targets = collectTargets(golem, main);
 		for (int i = 0; i < columns; i++) {
 			if (i < targets.size()) {
-				LMProxy.spawnCloudGolemThunderRow(golem, targets.get(i), 0.0F, dmg);
+				LMProxy.spawnCloudGolemThunderRow(golem, targets.get(i), 0.0F, dmg, ax, ay, az);
 			} else {
 				float angle = ThunderModifier.SIDE_ANGLE * (1 + (i - targets.size()) / 2);
 				if (i % 2 == 1) angle = -angle;
-				LMProxy.spawnCloudGolemThunderRow(golem, main, angle, dmg);
+				LMProxy.spawnCloudGolemThunderRow(golem, main, angle, dmg, ax, ay, az);
 			}
 		}
 	}

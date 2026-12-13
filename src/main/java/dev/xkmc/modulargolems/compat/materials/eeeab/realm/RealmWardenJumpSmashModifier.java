@@ -146,7 +146,7 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 		// 砸地特效/范围都跟 anchor（实际落地的坐骑），属性判定仍用 golem。
 		EEEABProxy.realmWardenLeapImpactEffect(anchor, true);
 		// the ring of ground blocks goes up on the slam tick in both phases, not just the second one
-		EEEABProxy.realmWardenLeapRingShockWave(anchor);
+		EEEABProxy.realmWardenLeapRingShockWave(golem, anchor);
 		if (secondPhase) EEEABProxy.realmWardenLeapShock(anchor);
 		anchor.level().broadcastEntityEvent(anchor, EVENT_SLAM);
 		slamDamage(anchor, golem, secondPhase);

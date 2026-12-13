@@ -50,9 +50,9 @@ public class LineCloudAttackGoal extends BaseChargedRangedGoal {
 	protected void onCastStart(LivingEntity target) {
 		dropped = 0;
 		pending.clear();
-		var anchor = anchor();
-		baseX = anchor.getX();
-		baseZ = anchor.getZ();
+		// 远程发射类：云列从施法者自身发出，不锚到坐骑。
+		baseX = golem.getX();
+		baseZ = golem.getZ();
 		topY = target.getBoundingBox().maxY;
 		double ldx = target.getX() - baseX, ldz = target.getZ() - baseZ;
 		double llen = Math.sqrt(ldx * ldx + ldz * ldz);

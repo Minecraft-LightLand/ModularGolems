@@ -88,23 +88,15 @@ public class AncientRemnantLeapModifier extends GolemModifier implements Earthqu
 				float angle = anchor.getYRot() + 90 + i * 360F / count;
 				var dir = new Vec3(Math.cos(Math.toRadians(angle)), 0, Math.sin(Math.toRadians(angle)));
 				LivingEntity target = i < n ? targets.get(i) : null;
-				GolemCataProxy.spawnEarthQuakeTracking(anchor, dir, target);
+				GolemCataProxy.spawnEarthQuakeTracking(golem, anchor.position(), anchor.getYRot(), dir, target);
 			}
 			return;
 		}
-		// 冲击波实体从 anchor（实际落地的坐骑）发出：
-		// spawnEarthQuake 内部按实体的位置/朝向生成，传 golem 会让它们从乘客身上冒出来。
-		float yaw = anchor.getYRot(), pitch = anchor.getXRot();
+		// 冲击波从 anchor 的坐标发出、朝向用显式角度（不再靠临时旋转实体）。
 		for (int i = 0; i < count; i++) {
-			float angle = yaw + 90 + i * 360F / count;
-			anchor.setYRot(angle);
-			anchor.setXRot(0);
-			GolemCataProxy.spawnEarthQuake(anchor);
+			float angle = anchor.getYRot() + 90 + i * 360F / count;
+			GolemCataProxy.spawnEarthQuake(golem, anchor.position(), angle);
 		}
-		anchor.setYRot(yaw);
-		anchor.setXRot(pitch);
-		anchor.yBodyRot = yaw;
-		anchor.yHeadRot = yaw;
 	}
 
 	/**

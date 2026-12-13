@@ -95,9 +95,9 @@ public class EEEABProxy {
 		}
 	}
 
-	public static void spawnElectromagneticBurst(LivingEntity golem, int lv) {
+	public static void spawnElectromagneticBurst(LivingEntity caster, LivingEntity anchor, int lv) {
 		try {
-			EEEABProxyImpl.spawnElectromagneticBurst(golem, lv);
+			EEEABProxyImpl.spawnElectromagneticBurst(caster, anchor, lv);
 		} catch (Throwable t) {
 			failed("spawnElectromagneticBurst", t);
 		}
@@ -172,8 +172,12 @@ public class EEEABProxy {
 	}
 
 	public static void realmWardenLeapRingShockWave(LivingEntity golem) {
+		realmWardenLeapRingShockWave(golem, golem);
+	}
+
+	public static void realmWardenLeapRingShockWave(LivingEntity caster, LivingEntity anchor) {
 		try {
-			EEEABProxyImpl.realmWardenLeapRingShockWave(golem);
+			EEEABProxyImpl.realmWardenLeapRingShockWave(caster, anchor);
 		} catch (Throwable t) {
 			failed("realmWardenLeapRingShockWave", t);
 		}

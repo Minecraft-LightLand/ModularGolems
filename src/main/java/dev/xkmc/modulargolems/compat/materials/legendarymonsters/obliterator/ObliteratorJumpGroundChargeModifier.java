@@ -95,8 +95,9 @@ public class ObliteratorJumpGroundChargeModifier extends GolemModifier implement
 	public void performEarthQuake(AbstractGolemEntity<?, ?> golem, int level) {
 		// 乘客释放时落点在坐骑身上：坐标/朝向/粒子跟 anchor，属性仍用 golem。
 		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
-		float castYaw = anchor.getPersistentData().getFloat(KEY_CAST_YAW);
-		LMProxy.spawnObliteratorRoarSmashLanding(anchor, level, castYaw);
+		// castYaw 存在施法者 golem 上（performJump 里写的），读也从 golem 读，不能用 anchor（乘客时 anchor 上没有，会得到 0）。
+		float castYaw = golem.getPersistentData().getFloat(KEY_CAST_YAW);
+		LMProxy.spawnObliteratorRoarSmashLanding(golem, anchor, level, castYaw);
 		var data = golem.getPersistentData();
 		// 三阶段判定走 LMArmorHelper：穿湮灭胸甲时无视生命值要求，直接进入湮灭浩劫
 		if (LMArmorHelper.obliteratorPhaseThree(golem)) {
@@ -106,7 +107,7 @@ public class ObliteratorJumpGroundChargeModifier extends GolemModifier implement
 			data.putDouble(KEY_NUKE_X, anchor.getX());
 			data.putDouble(KEY_NUKE_Z, anchor.getZ());
 			data.putFloat(KEY_CAST_YAW, anchor.getYRot());
-			LMProxy.spawnObliteratorUltimateQuake(anchor, level);
+			LMProxy.spawnObliteratorUltimateQuake(golem, anchor, level);
 		} else {
 			// 开启落地后的窗口：可能再次起跳砸落 + 到 t45 若掉到阈值下再转浩劫
 			data.putInt(KEY_STAGE, 1);
@@ -171,7 +172,7 @@ public class ObliteratorJumpGroundChargeModifier extends GolemModifier implement
 			}
 			if (data.getBoolean(KEY_AIRBORNE) && golem.onGround() && ticks > SECOND_SMASH_TICK + 3) {
 				data.putBoolean(KEY_AIRBORNE, false);
-				LMProxy.spawnObliteratorRoarSmashLanding(anchor, level, castYaw);
+				LMProxy.spawnObliteratorRoarSmashLanding(golem, anchor, level, castYaw);
 				data.putInt(KEY_TICKS, 45);
 			}
 			if (ticks >= 45) {
@@ -182,7 +183,7 @@ public class ObliteratorJumpGroundChargeModifier extends GolemModifier implement
 					data.putDouble(KEY_NUKE_X, anchor.getX());
 					data.putDouble(KEY_NUKE_Z, anchor.getZ());
 					data.putFloat(KEY_CAST_YAW, anchor.getYRot());
-					LMProxy.spawnObliteratorUltimateQuake(anchor, level);
+					LMProxy.spawnObliteratorUltimateQuake(golem, anchor, level);
 				} else {
 					data.putInt(KEY_STAGE, 0);
 				}

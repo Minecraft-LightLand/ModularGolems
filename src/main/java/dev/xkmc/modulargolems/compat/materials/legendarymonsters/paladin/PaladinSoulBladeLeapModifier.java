@@ -59,9 +59,9 @@ public class PaladinSoulBladeLeapModifier extends GolemModifier implements Earth
 	public void performEarthQuake(AbstractGolemEntity<?, ?> golem, int level) {
 		// 乘客释放时落点在坐骑身上：坐标/范围/粒子跟 anchor，属性仍用 golem。
 		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
-		LMProxy.paladinSlamLanding(anchor, level);
+		LMProxy.paladinSlamLanding(golem, anchor, level);
 		if (LMArmorHelper.paladinFinalForm(golem)) {
-			LMProxy.paladinSlamSecond(anchor, level);
+			LMProxy.paladinSlamSecond(golem, anchor, level);
 		}
 	}
 

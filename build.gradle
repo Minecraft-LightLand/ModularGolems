@@ -222,9 +222,9 @@ dependencies {
         jarJar.ranged(it, "[0.2.25,)")
     }
 
-    implementation fg.deobf(jarJar("dev.xkmc.cataclysm_mux:cataclysm_mux:0.0.12")) {
+    implementation fg.deobf(jarJar("dev.xkmc.cataclysm_mux:cataclysm_mux:0.0.13")) {
         transitive = false
-        jarJar.ranged(it, "[0.0.10,)")
+        jarJar.ranged(it, "[0.0.13,)")
     }
 
     implementation fg.deobf("dev.xkmc.l2backpack:l2backpack:2.5.7-slim")

@@ -281,18 +281,19 @@ public class EEEABProxyImpl {
 		return laser;
 	}
 
-	public static void spawnElectromagneticBurst(LivingEntity golem, int lv) {
-		if (golem.level().isClientSide) return;
-		golem.playSound(SoundInit.REALM_WARDEN_SHAKE_GROUND.get(), 1.2F, 1.2F);
-		Vec3 look = golem.getForward().normalize();
-		Vec3 poundPos = golem.position().add(look.scale(2.25)).add(0, 0.2, 0);
-		float offset = (float) Math.toRadians(golem.getRandom().nextFloat() * 360.0F - 180.0F);
+	/** caster 决定弹体归属与伤害来源；anchor（最底层坐骑）决定位置与朝向。 */
+	public static void spawnElectromagneticBurst(LivingEntity caster, LivingEntity anchor, int lv) {
+		if (caster.level().isClientSide) return;
+		anchor.playSound(SoundInit.REALM_WARDEN_SHAKE_GROUND.get(), 1.2F, 1.2F);
+		Vec3 look = anchor.getForward().normalize();
+		Vec3 poundPos = anchor.position().add(look.scale(2.25)).add(0, 0.2, 0);
+		float offset = (float) Math.toRadians(anchor.getRandom().nextFloat() * 360.0F - 180.0F);
 		int n = 4 + lv * 2;
 		for (int i = 0; i < n; i++) {
-			float f1 = (float) (golem.getYRot() + (i + offset) * Math.PI * 2 / n);
+			float f1 = (float) (anchor.getYRot() + (i + offset) * Math.PI * 2 / n);
 			Vec3 spawnPos = new Vec3(poundPos.x, poundPos.y, poundPos.z);
 			float yawDeg = f1 * Mth.RAD_TO_DEG - 90.0F;
-			EntityElectromagnetic.shoot(golem.level(), golem, spawnPos, 2.0F, 10, 5, yawDeg, false);
+			EntityElectromagnetic.shoot(anchor.level(), caster, spawnPos, 2.0F, 10, 5, yawDeg, false);
 		}
 	}
 
@@ -397,12 +398,13 @@ public class EEEABProxyImpl {
 	 * Server side only: it spawns real {@code EntityFallingBlock} entities, and the damage is the caller's
 	 * business, so the returned entity list is deliberately ignored exactly as the original ignores it.
 	 */
-	public static void realmWardenLeapRingShockWave(LivingEntity golem) {
-		if (golem.level().isClientSide) return;
-		double yaw = Math.toRadians(golem.yBodyRot);
-		double x = Math.cos(yaw) * golem.getBbWidth(), z = Math.sin(yaw) * golem.getBbWidth();
-		ShockWaveUtils.doRingShockWave(golem, golem.position().add(x, 0, z), 2, 0.05F, false, 10);
-		ShockWaveUtils.doRingShockWave(golem, golem.position().subtract(x, 0, z), 2, 0.05F, false, 10);
+	/** caster 定伤害来源与攻击力；anchor（最底层坐骑）定位置与朝向。 */
+	public static void realmWardenLeapRingShockWave(LivingEntity caster, LivingEntity anchor) {
+		if (caster.level().isClientSide) return;
+		double yaw = Math.toRadians(anchor.yBodyRot);
+		double x = Math.cos(yaw) * anchor.getBbWidth(), z = Math.sin(yaw) * anchor.getBbWidth();
+		ShockWaveUtils.doRingShockWave(caster, anchor.position().add(x, 0, z), 2, 0.05F, false, 10);
+		ShockWaveUtils.doRingShockWave(caster, anchor.position().subtract(x, 0, z), 2, 0.05F, false, 10);
 	}
 
 	public static void realmWardenLeapImpactDamage(LivingEntity golem, LivingEntity target, float damage,

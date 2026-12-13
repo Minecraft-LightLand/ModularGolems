@@ -59,7 +59,7 @@ public class AnnihilatorElectromagneticModifier extends GolemModifier implements
 		// 乘客释放时落点在坐骑身上：坐标/范围/粒子跟 anchor，属性仍用 golem。
 		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
 		anchor.level().broadcastEntityEvent(anchor, EarthquakeHelper.FLAG);
-		EEEABProxy.spawnElectromagneticBurst(anchor, lv);
+		EEEABProxy.spawnElectromagneticBurst(golem, anchor, lv);
 	}
 
 	@Override
