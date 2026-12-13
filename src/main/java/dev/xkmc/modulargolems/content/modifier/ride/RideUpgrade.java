@@ -43,8 +43,8 @@ public class RideUpgrade extends AttributeGolemModifier {
 
 	@Override
 	public boolean fitsOn(GolemType<?, ?> type) {
-		// 只有狗型Golem才能装备这个坐骑升级
-		return type == GolemTypes.TYPE_DOG.get();
+		// 狗型与大型傀儡都可以装备这个坐骑升级
+		return type == GolemTypes.TYPE_DOG.get() || type == GolemTypes.TYPE_GOLEM.get();
 	}
 
 	@Override
