@@ -39,8 +39,10 @@ public class FierceWaveStompAttackGoal extends BaseChargedRangedGoal {
 
 	@Override
 	protected void onCastStart(LivingEntity target) {
-		// 起手锁定朝向，整招不再跟随目标转身（两次踏地共用同一朝向）
-		float yaw = (float) (Mth.atan2(-(target.getX() - golem.getX()), target.getZ() - golem.getZ()) * Mth.RAD_TO_DEG);
+		// 起手锁定朝向，整招不再跟随目标转身（两次踏地共用同一朝向）。
+		// 落点在 anchor（坐骑）上，朝向也必须从 anchor 指向目标 —— 否则乘客与坐骑朝向不同时会斜着放出。
+		var anchor = anchor();
+		float yaw = (float) (Mth.atan2(-(target.getX() - anchor.getX()), target.getZ() - anchor.getZ()) * Mth.RAD_TO_DEG);
 		castYaw = yaw;
 		golem.setYRot(yaw);
 		golem.yBodyRot = yaw;

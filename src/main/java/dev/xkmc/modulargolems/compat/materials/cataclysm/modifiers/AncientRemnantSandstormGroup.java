@@ -74,7 +74,7 @@ public class AncientRemnantSandstormGroup {
 		// 沙暴环生在落地位置：乘客释放时是最底层坐骑，不是乘客自己。
 		AbstractGolemEntity<?, ?> anchor = golem;
 		while (anchor.getVehicle() instanceof AbstractGolemEntity<?, ?> up) anchor = up;
-		var added = GolemCataProxy.spawnSandstormGroup(anchor, missing, LIFESPAN, BASE_RADIUS, speed);
+		var added = GolemCataProxy.spawnSandstormGroup(golem, anchor.position(), anchor.getYRot(), missing, LIFESPAN, BASE_RADIUS, speed);
 		storms.addAll(added);
 		for (int i = 0; i < added.size(); i++) assigned.add(null);
 	}

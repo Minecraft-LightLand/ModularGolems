@@ -18,7 +18,9 @@ public class PaladinSoulBlastAttackGoal extends BaseRangedAttackGoal {
 
 	@Override
 	protected boolean performAttack(LivingEntity target) {
-		LMProxy.paladinSoulShockwave(golem, lv);
+		// 地面释放类：震波从最底层坐骑脚下向外放射（乘客释放时不在乘客身上）。
+		var a = anchor();
+		LMProxy.paladinSoulShockwave(golem, lv, a.getX(), a.getY(), a.getZ());
 		return true;
 	}
 

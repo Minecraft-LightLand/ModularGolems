@@ -38,13 +38,13 @@ public class PaladinSoulBlastWaveAttackGoal extends BaseChargedRangedGoal {
 
 	@Override
 	protected void onCastStart(LivingEntity target) {
-		// 锁定起手朝向与圆心：整段冲击波固定在该点扩散
-		castYaw = (float) Math.toDegrees(Math.atan2(-(target.getX() - golem.getX()), target.getZ() - golem.getZ()));
+		// 锁定起手圆心与朝向：整段冲击波固定在该点扩散。
+		// 落点与朝向都取最底层坐骑，朝向从坐骑指向目标，避免乘客与坐骑朝向不同导致斜放。
+		var anchor = anchor();
+		castYaw = (float) Math.toDegrees(Math.atan2(-(target.getX() - anchor.getX()), target.getZ() - anchor.getZ()));
 		golem.setYRot(castYaw);
 		golem.yBodyRot = castYaw;
 		golem.yHeadRot = castYaw;
-		// 落点跟实际执行的地面实体（乘客释放时是最底层坐骑）。
-		var anchor = anchor();
 		centerX = anchor.getX();
 		centerZ = anchor.getZ();
 		nextRing = DISTANCE_START;

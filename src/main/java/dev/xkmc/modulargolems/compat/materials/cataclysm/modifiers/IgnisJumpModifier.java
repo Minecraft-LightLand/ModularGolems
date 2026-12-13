@@ -177,7 +177,7 @@ public class IgnisJumpModifier extends GolemModifier implements EarthquakeHelper
 		GolemCataProxy.ignisSmashBlocks(anchor, 2.0f, 1, 2.5f);
 		// 中心落点：只有脚下一小圈（本体 REINFORCED_SMASH 的 getBoundingBox().inflate(1.25) 一击），
 		// 大范围伤害由下面由内向外逐圈的震地承担，数值照本体 1.5×攻击 + 0.15×目标最大生命
-		GolemCataProxy.ignisAreaPunch(anchor, 1.25f, 360f);
+		GolemCataProxy.ignisAreaPunch(golem, anchor.position(), anchor.getYRot(), 1.25f, 360f);
 		// 由内向外逐圈震起方块（本体 tick 5..19 的 ShieldSmashDamage 序列），结束后自动接收束段
 		golem.setTransientState(KEY_SMASH_STEP, 0);
 		var self = anchor.position();

@@ -95,7 +95,8 @@ public class ScyllaAnchorSlamModifier extends GolemModifier implements Earthquak
 		}
 		// 风暴护腿：坠雷击的攻击范围 +N%（雷柱阵列的排布间距不变，只放大每根雷柱的判定）
 		float range = anchorSlamRangeScale(golem);
-		GolemCataProxy.scyllaFallingBurstAt(anchor, ans.x, ans.y, ans.z, bolts, range);
+		// 伤害归属/攻击力用施法者 golem，落点坐标用 anchor（坠雷击的该代理本就吃显式坐标，无需改 mux）。
+		GolemCataProxy.scyllaFallingBurstAt(golem, ans.x, ans.y, ans.z, bolts, range);
 		// 风暴护腿：完整形态（半血以下，或被风暴胸甲钉住）时额外触发一次闪电重砸
 		if (CataArmorHelper.stormLegs(golem) && CataArmorHelper.stormFinalForm(golem)) {
 			lightningSmash(golem, ans, range);
