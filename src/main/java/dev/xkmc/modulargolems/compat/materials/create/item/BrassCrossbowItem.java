@@ -43,7 +43,7 @@ public class BrassCrossbowItem extends MetalGolemBowItem {
 	@Override
 	public int getPullTime(LivingEntity user) {
 		int ans = super.getPullTime(user);
-		return isSteamPowered(user) ? Math.max(1, ans / 3) : ans;
+		return isSteamPowered(user) ? Math.max(1, ans / 4) : ans;
 	}
 
 	@Override
@@ -53,7 +53,7 @@ public class BrassCrossbowItem extends MetalGolemBowItem {
 
 	@Override
 	public int getShootCooldown(ItemStack stack) {
-		return 4;
+		return 5;
 	}
 
 	@Override
