@@ -72,9 +72,12 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 	@Override
 	public boolean canUse() {
 		if (!super.canUse()) return false;
-		// 滞空（大跳/冲锋起跳途中）或技能互斥锁未释放时，绝不能启动 hold goal；
+		// 大跳 / 冲锋 / 后撤进行中（技能占用锁）绝不能启动 hold goal，
 		// 否则会在半空抢占 melee goal，导致 tryJumpAttack 的落地结算永远跑不到（大跳卡死）。
-		if (!mob.onGround()) return false;
+		// <p>
+		// 判据用技能占用锁 {@code isBusy()}，<b>不要</b>用 {@code !onGround()}：后者会把
+		// 「被坐骑驮着 / 被击飞 / 走空 / 游泳」这些真滞空也挡掉 —— 骑乘时乘客 onGround 恒为 false，
+		// 会让傀儡骑上去就永久哑火（表现为「骑上去就只能用弓」）。
 		if (mob instanceof AbstractGolemEntity<?, ?> g && EarthquakeHelper.isBusy(g)) return false;
 		ItemStack stack = mob.getItemInHand(holder.getWeaponHand());
 		if (isMeleeOnly(stack)) {

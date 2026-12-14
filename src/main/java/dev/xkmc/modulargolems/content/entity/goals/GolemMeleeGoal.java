@@ -65,6 +65,7 @@ public class GolemMeleeGoal extends Goal implements IMeleeGoal {
 	 */
 	private boolean skillBusy;
 
+	@Override
 	public boolean isBusy() {
 		return skillBusy;
 	}
@@ -129,9 +130,13 @@ public class GolemMeleeGoal extends Goal implements IMeleeGoal {
 	}
 
 	private boolean shouldYieldToHold(LivingEntity target) {
-		// 跳跃/冲锋进行中（滞空、跳跃实例未清、或 busy 锁）先让它完成；
-		// 注意落地那一帧 canContinueToUse 先于 tick，必须靠 jump.isJumping() 挡住，否则掉地震结算。
-		if (!golem.onGround() || jump.isJumping() || EarthquakeHelper.isBusy(golem)) return false;
+		// 大跳 / 冲锋 / 后撤进行中先让它完成：注意落地那一帧 canContinueToUse 先于 tick，
+		// 必须靠 jump.isJumping() 挡住，否则掉地震结算。
+		// <p>
+		// 判据用技能占用锁（jump.isJumping() / isBusy()），<b>不要</b>用 {@code !onGround()}：
+		// 后者会把「被坐骑驮着 / 被击飞 / 走空 / 游泳」这些真滞空也误判成「技能进行中」，
+		// 让近战永不让位给 HOLD goal（骑乘时 HOLD 类武器完全不工作）。
+		if (jump.isJumping() || EarthquakeHelper.isBusy(golem)) return false;
 		ItemStack stack = golem.getMainHandItem();
 		var status = WeaponRegistry.HOLD.getProperties(stack);
 		if (status.isEmpty() || !status.get().isMelee()) return false;
