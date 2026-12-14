@@ -131,25 +131,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	/** 形态外观：0 默认 / 1 始终初始 / 2 始终最终 / 3 跟随生命值。仅影响渲染，不影响实际效果。 */
 	public static final EntityDataAccessor<Integer> FORM_APPEARANCE = GOLEM_DATA.define(SyncedData.INT, 0, "form_appearance");
 
-	/**
-	 * 光束「渐入 / 渐出」进度，0~5 每 tick ±1，渲染时换算成宽度（× 0.2 × 1.5）。
-	 * <p>
-	 * 复刻原版 Tremorzilla 的 {@code beamProgress}：它是纯客户端推演的普通字段，不是同步数据 ——
-	 * 开火状态 {@code BREATH_ATTACK} 本身是同步的，两侧各自按它推演即可，无需再同步进度。
-	 * 之前这里固定返回 1.0，光束一出现就是满粗；补上这段才有 5 tick 的生长/收缩动画。
-	 */
-	private float beamProgress, prevBeamProgress;
-
-	/**
-	 * 服务端把"正在使用哪只手"同步给客户端（0 = 未使用，1 = 主手，2 = 副手）。
-	 * <p>
-	 * vanilla 的 {@code DATA_LIVING_ENTITY_FLAGS} 不可靠：{@code startUsingItem} 只在服务端设 flag，
-	 * 而 {@code useItem} 字段不同步；客户端 {@code updatingUsingItem} 发现 {@code useItem} 为空就会
-	 * 调 {@code stopUsingItem} 把 flag 清掉，之后客户端 {@code isUsingItem()} 恒为 false——
-	 * 射线枪的光束、音效、充能消耗（都在 onUseTick / inventoryTick 里）于是完全不发生。
-	 * 这里用独立字段接管客户端的"使用中"状态，不再依赖 vanilla 那套。
-	 */
-
 	protected MoveControl waterMoveControl;
 
 	protected AbstractGolemEntity(EntityType<T> type, Level level) {
@@ -202,6 +183,15 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	public int specialAttackCoolDown = 0;
 	private double lastSize = 0;
 	private boolean sizeDirty = false;
+
+	/**
+	 * 光束「渐入 / 渐出」进度，0~5 每 tick ±1，渲染时换算成宽度（× 0.2 × 1.5）。
+	 * <p>
+	 * 复刻原版 Tremorzilla 的 {@code beamProgress}：它是纯客户端推演的普通字段，不是同步数据 ——
+	 * 开火状态 {@code BREATH_ATTACK} 本身是同步的，两侧各自按它推演即可，无需再同步进度。
+	 * 之前这里固定返回 1.0，光束一出现就是满粗；补上这段才有 5 tick 的生长/收缩动画。
+	 */
+	private float beamProgress, prevBeamProgress;
 
 	@Override
 	public SynchedEntityData entityData() {
