@@ -43,7 +43,7 @@ public class PaladinSoulBladeLeapModifier extends GolemModifier implements Earth
 
 	/**
 	 * 与其它大跳技能一致：朝目标方向真实起跳（抛物线跃向目标），不瞬移。
-	 * 落点由 {@code JumpAttackHelper} 检测落地后照常结算震地。
+	 * 落点由 {@code GolemJumpAttackGoal} 检测落地后照常结算震地。
 	 */
 	/**
 	 * 玩家骑乘时由客户端本地预测起跳（服务端再执行一次会和服务端目标算出不同的水平速度，

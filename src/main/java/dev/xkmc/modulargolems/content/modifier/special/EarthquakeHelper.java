@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.common.ForgeMod;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -164,6 +165,24 @@ public class EarthquakeHelper {
 			if (e instanceof AbstractGolemEntity<?, ?> p && hasAvailableJumpOwn(p)) return true;
 		}
 		return false;
+	}
+
+	/**
+	 * 现在能不能立刻对目标放一次大跳（有 EARTH_QUAKE 技能、冷却好、目标在跳跃射程内）。
+	 * <p>
+	 * {@code GolemJumpAttackGoal#canUse} 用本判据：条件与 {@code JumpAttackHelper#tryJumpAttack}
+	 * 的起跳分支一致，只是把「射程」按 melee 命中距离（{@code getAttackReachSqr}）折算。
+	 */
+	public static boolean canJumpNow(AbstractGolemEntity<?, ?> golem, LivingEntity target) {
+		AbstractGolemEntity<?, ?> mover = golem.getVehicle() instanceof AbstractGolemEntity<?, ?> dog ? dog : golem;
+		if (!golem.hasFlag(GolemFlags.EARTH_QUAKE) && !mover.hasFlag(GolemFlags.EARTH_QUAKE)) return false;
+		if (mover.isInFluidType() || !mover.onGround()) return false;
+		if (golem.hasPlayerPassenger()) return false;
+		if (golem.getVehicle() instanceof AbstractGolemEntity<?, ?> mv && mv.hasPlayerPassenger()) return false;
+		double reach = golem.getAttributeValue(ForgeMod.ENTITY_REACH.get());
+		double reachSqr = reach * reach + target.getBbWidth();
+		double distSqr = golem.getPerceivedTargetDistanceSquareForMeleeAttack(target);
+		return findInstance(golem, target, distSqr - reachSqr) != null;
 	}
 
 	private static boolean hasAvailableJumpOwn(AbstractGolemEntity<?, ?> golem) {
