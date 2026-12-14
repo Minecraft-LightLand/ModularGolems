@@ -233,7 +233,9 @@ public class GolemMeleeGoal extends Goal implements IMeleeGoal {
 		// 于是近战 goal 无条件后撤 —— 冲锋/大跳进不了身、贴上了也打不着，
 		// 表现就是「一直后退、不放技能、也不近战」。
 		// 它同时覆盖「手持射线枪这类纯远程武器」的情况：那时确实该保持距离。
-		boolean hasRange = golem.shouldAvoidMelee() || EarthquakeHelper.shouldRetreat(golem, target, dist, end);
+		// 大跳的「太近要后撤」已交给 GolemJumpAttackGoal 的后撤步处理，这里不再包含 shouldRetreat
+		// （否则后撤步落地后 melee goal 恢复 tick 会再 strafe 一次，看起来像连续后撤步两下）。
+		boolean hasRange = golem.shouldAvoidMelee();
 		// end 约等于攻击触及距离；只在 > 1 格时才允许后撤拉扯（原来阈值 2.4）。
 		// 阈值过大会让触及距离较短的傀儡永远不进入拉扯。
 		if (dist < far && end > 1.0 || hasRange) {

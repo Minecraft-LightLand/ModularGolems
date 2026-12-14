@@ -2,7 +2,6 @@ package dev.xkmc.modulargolems.content.modifier.special;
 
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.common.GolemFlags;
-import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -30,6 +29,9 @@ public class GolemJumpAttackGoal extends Goal {
 	private int startJumpingTime = 0;
 	private boolean busyPrev;
 
+	private BackstepHelper step;
+	private boolean stepAirborne;
+
 	public GolemJumpAttackGoal(AbstractGolemEntity<?, ?> golem) {
 		this.golem = mover = golem;
 		this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
@@ -46,7 +48,7 @@ public class GolemJumpAttackGoal extends Goal {
 
 	@Override
 	public boolean canContinueToUse() {
-		return ins != null;
+		return ins != null || step != null;
 	}
 
 	@Override
@@ -65,6 +67,11 @@ public class GolemJumpAttackGoal extends Goal {
 			EarthquakeHelper.setBusy(golem, false);
 			busyPrev = false;
 		}
+		if (step != null) {
+			step.cancel();
+			step = null;
+		}
+		stepAirborne = false;
 	}
 
 	@Override
@@ -72,7 +79,40 @@ public class GolemJumpAttackGoal extends Goal {
 		tickJumpState();
 		LivingEntity target = golem.getTarget();
 		if (target == null) return;
-		tryJumpAttack(target, golem.getPerceivedTargetDistanceSquareForMeleeAttack(target));
+		if (step != null) {
+			tickBackstep();
+			return;
+		}
+		double distSqr = golem.getPerceivedTargetDistanceSquareForMeleeAttack(target);
+		// 目标贴近时先用后撤步跳开，而不是原地起跳。触发距离照冲锋技能：BackstepHelper.canUseMelee。
+		if (ins == null && startBackstep(target)) return;
+		tryJumpAttack(target, distSqr);
+	}
+
+	/** 后撤步的每 tick 推进。返回 true 表示还在后撤步中。 */
+	private boolean tickBackstep() {
+		if (!stepAirborne) {
+			// 起跳那一帧实体还没真正离地，先等它离地再开始判落地
+			if (step.isAirborne()) stepAirborne = true;
+			return true;
+		}
+		if (step.tick()) {
+			step = null;
+			stepAirborne = false;
+			return false;
+		}
+		return true;
+	}
+
+	/** 目标贴近时的后撤步。距离与触发判定都照冲锋技能（{@code BaseChargeGoal.chargeBackstep} / {@code canUseMelee}）。 */
+	private boolean startBackstep(LivingEntity target) {
+		if (step != null) return false;
+		BackstepHelper b = new BackstepHelper(golem, BackstepHelper.DEFAULT_DISTANCE, BackstepHelper.DEFAULT_HEIGHT);
+		if (!b.canUseMelee(target)) return false;
+		step = b;
+		stepAirborne = false;
+		b.start();
+		return true;
 	}
 
 	/** 每 tick 的状态推进（原 {@code JumpAttackHelper#tick}）：技能锁、下落加速、wasFalling。 */
