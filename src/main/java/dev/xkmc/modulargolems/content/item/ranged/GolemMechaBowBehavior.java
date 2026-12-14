@@ -5,6 +5,7 @@ import dev.xkmc.mob_weapon_api.api.projectile.ProjectileProperties;
 import dev.xkmc.mob_weapon_api.util.ShootUtils;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
 import dev.xkmc.modulargolems.content.entity.targeting.TargetManager;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -37,9 +38,10 @@ public class GolemMechaBowBehavior extends GolemBowBehavior {
 				shoot(user, bow, power, arrowStack, true, list.get(i));
 			}
 		}
-		user.user().playSound(SoundEvents.ARROW_SHOOT, 1.0F, 1.0F / (user.user().getRandom().nextFloat() * 0.4F + 0.8F));
+		SoundEvent shoot = stack.getItem() instanceof MetalGolemBowItem bowItem ? bowItem.getShootSound() : SoundEvents.ARROW_SHOOT;
+		user.user().playSound(shoot, 1.0F, 1.0F / (user.user().getRandom().nextFloat() * 0.4F + 0.8F));
 		if (!infinite) arrowStack.shrink(1);
-		return 10;
+		return stack.getItem() instanceof MetalGolemBowItem bowItem ? bowItem.getShootCooldown(stack) : 10;
 	}
 
 	private List<LivingEntity> getPreferableTargets(MetalGolemEntity golem, int range, double span) {

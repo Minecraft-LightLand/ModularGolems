@@ -24,7 +24,9 @@
 	},
 	"item.modulargolems": {
 		"coating": "镀层升级",
-		"push": "机械手升级"
+		"push": "机械手升级",
+		"mechanical_arm": "维修机械手",
+		"brass_mechanical_crossbow": "黄铜机械弩"
 	},
 	"effect.modulargolems": {
 		"mechanical_force": "工业长路",

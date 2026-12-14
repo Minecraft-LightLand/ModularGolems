@@ -9,6 +9,7 @@ import dev.xkmc.l2complements.init.L2Complements;
 import dev.xkmc.l2complements.init.data.TagGen;
 import dev.xkmc.modulargolems.compat.materials.create.arm.ArmAttachmentItem;
 import dev.xkmc.modulargolems.compat.materials.create.automation.DummyFurnace;
+import dev.xkmc.modulargolems.compat.materials.create.item.BrassCrossbowItem;
 import dev.xkmc.modulargolems.compat.materials.create.modifier.*;
 import dev.xkmc.modulargolems.content.core.StatFilterType;
 import dev.xkmc.modulargolems.content.item.upgrade.SimpleUpgradeItem;
@@ -23,6 +24,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.item.Item;
+import net.minecraftforge.client.model.generators.ModelFile;
 import net.minecraftforge.fml.ModList;
 
 import static dev.xkmc.modulargolems.init.registrate.GolemItems.regModUpgrade;
@@ -44,6 +46,7 @@ public class CreateCompatRegistry {
 	public static final ItemEntry<SimpleUpgradeItem> UP_COATING, UP_PUSH;
 	public static final ItemEntry<DummyFurnace> DUMMY;
 	public static final ItemEntry<ArmAttachmentItem> ARM;
+	public static final ItemEntry<BrassCrossbowItem> BRASS_CROSSBOW;
 
 	public static final TagKey<Item> CARDBOARD = ItemTags.create(ModularGolems.loc("cardboard"));
 
@@ -74,6 +77,10 @@ public class CreateCompatRegistry {
 		ARM = ModularGolems.REGISTRATE.item("mechanical_arm", ArmAttachmentItem::new)
 				.model((ctx, pvd) -> pvd.generated(ctx, loc("item/equipments/" + ctx.getName())))
 				.lang("Mechanic Repair Arm").register();
+
+		BRASS_CROSSBOW = ModularGolems.REGISTRATE.item("brass_mechanical_crossbow", p -> new BrassCrossbowItem(p, 20, 3))
+				.model((ctx, pvd) -> pvd.getBuilder(ctx.getName()).parent(new ModelFile.UncheckedModelFile("builtin/entity")))
+				.lang("Brass Mechanical Crossbow").register();
 	}
 
 	private static <T extends MobEffect> RegistryEntry<T> genEffect(String name, NonNullSupplier<T> sup, String desc) {
