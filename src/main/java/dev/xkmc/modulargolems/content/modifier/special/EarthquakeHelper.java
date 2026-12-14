@@ -238,11 +238,6 @@ public class EarthquakeHelper {
 		return null;
 	}
 
-	public static boolean shouldRetreat(AbstractGolemEntity<?, ?> golem, LivingEntity target, double dist, double reach) {
-		return golem.hasFlag(GolemFlags.EARTH_QUAKE) && dist < reach + 4 &&
-				EarthquakeHelper.findInstance(golem, target, dist * dist - reach * reach + 4) != null;
-	}
-
 	/**
 	 * @param owner 技能的<b>拥有者</b>：冷却、护甲加成、攻击力都取自它。
 	 * @param mover 实际执行这次跳跃的实体；{@code null} 表示就是 {@code owner} 自己。
