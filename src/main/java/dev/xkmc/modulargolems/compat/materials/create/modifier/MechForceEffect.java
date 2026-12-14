@@ -7,12 +7,15 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
+import java.util.UUID;
+
 public class MechForceEffect extends InherentEffect {
+
+	public static final UUID UUID = MathHelper.getUUIDFromString("modulargolems:mech_force");
 
 	public MechForceEffect(MobEffectCategory category, int color) {
 		super(category, color);
-		var uuid = MathHelper.getUUIDFromString("modulargolems:mech_force");
-		addAttributeModifier(Attributes.ATTACK_DAMAGE, uuid.toString(), 0.2, AttributeModifier.Operation.MULTIPLY_BASE);
+		addAttributeModifier(Attributes.ATTACK_DAMAGE, UUID.toString(), 0.2, AttributeModifier.Operation.MULTIPLY_BASE);
 	}
 
 	@Override

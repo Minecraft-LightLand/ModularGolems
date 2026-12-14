@@ -7,12 +7,15 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
+import java.util.UUID;
+
 public class MechMobileEffect extends InherentEffect {
+
+	public static final UUID UUID = MathHelper.getUUIDFromString("modulargolems:mech_mobility");
 
 	public MechMobileEffect(MobEffectCategory category, int color) {
 		super(category, color);
-		var uuid = MathHelper.getUUIDFromString("modulargolems:mech_mobility");
-		addAttributeModifier(Attributes.MOVEMENT_SPEED, uuid.toString(), 0.2, AttributeModifier.Operation.MULTIPLY_BASE);
+		addAttributeModifier(Attributes.MOVEMENT_SPEED, UUID.toString(), 0.2, AttributeModifier.Operation.MULTIPLY_BASE);
 	}
 
 	@Override

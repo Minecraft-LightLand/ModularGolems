@@ -5,6 +5,7 @@ import com.google.common.collect.Multimap;
 import dev.xkmc.l2library.util.math.MathHelper;
 import dev.xkmc.modulargolems.content.client.armor.GolemModelPaths;
 import dev.xkmc.modulargolems.content.client.weapon.IEntityModelWeapon;
+import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
 import dev.xkmc.modulargolems.content.item.equipments.IGolemEquipmentItem;
 import dev.xkmc.modulargolems.init.data.MGLangData;
@@ -13,6 +14,8 @@ import dev.xkmc.modulargolems.init.registrate.GolemTypes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -77,6 +80,16 @@ public class MetalGolemBowItem extends BowItem implements IGolemEquipmentItem, I
 		return (int) (40 / val);
 	}
 
+	/** 发射音效。弩类武器可覆写为 {@code SoundEvents.CROSSBOW_SHOOT}。 */
+	public SoundEvent getShootSound() {
+		return SoundEvents.ARROW_SHOOT;
+	}
+
+	/** 发射后的攻击间隔（tick）。机械弓默认 10，可按物品覆写。 */
+	public int getShootCooldown(ItemStack stack) {
+		return 10;
+	}
+
 	protected int getPiercing(ItemStack stack, @Nullable MetalGolemEntity e) {
 		return baseline / 10 + stack.getEnchantmentLevel(Enchantments.PIERCING);
 	}
@@ -122,7 +135,9 @@ public class MetalGolemBowItem extends BowItem implements IGolemEquipmentItem, I
 
 	@Override
 	public float getAnimationTick(LivingEntity user, ItemStack stack, InteractionHand hand) {
-		return 10f * user.getTicksUsingItem() / getPullTime(user);
+		// 傀儡的 useItem 状态是自定义同步的，vanilla 的 getTicksUsingItem() 客户端恒为 0（动画只看 speed*pTick 会来回抖）。
+		int ticks = user instanceof AbstractGolemEntity<?, ?> golem ? golem.getClientUseTick() : user.getTicksUsingItem();
+		return 10f * ticks / getPullTime(user);
 	}
 
 	@Override
