@@ -79,15 +79,11 @@ public class GolemMeleeGoal extends Goal implements IMeleeGoal {
 	private double lastDist;
 	private double timeNoMovement;
 
-	private final JumpAttackHelper jump;
-
 	private int activeRepathTime = 0;
-
 	public GolemMeleeGoal(AbstractGolemEntity<?, ?> entity) {
 		golem = entity;
 		speedModifier = 1;
 		pathingTarget = true;
-		jump = new JumpAttackHelper(entity);
 		this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
 	}
 
@@ -130,13 +126,11 @@ public class GolemMeleeGoal extends Goal implements IMeleeGoal {
 	}
 
 	private boolean shouldYieldToHold(LivingEntity target) {
-		// 大跳 / 冲锋 / 后撤进行中先让它完成：注意落地那一帧 canContinueToUse 先于 tick，
-		// 必须靠 jump.isJumping() 挡住，否则掉地震结算。
-		// <p>
-		// 判据用技能占用锁（jump.isJumping() / isBusy()），<b>不要</b>用 {@code !onGround()}：
+		// 冲锋 / 后撤 / 大跳进行中（技能占用锁）先让它完成。
+		// 判据用技能占用锁，<b>不要</b>用 {@code !onGround()}：
 		// 后者会把「被坐骑驮着 / 被击飞 / 走空 / 游泳」这些真滞空也误判成「技能进行中」，
 		// 让近战永不让位给 HOLD goal（骑乘时 HOLD 类武器完全不工作）。
-		if (jump.isJumping() || EarthquakeHelper.isBusy(golem)) return false;
+		if (EarthquakeHelper.isBusy(golem)) return false;
 		ItemStack stack = golem.getMainHandItem();
 		var status = WeaponRegistry.HOLD.getProperties(stack);
 		if (status.isEmpty() || !status.get().isMelee()) return false;
@@ -192,7 +186,7 @@ public class GolemMeleeGoal extends Goal implements IMeleeGoal {
 		return true;
 	}
 
-	protected void resetAttackCooldown() {
+	public void resetAttackCooldown() {
 		this.ticksUntilNextAttack = getMeleeInterval();
 	}
 
@@ -226,7 +220,6 @@ public class GolemMeleeGoal extends Goal implements IMeleeGoal {
 		double dist = golem.getPerceivedTargetDistanceSquareForMeleeAttack(target);
 		tickMove(target, dist);
 		checkAndPerformAttack(target, dist);
-		jump.tick();
 	}
 
 	protected void tickMove(LivingEntity target, double distSqr) {
@@ -240,7 +233,7 @@ public class GolemMeleeGoal extends Goal implements IMeleeGoal {
 		// 于是近战 goal 无条件后撤 —— 冲锋/大跳进不了身、贴上了也打不着，
 		// 表现就是「一直后退、不放技能、也不近战」。
 		// 它同时覆盖「手持射线枪这类纯远程武器」的情况：那时确实该保持距离。
-		boolean hasRange = golem.shouldAvoidMelee() || jump.shouldRetreat(target, dist, end);
+		boolean hasRange = golem.shouldAvoidMelee() || EarthquakeHelper.shouldRetreat(golem, target, dist, end);
 		// end 约等于攻击触及距离；只在 > 1 格时才允许后撤拉扯（原来阈值 2.4）。
 		// 阈值过大会让触及距离较短的傀儡永远不进入拉扯。
 		if (dist < far && end > 1.0 || hasRange) {
@@ -322,10 +315,6 @@ public class GolemMeleeGoal extends Goal implements IMeleeGoal {
 	}
 
 	protected void doRealAttack(LivingEntity target, double distSqr) {
-		if (isTimeToAttack()) {
-			if (jump.tryJumpAttack(this, target, distSqr)) return;
-		}
-		if (jump.preventAttack()) return;
 		double d0 = this.getAttackReachSqr(target);
 		if (distSqr <= d0 && this.ticksUntilNextAttack <= 0) {
 			this.resetAttackCooldown();

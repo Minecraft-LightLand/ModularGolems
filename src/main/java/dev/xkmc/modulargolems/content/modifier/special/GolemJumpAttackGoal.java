@@ -1,29 +1,82 @@
-package dev.xkmc.modulargolems.content.entity.goals;
+package dev.xkmc.modulargolems.content.modifier.special;
 
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.common.GolemFlags;
 import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.goal.Goal;
 
-public class JumpAttackHelper {
+import java.util.EnumSet;
+
+/**
+ * 大跳（{@link EarthquakeHelper.Modifier}）的独立 Goal。
+ * <p>
+ * 以前大跳不是 Goal：入口藏在 {@code GolemMeleeGoal.doRealAttack} 的 {@code jump.tryJumpAttack}，
+ * 只要 melee goal 被让位（近战 HOLD 武器如绞肉锯、instant goal 等），melee goal 不 tick，
+ * 大跳就永远放不出来。抽成独立 Goal 后，它跟其它技能 Goal 一样由 goalSelector 按优先级调度，
+ * 不再被 melee goal 的让位连累。
+ */
+public class GolemJumpAttackGoal extends Goal {
 
 	private static final int JUMP_MAX_TIME = 60;
 	private static final float IMPACT_SPEED = 0.05f, THRESHOLD = 0.01f;
 
 	private final AbstractGolemEntity<?, ?> golem;
-	private AbstractGolemEntity<?, ?> mover;
 
+	private AbstractGolemEntity<?, ?> mover;
 	private EarthquakeHelper.Instance ins = null;
 	private double wasFalling;
 	private int startJumpingTime = 0;
 	private boolean busyPrev;
 
-	public JumpAttackHelper(AbstractGolemEntity<?, ?> golem) {
+	public GolemJumpAttackGoal(AbstractGolemEntity<?, ?> golem) {
 		this.golem = mover = golem;
+		this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
 	}
 
+	@Override
+	public boolean canUse() {
+		if (ins != null) return false;
+		if (golem.meleeGoal == null) return false;
+		LivingEntity target = golem.getTarget();
+		if (target == null || !target.isAlive()) return false;
+		return EarthquakeHelper.canJumpNow(golem, target);
+	}
+
+	@Override
+	public boolean canContinueToUse() {
+		return ins != null;
+	}
+
+	@Override
+	public boolean requiresUpdateEveryTick() {
+		return true;
+	}
+
+	@Override
+	public void stop() {
+		// 被更高优先级 Goal 抢占等中断：作废这次大跳（不结算），并释放技能锁
+		if (ins != null) {
+			ins = null;
+			golem.setLeapActive(false);
+		}
+		if (busyPrev) {
+			EarthquakeHelper.setBusy(golem, false);
+			busyPrev = false;
+		}
+	}
+
+	@Override
 	public void tick() {
+		tickJumpState();
+		LivingEntity target = golem.getTarget();
+		if (target == null) return;
+		tryJumpAttack(target, golem.getPerceivedTargetDistanceSquareForMeleeAttack(target));
+	}
+
+	/** 每 tick 的状态推进（原 {@code JumpAttackHelper#tick}）：技能锁、下落加速、wasFalling。 */
+	private void tickJumpState() {
 		mover = golem.getVehicle() instanceof AbstractGolemEntity<?, ?> dog ? dog : golem;
 		if (ins != null && ins.owner() != golem && ins.owner() != mover) ins = null;
 		// 滞空期间持有共用技能锁，一落地就释放，避免另一个离地技能叠上来
@@ -40,8 +93,7 @@ public class JumpAttackHelper {
 				Math.min(wasFalling, mover.getDeltaMovement().y) : 0;
 	}
 
-
-	public boolean tryJumpAttack(GolemMeleeGoal goal, LivingEntity target, double distSqr) {
+	private boolean tryJumpAttack(LivingEntity target, double distSqr) {
 		// 玩家正在操控时，大跳只能由玩家按键触发，AI 不许自己起跳。
 		// ① 自己是玩家骑着的坐骑；② 自己是"玩家骑着的坐骑"身上的傀儡乘客（其 AI 会把大跳作用到坐骑身上）。
 		if (golem.hasPlayerPassenger()) return false;
@@ -60,7 +112,7 @@ public class JumpAttackHelper {
 		// 只在真正落地时结算。用 hit 会让上升途中擦到目标碰撞箱就提前触发，
 		// 结果是技能在半空炸开、傀儡却还在往上飞
 		if (ins != null && valid) {
-			goal.resetAttackCooldown();
+			golem.meleeGoal.resetAttackCooldown();
 			ins.modifier().performEarthQuake(ins.owner(), ins.lv());
 			ins.modifier().onEarthQuakeLanded(ins.owner(), ins.lv());
 			// 震地真正打出去了，此时才进入冷却。
@@ -71,7 +123,7 @@ public class JumpAttackHelper {
 			return true;
 		}
 		if (ins == null && valid) {
-			double d0 = goal.getAttackReachSqr(target);
+			double d0 = golem.meleeGoal.getAttackReachSqr(target);
 			ins = EarthquakeHelper.findInstance(golem, target, distSqr - d0);
 			if (ins != null) {
 				if (!mover.level().isClientSide) mover.playSound(SoundEvents.GOAT_LONG_JUMP, 1.0F, 1.0F);
@@ -87,18 +139,6 @@ public class JumpAttackHelper {
 			}
 		}
 		return false;
-	}
-
-	public boolean isJumping() {
-		return ins != null;
-	}
-
-	public boolean preventAttack() {
-		return ins != null && !mover.onGround() && golem.tickCount - startJumpingTime < JUMP_MAX_TIME;
-	}
-
-	public boolean shouldRetreat(LivingEntity target, double dist, double end) {
-		return EarthquakeHelper.shouldRetreat(golem, target, dist, end);
 	}
 
 }

@@ -25,6 +25,7 @@ import dev.xkmc.modulargolems.content.item.ranged.CannonPoseUtil;
 import dev.xkmc.modulargolems.content.item.upgrade.IUpgradeItem;
 import dev.xkmc.modulargolems.content.item.wand.GolemTransportHandler;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
+import dev.xkmc.modulargolems.content.modifier.special.GolemJumpAttackGoal;
 import dev.xkmc.modulargolems.init.advancement.GolemTriggers;
 import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.init.data.MGLangData;
@@ -933,6 +934,9 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		meleeGoal = new GolemMeleeGoal(this);
 		this.goalSelector.addGoal(0, new GolemFloatGoal(this));
 		this.goalSelector.addGoal(1, new TeleportToOwnerGoal(this));
+		// 大跳是独立 Goal：优先级 1（要能压过 hold(2) / melee(3) / instant(2)），占 MOVE+LOOK。
+		// 以前它挂在 GolemMeleeGoal.doRealAttack 里，melee goal 被让位就永远放不出。
+		this.goalSelector.addGoal(1, new GolemJumpAttackGoal(this));
 		this.goalSelector.addGoal(4, new FollowOwnerGoal(this));
 		this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0F));
 		this.goalSelector.addGoal(8, new GolemRandomStrollGoal(this));
