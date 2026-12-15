@@ -57,8 +57,8 @@ public class SonicCannonItem extends GolemEquipmentItem implements IEntityModelW
 
 	@Override
 	public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> list, TooltipFlag flag) {
+		super.appendHoverText(stack, level, list, flag);
 		list.add(MGLangData.SONIC_CANNON.get());
 		list.add(MGLangData.SONIC_CANNON_RESONANCE.get());
-		super.appendHoverText(stack, level, list, flag);
 	}
 }

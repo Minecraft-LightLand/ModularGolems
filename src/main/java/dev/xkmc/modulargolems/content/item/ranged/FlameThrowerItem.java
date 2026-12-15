@@ -118,11 +118,11 @@ public class FlameThrowerItem extends ProjectileWeaponItem implements IGenericSh
 
 	@Override
 	public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> list, TooltipFlag flag) {
+		list.add(MGLangData.SHOULDER_WEAPON.get());
 		list.add(MGLangData.FLAMETHROWER.get());
 		list.add(MGLangData.FLAMETHROWER_TNT.get());
 		list.add(MGLangData.FLAMETHROWER_FIRECHARGE.get());
 		list.add(MGLangData.FLAMETHROWER_FLAME.get());
-		list.add(MGLangData.SHOULDER_WEAPON.get());
 	}
 
 	@Override

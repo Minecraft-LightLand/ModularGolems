@@ -54,7 +54,7 @@ public class BeaconCannonItem extends ShouldWeaponItem implements IGenericShould
 
 	@Override
 	public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> list, TooltipFlag flag) {
-		list.add(MGLangData.BEACON_CANNON.get());
 		super.appendHoverText(stack, level, list, flag);
+		list.add(MGLangData.BEACON_CANNON.get());
 	}
 }

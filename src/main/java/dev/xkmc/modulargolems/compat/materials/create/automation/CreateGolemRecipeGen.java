@@ -56,6 +56,19 @@ public class CreateGolemRecipeGen {
 				.key('D', GolemItems.GOLEM_TEMPLATE)
 				.key('E', AllBlocks.GEARBOX)
 				.build(pvd);
+
+		new MechanicalCraftingRecipeBuilder(CreateCompatRegistry.BRASS_CROSSBOW.get(), 1)
+				.patternLine("  BBC")
+				.patternLine(" BPCT")
+				.patternLine("BPCB ")
+				.patternLine("BCBP ")
+				.patternLine("CT   ")
+				.whenModLoaded(CreateDispatch.MODID)
+				.key('B', AllTags.forgeItemTag("ingots/brass"))
+				.key('P', AllItems.PRECISION_MECHANISM.get())
+				.key('C', Items.CHAIN)
+				.key('T', GolemItems.GOLEM_TEMPLATE)
+				.build(pvd);
 	}
 
 	private static void genSpecialRecipes(RegistrateRecipeProvider pvd) {

@@ -5,17 +5,23 @@ import dev.xkmc.modulargolems.compat.materials.create.client.BrassCrossbowBEWLR;
 import dev.xkmc.modulargolems.compat.materials.create.modifier.MechForceEffect;
 import dev.xkmc.modulargolems.compat.materials.create.modifier.MechMobileEffect;
 import dev.xkmc.modulargolems.content.client.armor.GolemModelPaths;
-import dev.xkmc.modulargolems.content.item.ranged.MetalGolemBowItem;
+import dev.xkmc.modulargolems.content.item.ranged.MetalGolemMechaBowItem;
+import dev.xkmc.modulargolems.init.data.MGLangData;
+import net.minecraft.ChatFormatting;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -24,7 +30,7 @@ import java.util.function.Consumer;
  * 蒸汽动力（{@link CreateCompatRegistry#EFF_MOBILE} / {@link CreateCompatRegistry#EFF_FORCE}）生效期间
  * 射速大幅提高（pull time 减半），判定与「风驰天下」的冷却减半相同。
  */
-public class BrassCrossbowItem extends MetalGolemBowItem {
+public class BrassCrossbowItem extends MetalGolemMechaBowItem {
 
 	public BrassCrossbowItem(Properties properties, int baseline, int atk) {
 		super(properties, baseline, atk);
@@ -54,6 +60,26 @@ public class BrassCrossbowItem extends MetalGolemBowItem {
 	@Override
 	public int getShootCooldown(ItemStack stack) {
 		return 4;
+	}
+
+	/** 默认 5 发。 */
+	@Override
+	public int getBaseShoot(ItemStack stack) {
+		return 5;
+	}
+
+	/** 每级多重射击 +3 发（默认 5 → 多重射击 I 为 8 发）。 */
+	@Override
+	public int getMultishotBonus() {
+		return 3;
+	}
+
+	@Override
+	public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> list, TooltipFlag flag) {
+		// super 先给出“只对大型傀儡生效”与弓的固有数值，保证它永远在最上面
+		super.appendHoverText(stack, level, list, flag);
+		list.add(MGLangData.MECHANICAL_ENGINE_BOOST.get(Component.translatable(CreateCompatRegistry.BODY.get().getDescriptionId())
+				.withStyle(ChatFormatting.LIGHT_PURPLE)));
 	}
 
 	@Override

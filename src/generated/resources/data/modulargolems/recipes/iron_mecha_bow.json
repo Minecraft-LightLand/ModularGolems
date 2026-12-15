@@ -13,9 +13,9 @@
     }
   },
   "pattern": [
-    "CII",
-    "BCI",
-    "IBC"
+    "IIC",
+    "ICB",
+    "CBI"
   ],
   "result": {
     "item": "modulargolems:iron_mecha_bow"

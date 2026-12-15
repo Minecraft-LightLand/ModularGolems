@@ -42,11 +42,11 @@ public class MetalGolemBeaconItem extends MetalGolemArmorItem implements TickEqu
 
 	@Override
 	public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> list, TooltipFlag flag) {
+		super.appendHoverText(stack, level, list, flag);
 		list.add(MGLangData.BEACON_BOOTS.get(
 				effDesc(MobEffects.DAMAGE_BOOST, 1),
 				effDesc(MobEffects.DAMAGE_RESISTANCE, 1)
 		));
-		super.appendHoverText(stack, level, list, flag);
 	}
 
 	@Override
