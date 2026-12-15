@@ -1,7 +1,10 @@
 package dev.xkmc.modulargolems.compat.materials.iceandfire.proxy;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import org.jetbrains.annotations.Nullable;
@@ -98,6 +101,24 @@ public interface IAFProxy {
 	@Nullable
 	default SoundEvent breathSound(DragonKind kind) {
 		return null;
+	}
+
+	/**
+	 * 画一条雷龙吐息的闪电束（复刻 {@code RenderLightningDragon.render}）。
+	 * <p>
+	 * <b>必须由实现类自己画</b>：Alex 版是 {@code com.github.alexthe666.iceandfire.client.particle.LightningRender}，
+	 * CE 版是 {@code com.iafenvoy.iceandfire.particle.LightningRender}，两者类名相同、包名不同。
+	 * 渲染器里直接 import 任意一边，另一个版本就会在构造渲染器时抛 {@code NoClassDefFoundError} 崩客户端。
+	 * <p>
+	 * 顶点是世界坐标，而实体渲染的 pose 原点在实体位置，实现里必须自己平移到世界原点。
+	 *
+	 * @param owner      用来区分不同闪电束的 key（同一渲染器实例会被多条闪电复用）
+	 * @param from       起点
+	 * @param to         终点
+	 * @param partialTick 渲染插值
+	 */
+	default void renderLightning(Object owner, Vec3 from, Vec3 to, float size, float partialTick,
+			PoseStack stack, MultiBufferSource source) {
 	}
 
 	/** 龙种。用于把三个技能的分支收在一处。 */

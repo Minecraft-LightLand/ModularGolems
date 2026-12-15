@@ -92,7 +92,10 @@ public class DragonChargeRenderer extends EntityRenderer<DragonChargeEntity> {
 
 	private void renderSpiritLayer(Object modelObj, PoseStack stack, VertexConsumer consumer, int light,
 			float yRot, float age, float yOffset, float pivotY, float spin, float scale) {
-		if (!(modelObj instanceof com.github.alexthe666.iceandfire.client.model.ModelDreadLichSkull model)) return;
+		if (modelObj == null) return;
+		// instanceof 会解析 Alex 版专属类；CE 版没有它，用 try 兜住避免 NoClassDefFoundError。
+		if (!isDreadLichSkull(modelObj)) return;
+		var model = (com.github.alexthe666.iceandfire.client.model.ModelDreadLichSkull) modelObj;
 		stack.pushPose();
 		stack.translate(0.0F, yOffset, 0.0F);
 		stack.translate(0.0F, -0.25F, 0.0F);
@@ -102,6 +105,14 @@ public class DragonChargeRenderer extends EntityRenderer<DragonChargeEntity> {
 		stack.scale(scale, scale, scale);
 		model.renderToBuffer(stack, consumer, light, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
 		stack.popPose();
+	}
+
+	private static boolean isDreadLichSkull(Object model) {
+		try {
+			return model instanceof com.github.alexthe666.iceandfire.client.model.ModelDreadLichSkull;
+		} catch (Throwable ignore) {
+			return false;
+		}
 	}
 
 	/** 取冰火的龙冰方块；取不到退回蓝冰。 */
