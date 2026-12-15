@@ -11,7 +11,10 @@ import com.github.alexthe666.iceandfire.misc.IafDamageRegistry;
 import com.github.alexthe666.iceandfire.misc.IafSoundRegistry;
 import dev.xkmc.modulargolems.compat.materials.iceandfire.IAFParticles;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -152,6 +155,20 @@ public class IAFProxyAlex implements IAFProxy {
 		};
 	}
 
+
+	private com.github.alexthe666.iceandfire.client.particle.LightningRender lightningRender;
+
+	@Override
+	public void renderLightning(Object owner, Vec3 from, Vec3 to, float size, float partialTick,
+			PoseStack stack, MultiBufferSource source) {
+		if (lightningRender == null) lightningRender = new com.github.alexthe666.iceandfire.client.particle.LightningRender();
+		var data = new com.github.alexthe666.iceandfire.client.particle.LightningBoltData(
+				com.github.alexthe666.iceandfire.client.particle.LightningBoltData.BoltRenderInfo.ELECTRICITY, from, to, 15)
+				.size(size).lifespan(4)
+				.spawn(com.github.alexthe666.iceandfire.client.particle.LightningBoltData.SpawnFunction.NO_DELAY);
+		lightningRender.update(owner, data, partialTick);
+		lightningRender.render(partialTick, stack, source);
+	}
 
 	@Override
 	public String modid() {

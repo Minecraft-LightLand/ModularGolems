@@ -9,7 +9,10 @@ import com.iafenvoy.iceandfire.registry.IafDamageTypes;
 import com.iafenvoy.iceandfire.registry.IafItems;
 import com.iafenvoy.iceandfire.registry.IafSounds;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -160,6 +163,24 @@ public class IAFProxyCE implements IAFProxy {
 					charge.getY() + (random.nextDouble() - 0.5D) * w,
 					charge.getZ() + (random.nextDouble() - 0.5D) * w,
 					0.0D, 0.0D, 0.0D);
+		}
+	}
+
+	private com.iafenvoy.iceandfire.particle.LightningRender lightningRender;
+
+	@Override
+	public void renderLightning(Object owner, Vec3 from, Vec3 to, float size, float partialTick,
+			PoseStack stack, MultiBufferSource source) {
+		try {
+			if (lightningRender == null)
+				lightningRender = new com.iafenvoy.iceandfire.particle.LightningRender();
+			var data = new com.iafenvoy.iceandfire.particle.LightningBoltData(
+					com.iafenvoy.iceandfire.particle.LightningBoltData.BoltRenderInfo.ELECTRICITY, from, to, 15)
+					.size(size).lifespan(4)
+					.spawn(com.iafenvoy.iceandfire.particle.LightningBoltData.SpawnFunction.NO_DELAY);
+			lightningRender.update(owner, data, partialTick);
+			lightningRender.render(partialTick, stack, source);
+		} catch (Throwable ignored) {
 		}
 	}
 

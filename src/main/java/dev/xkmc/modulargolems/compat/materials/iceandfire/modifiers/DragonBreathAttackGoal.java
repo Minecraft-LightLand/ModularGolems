@@ -48,10 +48,21 @@ public class DragonBreathAttackGoal extends BaseLaserAttackGoal {
 		return breathStarted;
 	}
 
-	/** 吐息一旦开始，即使目标中途丢失也要把剩下这段吐完、照常进冷却。 */
+	/**
+	 * 吐息开始后，即使目标中途丢失也要把剩下这段吐完、照常进冷却。
+	 * <p>
+	 * <b>{@code breathDone} 必须算在内：</b>吐息走完的那一 tick {@code breathStarted} 已置 false、
+	 * {@code breathDone} 置 true，此时若目标已丢失，{@link BaseLaserAttackGoal#canContinueToUse()}
+	 * 的三个条件（awaitingBeam / beamAlive / isCasting）全为 false，只剩
+	 * {@code super.canContinueToUse()} 里的 {@code canUse()}（要求目标存活且在射程内）→ Goal 当场
+	 * 被 stop()、{@code breathDone} 被清掉，于是「已经吐完却永远不写冷却」，还能立刻再放一次。
+	 * <p>
+	 * 蓄力期（{@code breathStarted == false && breathDone == false}）仍然返回 false：
+	 * 那时还没造成伤害，目标丢失就该中止且不进冷却。
+	 */
 	@Override
 	protected boolean finishEvenIfTargetGone() {
-		return breathStarted;
+		return breathStarted || breathDone;
 	}
 
 	/** 蓄力阶段还没造成伤害，收回不进冷却；吐息开始后才算释放中。 */
