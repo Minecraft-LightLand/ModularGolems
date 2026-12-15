@@ -448,7 +448,7 @@ public class RecipeGen {
 			}
 
 			unlock(pvd, ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, GolemItems.IRON_BOW.get())::unlockedBy, Items.BOW)
-					.pattern("CII").pattern("BCI").pattern("IBC")
+					.pattern("IIC").pattern("ICB").pattern("CBI")
 					.define('I', Items.IRON_INGOT)
 					.define('B', GolemItems.GOLEM_TEMPLATE)
 					.define('C', Items.CHAIN)

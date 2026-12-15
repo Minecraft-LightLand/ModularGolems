@@ -67,10 +67,10 @@ public class GolemSaddleItem extends ShouldWeaponItem {
 
 	@Override
 	public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> list, TooltipFlag flag) {
-		super.appendHoverText(stack, level, list, flag);
 		// 肩鞍只能装在大型傀儡（金属傀儡）肩上
 		list.add(MGLangData.GOLEM_EQUIPMENT.get(GolemTypes.ENTITY_GOLEM.get().getDescription().copy().withStyle(ChatFormatting.GOLD))
 				.withStyle(ChatFormatting.UNDERLINE));
+		super.appendHoverText(stack, level, list, flag);
 		list.add(MGLangData.GOLEM_SADDLE.get());
 	}
 
