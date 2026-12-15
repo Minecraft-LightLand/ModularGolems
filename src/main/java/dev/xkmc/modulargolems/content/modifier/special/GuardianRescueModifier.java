@@ -1,21 +1,15 @@
 package dev.xkmc.modulargolems.content.modifier.special;
 
-import dev.xkmc.l2library.base.effects.EffectUtil;
 import dev.xkmc.modulargolems.content.core.StatFilterType;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
-import dev.xkmc.modulargolems.util.GolemTargetUtil;
+import dev.xkmc.modulargolems.util.TauntUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 
@@ -78,32 +72,21 @@ public class GuardianRescueModifier extends GolemModifier implements ICooldownSk
 	/**
 	 * 先嘲讽攻击者，再嘲讽半径内的敌人。
 	 * <p>
-	 * 选谁用 {@link GolemTargetUtil#canTarget}（两道闸门：敌我 + 傀儡自身的配置卡过滤），
-	 * 不能用裸 {@code golem.canAttack}：那样配置卡设为"不打某类目标"时会照样拉仇恨。
+	 * 具体拉仇恨交给 {@link TauntUtil}：它内部用 {@link GolemTargetUtil#canTarget}
+	 * （两道闸门：敌我 + 傀儡自身的配置卡过滤），并处理 {@code Warden} / {@code AbstractPiglin}
+	 * 这类只读 Brain 记忆的生物、以及本模组不是 {@code Enemy} 的敌对傀儡。
 	 */
 	private static void taunt(AbstractGolemEntity<?, ?> golem, Entity attacker) {
-		if (attacker instanceof LivingEntity le && GolemTargetUtil.canTarget(golem, le)) {
-			tauntMob(golem, le);
+		if (attacker instanceof LivingEntity le) {
+			TauntUtil.taunt(golem, le);
 		}
 		var aabb = golem.getBoundingBox().inflate(TAUNT_RADIUS);
 		for (var e : golem.level().getEntitiesOfClass(LivingEntity.class, aabb)) {
-			if (!(e instanceof Enemy) || e instanceof Creeper) continue;
 			if (e == attacker) continue;
-			if (!GolemTargetUtil.canTarget(golem, e)) continue;
-			tauntMob(golem, e);
+			if (!TauntUtil.isEnemyOf(golem, e)) continue;
+			TauntUtil.taunt(golem, e);
 		}
 		golem.playSound(SoundEvents.SCULK_CLICKING, 1.0F, 1.0F);
-	}
-
-	private static void tauntMob(AbstractGolemEntity<?, ?> golem, LivingEntity target) {
-		if (!(target instanceof Mob mob)) return;
-		// 对方也得真的敌视傀儡，否则 setTarget 毫无意义
-		if (!mob.canAttack(golem)) return;
-		// 高亮嘲讽对象（同钟升级）
-		EffectUtil.addEffect(mob, new MobEffectInstance(MobEffects.GLOWING, 200), EffectUtil.AddReason.NONE, golem);
-		if (!(mob.getTarget() instanceof AbstractGolemEntity<?, ?>)) {
-			mob.setTarget(golem);
-		}
 	}
 
 	@Override

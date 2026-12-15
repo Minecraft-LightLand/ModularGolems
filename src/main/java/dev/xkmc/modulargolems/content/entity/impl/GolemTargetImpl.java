@@ -4,6 +4,7 @@ import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.hostile.HostileGolemRegistry;
 import dev.xkmc.modulargolems.content.entity.targeting.TargetManager;
 import dev.xkmc.modulargolems.init.data.MGTagGen;
+import dev.xkmc.modulargolems.util.TauntUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.TimeUtil;
 import net.minecraft.util.valueproviders.UniformInt;
@@ -25,8 +26,10 @@ public interface GolemTargetImpl extends GolemImplBase, NeutralMob {
 			TargetManager.get(self).onSetTarget(self, target);
 		}
 		if (target != prev && target instanceof Mob mob) {
+			// 目标反击：走 TauntUtil，{@code Warden} / {@code AbstractPiglin} 的 getTarget() 只读 Brain
+			// 记忆，裸 setTarget 写不进去。这里只在对方还没有目标时补，不抢已有目标。
 			if (mob.getTarget() == null && mob.canAttack(self)) {
-				mob.setTarget(self);
+				TauntUtil.setTarget(mob, self);
 			}
 			for (var entry : self.getModifiers().entrySet()) {
 				entry.getKey().onSetTarget(self, mob, entry.getValue());
