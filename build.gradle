@@ -92,7 +92,9 @@ jar {
                 "Implementation-Version"  : project.jar.archiveVersion,
                 "Implementation-Vendor"   : "xkmc",
                 "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
-                'MixinConfigs'            : ["${modid}.mixins.json"]
+                // 必须是逗号分隔的裸值：写成 Groovy List 会被 toString 成 "[a.json]"，
+                // Forge 解析不出配置名，整个 mixin 配置在正式环境被静默跳过。
+                'MixinConfigs'            : "${modid}.mixins.json"
         ])
     }
 }
