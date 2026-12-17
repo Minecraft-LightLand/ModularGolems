@@ -1,3 +1,14 @@
+2.7.10
+- add Create compat: Brass Mechanical Crossbow
+- add Ice & Fire compat: dragon breath and dragon charge skills for dragonsteel golems, in fire, ice and lightning variants
+- large golems can now install the mount upgrade
+- fix golem rotation and jitter while carrying passengers, and riders no longer copy each other's targets
+- taunt now works on wardens, piglins, hostile golems and neutral mobs
+- EEEAB compat: Annihilation Laser now deals continuous damage with the original boss's firing effects, and the Realm helmet bonus also applies to the laser
+- Alex's Caves compat: atomic breath now hits targets right next to the golem, with smooth beam fade in and out
+- Ice & Fire CE compat: fix lightning beam render crash and dragon breath not entering cooldown
+- fix mixin config
+
 2.7.9
 - fix crashes with Alex's Caves and Cataclysm compat
 - fix dedicated server crash with alex cave or opening golem equipment menu from item
