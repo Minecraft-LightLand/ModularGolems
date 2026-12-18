@@ -8,6 +8,7 @@ import dev.xkmc.modulargolems.content.modifier.special.BaseLaserAttackGoal;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
 
 public class HarbingerDeathBeamAttackGoal extends BaseLaserAttackGoal {
@@ -32,6 +33,16 @@ public class HarbingerDeathBeamAttackGoal extends BaseLaserAttackGoal {
 	}
 
 
+	/**
+	 * 准备 / 前摇阶段（{@code chargeTicks >= 0}）算「正在施放」，供 HUD 显示「准备中」。
+	 * <p>
+	 * 与 {@link #isActive} 的区别：蓄力期还没打出伤害（不收冷却），但玩家要能看到技能正在放。
+	 */
+	@Override
+	protected boolean isPreparing() {
+		return chargeTicks >= 0;
+	}
+
 	@Override
 	public void stop() {
 		chargeTicks = -1;
@@ -51,6 +62,17 @@ public class HarbingerDeathBeamAttackGoal extends BaseLaserAttackGoal {
 		if (reduction > 0) {
 			this.attackTime -= reduction;
 		}
+		// 死亡光束实体不会自己跟人：每 tick 要 updateLaser 让它重新对准目标，
+		// 并把位置挪到傀儡的光束起点（getBeamOrigin）。抽 BaseLaserAttackGoal 时这段丢了，
+		// 光束就停在发射瞬间的位置，不跟傀儡走。
+		Entity beam = beam();
+		if (beam != null && !beam.isRemoved()) {
+			LivingEntity target = golem.getTarget();
+			if (target != null) golem.getLookControl().setLookAt(target, 30, 90);
+			GolemCataProxy.updateLaser(golem, beam);
+			Vec3 origin = golem.getBeamOrigin();
+			beam.setPosRaw(origin.x, origin.y, origin.z);
+		}
 		super.tick();
 	}
 
@@ -64,7 +86,7 @@ public class HarbingerDeathBeamAttackGoal extends BaseLaserAttackGoal {
 		if (chargeTicks > 0) {
 			chargeTicks--;
 			golem.getLookControl().setLookAt(target, 30, 90);
-			return false; // 蓄力中：不发射、不扣冷却，基类逐 tick 重试
+			return false; // 准备中：不发射、不扣冷却，基类逐 tick 重试
 		}
 		chargeTicks = -1;
 		fireBeam(GolemCataProxy.addLaserBeam(golem, BEAM_DURATION));

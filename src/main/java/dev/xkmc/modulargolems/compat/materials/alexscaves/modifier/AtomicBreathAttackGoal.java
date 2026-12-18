@@ -56,9 +56,9 @@ public class AtomicBreathAttackGoal extends BaseLaserAttackGoal {
 		return breathStarted;
 	}
 
-	/** 蓄力阶段还没造成伤害，收回不进冷却；吐息开始后才算释放中。 */
+	/** 准备阶段还没造成伤害，收回不进冷却；吐息开始后才算释放中。 */
 	@Override
-	public boolean isActive(AbstractGolemEntity<?, ?> golem) {
+	public boolean isCasting(AbstractGolemEntity<?, ?> golem) {
 		return breathStarted;
 	}
 
@@ -76,7 +76,7 @@ public class AtomicBreathAttackGoal extends BaseLaserAttackGoal {
 	}
 
 	@Override
-	protected boolean isCasting() {
+	protected boolean isPreparing() {
 		return golem.isBreathAttack();
 	}
 
@@ -132,7 +132,7 @@ public class AtomicBreathAttackGoal extends BaseLaserAttackGoal {
 		if (chargeTicks > 0) {
 			chargeTicks--;
 			golem.getLookControl().setLookAt(target, 30, 90);
-			return false; // 蓄力中：不发射、不扣冷却，基类逐 tick 重试
+			return false; // 准备中：不发射、不扣冷却，基类逐 tick 重试
 		}
 		chargeTicks = -1;
 		startBreath();

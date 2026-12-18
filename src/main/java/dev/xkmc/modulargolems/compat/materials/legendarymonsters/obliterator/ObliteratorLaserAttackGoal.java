@@ -66,7 +66,7 @@ public class ObliteratorLaserAttackGoal extends BaseLaserAttackGoal {
 	}
 
 	@Override
-	protected boolean isCasting() {
+	protected boolean isPreparing() {
 		return chargeTicks >= 0 || firing;
 	}
 
@@ -146,7 +146,7 @@ public class ObliteratorLaserAttackGoal extends BaseLaserAttackGoal {
 			if (elapsed >= CHARGE_PARTICLE_START && elapsed <= CHARGE_PARTICLE_END) {
 				LMProxy.obliteratorLaserChargeParticles(golem);
 			}
-			return false; // 蓄力中：不发射、不扣冷却
+			return false; // 准备中：不发射、不扣冷却
 		}
 		// 蓄满，开火
 		chargeTicks = -1;

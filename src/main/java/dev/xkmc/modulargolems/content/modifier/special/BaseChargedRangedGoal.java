@@ -101,6 +101,27 @@ public abstract class BaseChargedRangedGoal extends BaseRangedAttackGoal {
 		return casting || super.canContinueToUse();
 	}
 
+	/**
+	 * 已打出主要效果（{@link #commitCast} 之后）、仍在持续 —— 即「施放中」。
+	 * <p>
+	 * <b>必须覆写，不能沿用 {@link BaseRangedAttackGoal#isActive} 的 {@code lock}：</b>
+	 * 准备 / 前摇阶段 {@code lock} 就已经为真，会让 HUD 把整段蓄力当成「施放中」，
+	 * 从而永远看不到「准备中」，也不会在收回时按「尚未造成伤害」处理。
+	 * <p>
+	 * 有持续输出阶段的子类（如激光、吐息）应继续覆写本方法；
+	 * 纯「蓄力→发射即结束」的技能保持此实现即可（发射后立刻进冷却，不再显示施放中）。
+	 */
+	@Override
+	public boolean isCasting(AbstractGolemEntity<?, ?> golem) {
+		return casting && castCommitted;
+	}
+
+	/** 蓄力 / 施法全程（含尚未发射的前摇）都算「正在施放」，供 HUD 显示「准备中」。 */
+	@Override
+	public boolean isPreparing(AbstractGolemEntity<?, ?> golem) {
+		return casting || super.isPreparing(golem);
+	}
+
 	@Override
 	public boolean requiresUpdateEveryTick() {
 		return true;
@@ -108,6 +129,9 @@ public abstract class BaseChargedRangedGoal extends BaseRangedAttackGoal {
 
 	@Override
 	public void stop() {
+		// 必须先补偿冷却再清状态：onInterrupted 依赖 isActive/isCasting 读这些字段，
+		// 而 super.stop() 会把 lock 等基类状态清掉。
+		onInterrupted(golem);
 		super.stop();
 		casting = false;
 		castTicks = 0;

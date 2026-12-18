@@ -65,14 +65,14 @@ public class DragonBreathAttackGoal extends BaseLaserAttackGoal {
 		return breathStarted || breathDone;
 	}
 
-	/** 蓄力阶段还没造成伤害，收回不进冷却；吐息开始后才算释放中。 */
+	/** 准备阶段还没造成伤害，收回不进冷却；吐息开始后才算释放中。 */
 	@Override
-	public boolean isActive(AbstractGolemEntity<?, ?> golem) {
+	public boolean isCasting(AbstractGolemEntity<?, ?> golem) {
 		return breathStarted;
 	}
 
 	@Override
-	protected boolean isCasting() {
+	protected boolean isPreparing() {
 		return breathStarted;
 	}
 
@@ -129,7 +129,7 @@ public class DragonBreathAttackGoal extends BaseLaserAttackGoal {
 		if (chargeTicks > 0) {
 			chargeTicks--;
 			golem.getLookControl().setLookAt(target, 30, 90);
-			return false; // 蓄力中：不发射、不扣冷却
+			return false; // 准备中：不发射、不扣冷却
 		}
 		chargeTicks = -1;
 		startBreath();

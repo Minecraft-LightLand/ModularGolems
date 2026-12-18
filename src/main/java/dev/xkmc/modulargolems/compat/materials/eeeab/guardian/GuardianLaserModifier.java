@@ -10,6 +10,11 @@ import java.util.function.BiConsumer;
 /**
  * 无名守卫 - 招式7：激光束。
  * 对应 {@code GuardianShootLaserGoal} 的 {@code LASER_ANIMATION}（120 tick），使用 {@code EntityGuardianLaser}。
+ * <p>
+ * <b>⚠ 未使用：</b>本 Modifier <b>没有</b>在 {@code EEEABCompatRegistry} 里 {@code reg(...)} 注册，
+ * 也没有对应的 {@code modifier.modulargolems.guardian_laser} 语言键，因此不会出现在任何傀儡身上。
+ * 保留它（连同 {@link GuardianLaserAttackGoal}）作为复刻参考；
+ * 真正在用、带红线预警的是 {@code AnnihilatorLaserModifier}（湮灭者激光）。
  */
 public class GuardianLaserModifier extends GolemModifier {	public static final int COOLDOWN = 100;
 	public static final int MIN_RANGE = 4, MAX_RANGE = 32;
@@ -25,7 +30,7 @@ public class GuardianLaserModifier extends GolemModifier {	public static final i
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(5, new GuardianLaserAttackGoal(entity, lv).withName(this.getDescriptionId()));
+		addGoal.accept(10, new GuardianLaserAttackGoal(entity, lv).withName(this.getDescriptionId()));
 	}
 
 }

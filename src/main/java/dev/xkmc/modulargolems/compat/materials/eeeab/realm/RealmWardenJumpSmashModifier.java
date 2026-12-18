@@ -156,6 +156,8 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 		}
 		// 与 landingExplosion 读同一个实体（anchor）的数据。
 		anchor.getPersistentData().putInt(KEY_EXPLOSION, EXPLOSION_DELAY);
+		// 二段伤害已结算：冷却从此刻才开始 —— 落地时 addCD 写的时间戳在这里推到二段之后。
+		data.putLong(self().getID() + ":timestamp", golem.level().getGameTime());
 	}
 
 	private void telegraphTick(AbstractGolemEntity<?, ?> anchor, AbstractGolemEntity<?, ?> golem, CompoundTag data) {
@@ -309,6 +311,16 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 	@Override
 	public int getCoolDown(AbstractGolemEntity<?, ?> golem, int lv) {
 		return 160;
+	}
+
+	/**
+	 * 落地（第一段）之后、二段砸地伤害结算之前仍算「施放中」：
+	 * 这段时间 {@code KEY_SLAM} 还在倒计时（{@link #SLAM_DELAY} tick），而 {@code GolemJumpAttackGoal} 已经结束。
+	 * 二段结算那一 tick 会把冷却时间戳重写，冷却才开始。
+	 */
+	@Override
+	public boolean isCasting(AbstractGolemEntity<?, ?> golem) {
+		return golem.getPersistentData().getInt(KEY_SLAM) > 0;
 	}
 
 }

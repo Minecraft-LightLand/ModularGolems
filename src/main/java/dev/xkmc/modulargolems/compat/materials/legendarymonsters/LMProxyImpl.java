@@ -622,7 +622,7 @@ public class LMProxyImpl {
 		playAt(golem, ModSounds.ANNIHILATION_LASER_CHARGE.get(), 3.0f, 1.5f);
 	}
 
-	/** Boss 光束蓄力中的吸入粒子（SMALL_ANNIHILATION_FLAME）。 */
+	/** Boss 光束准备中的吸入粒子（SMALL_ANNIHILATION_FLAME）。 */
 	public static void obliteratorLaserChargeParticles(LivingEntity golem) {
 		sendParticle(golem, ModParticles.SMALL_ANNIHILATION_FLAME.get(), 2.0, 2, 1.2);
 	}

@@ -136,6 +136,9 @@ public abstract class BaseChargeGoal extends Goal implements ICooldownSkill {
 		golem.setTransientFlag(activeKey, false);
 		EarthquakeHelper.setBusy(golem, false);
 		golem.meleeGoal.clearDelay();
+		// 统一收尾：正在施放（已真正冲出去）→ 按已释放完毕写满冷却；
+		// 还在后撤步前摇 → 不进冷却。具体写在 onInterrupted 里。
+		onInterrupted(golem);
 	}
 
 	protected BaseChargeGoal(ChargeHelper.Modifier mod, int lv) {
@@ -204,8 +207,59 @@ public abstract class BaseChargeGoal extends Goal implements ICooldownSkill {
 		return golem.level().getGameTime() < last + mod.getCooldown(golem, lv);
 	}
 
+	/**
+	 * 标记本次冲锋已经起手。
+	 * <p>
+	 * 只置 {@code :started} 标记，<b>不写冷却</b>：冲锋的冷却等真正冲出去（{@code begin}）之后
+	 * 才由 {@link #onInterrupted} 写，这样后撤步前摇被打断不会吞冷却。
+	 */
 	protected void markUsed(AbstractGolemEntity<?, ?> golem) {
-		golem.getPersistentData().putLong(cooldownTag(), golem.level().getGameTime());
+		golem.getPersistentData().putBoolean(cooldownTag() + ":started", true);
+	}
+
+	/**
+	 * 冲锋真正开始（子类 {@code begin()} 时调用）：从这里起算「正在施放」。
+	 * <p>
+	 * 与 {@link #markUsed} 的区别：{@code markUsed} 在后撤步之前就调了，
+	 * 那时还只是前摇，属于「准备中」而不是「施放中」。
+	 */
+	protected void markCharging(AbstractGolemEntity<?, ?> golem) {
+		golem.getPersistentData().putBoolean(cooldownTag() + ":charging", true);
+	}
+
+	/**
+	 * 冲锋收尾：正在施放（已冲出去）→ 写满冷却；只是后撤步前摇 → 什么都不做。
+	 * <p>
+	 * 覆写自 {@link ICooldownSkill#onInterrupted}：冲锋的冷却存在 persistentData 时间戳里，
+	 * 不是 Goal 的运行时字段，所以不能走默认的 {@code setRemainingCooldown}。
+	 */
+	@Override
+	public void onInterrupted(AbstractGolemEntity<?, ?> golem) {
+		boolean charging = isCasting(golem);
+		golem.getPersistentData().remove(cooldownTag() + ":charging");
+		golem.getPersistentData().remove(cooldownTag() + ":started");
+		if (charging) {
+			golem.getPersistentData().putLong(cooldownTag(), golem.level().getGameTime());
+		}
+	}
+
+	/**
+	 * 冲锋中（已真正冲出去、尚未收尾）—— 施放中，HUD 显示「施放中」。
+	 */
+	@Override
+	public boolean isCasting(AbstractGolemEntity<?, ?> golem) {
+		return golem.getPersistentData().getBoolean(cooldownTag() + ":charging");
+	}
+
+	/**
+	 * 已起手（含后撤步前摇）—— 准备中。
+	 * <p>
+	 * 前摇阶段 {@link #isActive} 为 false，所以 HUD 显示「准备中」；
+	 * 真正冲出去之后两者都为真，HUD 显示「施放中」。
+	 */
+	@Override
+	public boolean isPreparing(AbstractGolemEntity<?, ?> golem) {
+		return golem.getPersistentData().getBoolean(cooldownTag() + ":started") || isCasting(golem);
 	}
 
 	@Override

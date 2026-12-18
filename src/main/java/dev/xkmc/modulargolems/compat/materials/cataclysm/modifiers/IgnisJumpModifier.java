@@ -127,6 +127,10 @@ public class IgnisJumpModifier extends GolemModifier implements EarthquakeHelper
 		float dmg = heavy ? 1.5f : 1.1f, hp = heavy ? 0.15f : 0.06f;
 		GolemCataProxy.ignisQuakeWaveAt(golem, quakeCenter(golem), radius, 2.5f, 0.0f, true, dmg * legs, hp * legs, 0.075f, soul);
 		golem.setTransientState(KEY_QUAKE_RADIUS, radius <= QUAKE_END_RADIUS ? null : radius - 1);
+		if (radius <= QUAKE_END_RADIUS) {
+			// 震地方块（外扩 + 内收）全部放完：冷却从此刻才开始。
+			golem.getPersistentData().putLong(self().getID() + ":timestamp", golem.level().getGameTime());
+		}
 	}
 
 	private static float quakeLegsMul(AbstractGolemEntity<?, ?> golem) {
@@ -217,6 +221,15 @@ public class IgnisJumpModifier extends GolemModifier implements EarthquakeHelper
 	@Override
 	public int getCoolDown(AbstractGolemEntity<?, ?> golem, int lv) {
 		return COOLDOWN;
+	}
+
+	/**
+	 * 落地后震地方块（先由内向外扩散，再向内收拢）还没放完的这段仍算「施放中」。
+	 * 这段 {@code GolemJumpAttackGoal} 已结束（ins == null），要等整个方块序列结束才进冷却。
+	 */
+	@Override
+	public boolean isCasting(AbstractGolemEntity<?, ?> golem) {
+		return golem.getTransientState(KEY_SMASH_STEP) != null || quakeRadius(golem) > 0;
 	}
 
 	@Override

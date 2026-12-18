@@ -344,6 +344,17 @@ public class EarthquakeHelper {
 			return 100;
 		}
 
+		/**
+		 * 大跳落地之后的余波段（落地那一击之后还在结算的二段伤害等）是否仍算「正在施放」。
+		 * <p>
+		 * 落地时 {@code GolemJumpAttackGoal} 已结束（{@code ins == null}），HUD 会直接显示冷却。
+		 * 需要「二段伤害放完才算完」的技能覆写本方法，那段时间 HUD 继续显示「施放中」。
+		 * 默认 false。
+		 */
+		default boolean isCasting(AbstractGolemEntity<?, ?> golem) {
+			return false;
+		}
+
 		default GolemModifier self() {
 			return Wrappers.cast(this);
 		}

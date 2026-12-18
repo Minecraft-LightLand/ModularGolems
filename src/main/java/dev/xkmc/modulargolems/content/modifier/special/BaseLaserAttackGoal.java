@@ -82,7 +82,7 @@ public abstract class BaseLaserAttackGoal extends BaseRangedAttackGoal {
 	}
 
 	/** 子类自己的蓄力/施法阶段是否仍在进行（不依赖光束实体）。 */
-	protected boolean isCasting() {
+	protected boolean isPreparing() {
 		return false;
 	}
 
@@ -98,11 +98,14 @@ public abstract class BaseLaserAttackGoal extends BaseRangedAttackGoal {
 
 	@Override
 	public boolean canContinueToUse() {
-		return awaitingBeam || beamAlive() || isCasting() || super.canContinueToUse();
+		return awaitingBeam || beamAlive() || isPreparing() || super.canContinueToUse();
 	}
 
 	@Override
 	public void stop() {
+		// 必须先补偿冷却再清状态：onInterrupted 依赖 isActive/isCasting 读这些字段，
+		// 而 super.stop() 会把 beamFired 等状态清掉。
+		onInterrupted(golem);
 		super.stop();
 		beam = null;
 		extraBeams.clear();
@@ -133,18 +136,31 @@ public abstract class BaseLaserAttackGoal extends BaseRangedAttackGoal {
 	 * 没有光束实体的持续技能（如原子吐息）可覆写。
 	 */
 	protected boolean firingPhase() {
-		return (awaitingBeam || beamAlive() || isCasting()) && beamFired && !beamCharging();
+		return (awaitingBeam || beamAlive() || isPreparing()) && beamFired && !beamCharging();
 	}
 
 	/**
 	 * 已打出伤害、仍在持续。
 	 * <p>
-	 * 以「是否已发射过光束」为准：蓄力阶段为 {@code false}，此时收回傀儡不进冷却。
+	 * 以「是否已发射过光束」为准：准备阶段为 {@code false}，此时收回傀儡不进冷却。
 	 */
 	@Override
-	public boolean isActive(AbstractGolemEntity<?, ?> golem) {
+	public boolean isCasting(AbstractGolemEntity<?, ?> golem) {
 		// 已发射，且不在蓄力/预警阶段（光束雏形已过、真正开始造成伤害）。
 		return beamFired && !beamCharging();
+	}
+
+	/**
+	 * 蓄力 / 施法全程都算「正在施放」，供 HUD 显示「准备中」。
+	 * <p>
+	 * 与 {@link #isActive} 的区别只在蓄力期：那时还没造成伤害（不收冷却），
+	 * 但玩家仍要看到技能正在放。
+	 */
+	@Override
+	public boolean isPreparing(AbstractGolemEntity<?, ?> golem) {
+		// 无参的 isPreparing() 是子类的「施法阶段」钩子，与接口方法同名但不同签名（重载）。
+		// super 带上后撤步（开火前的位移前摇）。
+		return isPreparing() || isCasting(golem) || super.isPreparing(golem);
 	}
 
 	@Override

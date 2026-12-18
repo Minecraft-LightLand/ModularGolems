@@ -39,10 +39,15 @@ public class ObliteratorCloneBarrageAttackGoal extends BaseChargedRangedGoal {
 		if (castTicks == 33) {
 			LMProxy.spawnCloneBarrage(golem, target, lv, false);
 			commitCast();
+			// 非二阶段：t33 这一轮就是最后一发 → 立刻进冷却（不等后摇）。
+			// 二阶段要等 t49 的第二轮，那时再 commitCastNow。
+			if (!LMArmorHelper.obliteratorPhaseTwo(golem)) commitCastNow();
 		}
 		if (castTicks == 49 && !secondDone && LMArmorHelper.obliteratorPhaseTwo(golem)) {
 			LMProxy.spawnCloneBarrage(golem, target, lv, true);
 			secondDone = true;
+			// 二阶段的第二轮是最后一发 → 立刻进冷却。
+			commitCastNow();
 		}
 	}
 

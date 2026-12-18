@@ -74,6 +74,10 @@ public abstract class BaseRangedAttackGoal extends Goal implements ICooldownSkil
 	 * Reset the task's internal state. Called when this task is interrupted by another one
 	 */
 	public void stop() {
+		// 统一收尾：正在施放 → 按已释放完毕补满冷却；还没进入施放 → 不动。
+		// 子类（激光 / 蓄力型）会在自己的 stop() 里先调一次，这里再调一次是无害的
+		// （onInterrupted 幂等：补满后 isActive 已随状态清理而变 false）。
+		onInterrupted(golem);
 		if (step != null) {
 			// the goal can be cut short mid leap, and leaving the hold behind would lock every charge
 			// skill out for good
@@ -166,8 +170,18 @@ public abstract class BaseRangedAttackGoal extends Goal implements ICooldownSkil
 
 	/** 施放中（{@code lock} 为真表示正在走一次技能的连续流程，尚未返回完成）。 */
 	@Override
-	public boolean isActive(AbstractGolemEntity<?, ?> golem) {
+	public boolean isCasting(AbstractGolemEntity<?, ?> golem) {
 		return lock;
+	}
+
+	/**
+	 * 后撤步也算「准备中」：那是开火前的位移前摇，还没真正放出技能。
+	 * <p>
+	 * 放在基类，激光 / 蓄力型子类都能直接受益（它们各自覆写 {@link #isPreparing} 时会带上本判据）。
+	 */
+	@Override
+	public boolean isPreparing(AbstractGolemEntity<?, ?> golem) {
+		return step != null;
 	}
 
 	/** Ticks until this skill can fire again; zero when ready. */

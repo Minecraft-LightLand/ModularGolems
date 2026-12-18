@@ -23,17 +23,23 @@ public interface GolemCooldownImpl extends GolemImplBase {
 				int rem = (int) Math.max(0, last + m.getCoolDown(self, e.getValue()) - time);
 				cd.putInt("e:" + id, rem);
 			} else if (e.getKey() instanceof ChargeHelper.Modifier m) {
+				// 冲锋冷却在「冲锋结束」才写；若回收时正在冲锋（施放中），
+				// 按已释放完毕处理、保存满冷却，否则收到一半再放出来能白嫖一次。
+				boolean charging = self.getPersistentData().getBoolean(id + ":timestamp:charging");
 				long last = self.getPersistentData().getLong(id + ":timestamp");
-				int rem = (int) Math.max(0, last + m.getCooldown(self, e.getValue()) - time);
+				int rem = charging ? m.getCooldown(self, e.getValue())
+						: (int) Math.max(0, last + m.getCooldown(self, e.getValue()) - time);
 				cd.putInt("c:" + id, rem);
 			}
 		}
 		for (var wg : self.goalSelector.getAvailableGoals()) {
 			if (wg.getGoal() instanceof ICooldownSkill skill) {
-				// 技能已经打出伤害、仍在持续（如激光已开火）：玩家收回 = 手动结束，
-				// 按已释放完毕写满冷却，否则收到一半再放出来能白嫖一次。
-				// 蓄力/前摇阶段 {@code isActive} 为 false，收回不进冷却。
-				int rem = skill.isActive(self)
+				// 与 {@link ICooldownSkill#onInterrupted} 同一口径（见该方法的表格）：
+				// 正在施放（isActive）→ 收回 = 手动结束，按已释放完毕写满；
+				// 还在准备 / 前摇 → 不进冷却。
+				// 这里不直接调 onInterrupted，是因为回收要先「保存」而不是「写入」，
+				// 恢复时由 applyCooldowns 统一还原。
+				int rem = skill.isCasting(self)
 						? Math.max(skill.getFullCooldown(self), skill.getRemainingCooldown(self))
 						: skill.getRemainingCooldown(self);
 				// 即使已就绪（rem == 0）也要写：还原时据此把技能标记为「就绪」，

@@ -81,6 +81,7 @@ public class MaledictusChargeAttackGoal extends BaseChargeGoal {
 	}
 
 	private void begin(LivingEntity target) {
+		markCharging(golem);   // 真正冲出去：从这里起算「施放中」
 		this.ticks = 0;
 		this.start = golem.position();
 		this.dir = new Vec3(target.getX() - golem.getX(), 0, target.getZ() - golem.getZ()).normalize();
