@@ -26,7 +26,7 @@ public class AnnihilatorLaserAttackGoal extends BaseLaserAttackGoal {
 	}
 
 	@Override
-	protected boolean isCasting() {
+	protected boolean isPreparing() {
 		return chargeTicks >= 0;
 	}
 

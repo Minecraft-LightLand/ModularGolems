@@ -61,6 +61,17 @@ public class EnderGuardianVoidRuneAttackGoal extends BaseRangedAttackGoal {
 	public boolean canContinueToUse() {
 		return volleysLeft > 0 || super.canContinueToUse();
 	}
+
+	/**
+	 * 三连符文（末地守卫胸甲）的后续几轮还在继续召唤（{@code volleysLeft > 0}）→「施放中」。
+	 * <p>
+	 * 本 Goal 的 {@code performAttack} 一次就返回 true（{@code lock} 始终为 false），
+	 * 所以基类靠 lock 的 {@code isCasting} 恒为 false。
+	 */
+	@Override
+	public boolean isCasting(AbstractGolemEntity<?, ?> golem) {
+		return volleysLeft > 0 || super.isCasting(golem);
+	}
 	@Override
 	protected boolean performAttack(LivingEntity target) {
 		castVolley(target);

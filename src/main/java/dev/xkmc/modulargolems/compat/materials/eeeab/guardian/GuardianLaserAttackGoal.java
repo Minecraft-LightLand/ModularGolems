@@ -11,6 +11,10 @@ import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
  * Ranged goal for {@link GuardianLaserModifier}.
  * Reference: {@code GuardianShootLaserGoal} and {@code HarbingerDeathBeamAttackGoal}
  * <p>
+ * <b>⚠ 未使用：</b>对应的 {@link GuardianLaserModifier} 没有在 {@code EEEABCompatRegistry} 里注册，
+ * 因此没有任何傀儡会挂载本 Goal，玩家触发不到。保留代码作为「无名守卫激光」的复刻参考。
+ * 真正在用、带红线预警的是 {@code AnnihilatorLaserAttackGoal}（湮灭者激光）。
+ * <p>
  * Original logic (decompiled):
  * <pre>
  *  double px = guardian.getX(), py = guardian.getY()+1.4, pz = guardian.getZ()

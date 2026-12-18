@@ -72,7 +72,14 @@ public class GolemStatusOverlay implements IGuiOverlay {
 			text.add(MGLangData.SKILL_CD.get());
 			for (var cd : cds) {
 				var name = cd.translate() ? Component.translatable(cd.name()) : Component.literal(cd.name());
-				text.add(MGLangData.SKILL_CD_LINE.get(name, (cd.cd() + 19) / 20));
+				// 状态只有三种，且都只是「名称: 状态」——统一在这里拼，不再走带格式的语言键。
+				// 整行统一加 GRAY：拼接时父组件的样式不会自动套到子组件上，
+				// 不显式指定的话整行会退回默认白色。
+				Component state = cd.casting() ? MGLangData.SKILL_CD_CASTING.get()
+						: cd.preparing() ? MGLangData.SKILL_CD_PREPARING.get()
+						: Component.literal((cd.cd() + 19) / 20 + MGLangData.SKILL_CD_SECOND.get().getString());
+				text.add(Component.literal("- ").append(name).append(": ").append(state)
+						.withStyle(ChatFormatting.GRAY));
 			}
 		}
 		text.add(golem.getMode().getDesc(golem));

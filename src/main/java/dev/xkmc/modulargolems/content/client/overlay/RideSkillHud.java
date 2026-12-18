@@ -2,6 +2,7 @@ package dev.xkmc.modulargolems.content.client.overlay;
 
 import dev.xkmc.l2library.util.Proxy;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import dev.xkmc.modulargolems.init.data.MGLangData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -60,8 +61,22 @@ public class RideSkillHud implements IGuiOverlay {
 			}
 			Component nameC = e.translate() ? Component.translatable(e.name()) : Component.literal(e.name());
 			boolean ready = e.cd() <= 0;
-			String cd = ready ? "\u2714" : ((e.cd() + 19) / 20) + "s";
-			rows.add(new Row(nameC.getString(), cd, ready ? 0x55FF55 : 0xFFAA00, false));
+			String cd;
+			int col;
+			if (e.casting()) {
+				// 非瞬发技能释放中：冷却还没开始写，显示「施放中」
+				cd = MGLangData.SKILL_CD_CASTING.get().getString();
+				col = 0x55FFFF;
+			} else if (e.preparing()) {
+				// 准备 / 前摇中
+				cd = MGLangData.SKILL_CD_PREPARING.get().getString();
+				col = 0xFFFF55;
+			} else {
+				// 时间单位跟主面板一致，用语言键而不是写死 "s"
+				cd = ready ? "\u2714" : ((e.cd() + 19) / 20) + MGLangData.SKILL_CD_SECOND.get().getString();
+				col = ready ? 0x55FF55 : 0xFFAA00;
+			}
+			rows.add(new Row(nameC.getString(), cd, col, false));
 		}
 		if (rows.isEmpty()) return;
 

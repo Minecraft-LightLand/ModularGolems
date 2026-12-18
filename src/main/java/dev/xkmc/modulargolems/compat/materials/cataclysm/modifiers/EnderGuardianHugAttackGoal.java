@@ -45,6 +45,8 @@ public class EnderGuardianHugAttackGoal extends Goal implements ICooldownSkill {
 	private double startX, startZ;
 	private double predX, predY, predZ;
 	private boolean valid;
+	/** 前摇（起手到 {@link #HIT_TICK} 之前）中：HUD 显示「准备中」。 */
+	private boolean preparing;
 
 	public EnderGuardianHugAttackGoal(AbstractGolemEntity<?, ?> golem, int lv) {
 		this.golem = golem;
@@ -73,6 +75,7 @@ public class EnderGuardianHugAttackGoal extends Goal implements ICooldownSkill {
 	public void start() {
 		this.ticks = 0;
 		this.valid = false;
+		this.preparing = true;
 		LivingEntity target = golem.getTarget();
 		if (target != null) {
 			this.startX = target.getX();
@@ -92,6 +95,13 @@ public class EnderGuardianHugAttackGoal extends Goal implements ICooldownSkill {
 	@Override
 	public void stop() {
 		this.valid = false;
+		this.preparing = false;
+	}
+
+	/** 起手到 {@link #HIT_TICK} 之前的这段前摇算「准备中」。 */
+	@Override
+	public boolean isPreparing(AbstractGolemEntity<?, ?> golem) {
+		return preparing;
 	}
 
 	@Override
@@ -134,6 +144,7 @@ public class EnderGuardianHugAttackGoal extends Goal implements ICooldownSkill {
 			valid = false;
 		}
 		if (this.ticks == HIT_TICK) {
+			this.preparing = false;
 			LivingEntity hugTarget = golem.getTarget();
 			GolemCataProxy.hugMe(golem, hugTarget);
 			GolemCataProxy.guardianHugFX(golem);

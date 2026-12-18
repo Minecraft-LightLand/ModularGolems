@@ -85,7 +85,7 @@ public class AncientRemnantSandstormAttackGoal extends BaseRangedAttackGoal {
 
 	/** 沙暴已在场上（已造成伤害、仍在持续）：收回时按已释放完毕补满冷却。 */
 	@Override
-	public boolean isActive(AbstractGolemEntity<?, ?> golem) {
+	public boolean isCasting(AbstractGolemEntity<?, ?> golem) {
 		return waitingForStorm();
 	}
 

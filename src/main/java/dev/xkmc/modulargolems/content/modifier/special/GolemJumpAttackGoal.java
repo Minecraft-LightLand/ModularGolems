@@ -16,7 +16,7 @@ import java.util.EnumSet;
  * 大跳就永远放不出来。抽成独立 Goal 后，它跟其它技能 Goal 一样由 goalSelector 按优先级调度，
  * 不再被 melee goal 的让位连累。
  */
-public class GolemJumpAttackGoal extends Goal {
+public class GolemJumpAttackGoal extends Goal implements ICooldownSkill {
 
 	private static final int JUMP_MAX_TIME = 60;
 	private static final float IMPACT_SPEED = 0.05f, THRESHOLD = 0.01f;
@@ -48,6 +48,27 @@ public class GolemJumpAttackGoal extends Goal {
 
 	@Override
 	public boolean canContinueToUse() {
+		return ins != null || step != null;
+	}
+
+	/**
+	 * 大跳的冷却存在 {@link EarthquakeHelper.Modifier} 的 persistentData 时间戳里，
+	 * 所以 {@link #getRemainingCooldown} 走 Modifier 那一路；这里只负责回答「现在是什么阶段」。
+	 */
+	@Override
+	public int getRemainingCooldown(AbstractGolemEntity<?, ?> golem) {
+		return 0;
+	}
+
+	/**
+	 * 大跳<b>全程都是「准备中」</b>：后撤步、起跳、滞空都还没结算震地伤害，
+	 * 只有落地那一 tick 打出震地后才算施放完毕（随后由 {@code ins.addCD()} 进冷却）。
+	 * <p>
+	 * 因此 {@link #isCasting} 恒为 false —— 大跳没有「已进入施放、仍在输出」的中间态，
+	 * 落地结算是一瞬间的事。
+	 */
+	@Override
+	public boolean isPreparing(AbstractGolemEntity<?, ?> golem) {
 		return ins != null || step != null;
 	}
 

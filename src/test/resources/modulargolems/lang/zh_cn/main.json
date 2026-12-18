@@ -127,7 +127,9 @@
 			"add_target": "已将%s加入过滤器",
 			"remove_target": "已将%s移除过滤器",
 			"skill_cd": "技能冷却:",
-			"skill_cd_line": "- %s: %s秒"
+			"skill_cd_second": "秒",
+			"skill_cd_casting": "施放中",
+			"skill_cd_preparing": "准备中"
 		},
 		"config": {
 			"loading": "加载中...",

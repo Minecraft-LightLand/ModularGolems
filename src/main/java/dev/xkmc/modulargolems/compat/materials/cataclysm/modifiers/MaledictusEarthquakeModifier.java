@@ -53,9 +53,40 @@ public class MaledictusEarthquakeModifier extends GolemModifier implements Earth
 		}
 	}
 
+	/**
+	 * 落地后第二段战戟（{@code spawnHalberdCircle} 带 delay 的几圈）的最晚 delay（tick）。
+	 * 落地伤害（第一段）之后到这批战戟召出来之前仍算「施放中」，之后才进冷却。
+	 */
+	private static final int SECOND_HALBERD_DELAY = 23;
+
+	/** 第二段战戟倒计时（tick）；> 0 表示仍在施放中。 */
+	private static final String KEY_SECOND = "MaledictusLeapSecond";
+
 	@Override
 	public int getCoolDown(AbstractGolemEntity<?, ?> golem, int lv) {
 		return CataArmorHelper.maledictusLegs(golem) ? COOLDOWN / 2 : COOLDOWN;
+	}
+
+	/** 第二段战戟还没召出来（{@code KEY_SECOND} 倒计时中）→ 仍算「施放中」。 */
+	@Override
+	public boolean isCasting(AbstractGolemEntity<?, ?> golem) {
+		return golem.getPersistentData().getInt(KEY_SECOND) > 0;
+	}
+
+	@Override
+	public void onAiStep(AbstractGolemEntity<?, ?> golem, int level) {
+		if (golem.level().isClientSide()) return;
+		var data = golem.getPersistentData();
+		int timer = data.getInt(KEY_SECOND);
+		if (timer <= 0) return;
+		timer--;
+		if (timer > 0) {
+			data.putInt(KEY_SECOND, timer);
+			return;
+		}
+		data.remove(KEY_SECOND);
+		// 第二段战戟全部召出：冷却从此刻才开始（落地时 addCD 写的时间戳推到这时）。
+		data.putLong(self().getID() + ":timestamp", golem.level().getGameTime());
 	}
 
 	@Override
@@ -103,6 +134,8 @@ public class MaledictusEarthquakeModifier extends GolemModifier implements Earth
 		MWCataProxy.spawnHalberdCircle(golem, pos, 16, 5.5F, 20);
 		MWCataProxy.spawnHalberdCircle(golem, pos, 18, 6.5F, 22);
 		MWCataProxy.spawnHalberdCircle(golem, pos, 20, 7.5F, 23);
+		// 上面几圈战戟是带 delay 的「第二段」：从落地到它们出来之前都算施放中，放完才进冷却。
+		golem.getPersistentData().putInt(KEY_SECOND, SECOND_HALBERD_DELAY);
 	}
 
 
