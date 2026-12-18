@@ -47,6 +47,7 @@ public record GolemItemCuriosMenuPvd(ItemStack stack, PlayerSlot<?> slot, int pa
 		if (!(found.getItem() instanceof GolemHolder<?, ?>)) return null;
 		AbstractGolemEntity<?, ?> dummy = createDummy(found, player.level());
 		if (dummy == null) return null;
+		dummy.setEquipSoundAnchor(player);
 		return new GolemItemCuriosListMenu(compat.itemMenuType.get(), wid, inv, found, slot, new CuriosWrapper(dummy, page));
 	}
 

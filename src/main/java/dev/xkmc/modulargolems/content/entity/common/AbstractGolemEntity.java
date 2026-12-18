@@ -32,6 +32,9 @@ import dev.xkmc.modulargolems.init.registrate.GolemMiscs;
 import dev.xkmc.modulargolems.init.registrate.GolemTypes;
 import dev.xkmc.modulargolems.util.EsterEggUtil;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -68,6 +71,7 @@ import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -344,6 +348,17 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 			}
 		}
 		return InteractionResult.PASS;
+	}
+
+	/**
+	 * 物品形态装备界面里的 dummy 不在世界中，坐标还是回收时保存的旧位置。
+	 * 设了这个锚点（玩家）之后，穿装备音效改从它那儿发出。
+	 */
+	@Nullable
+	private LivingEntity equipSoundAnchor;
+
+	public void setEquipSoundAnchor(@Nullable LivingEntity anchor) {
+		this.equipSoundAnchor = anchor;
 	}
 
 	/**
