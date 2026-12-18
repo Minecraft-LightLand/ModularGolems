@@ -36,6 +36,7 @@ import dev.xkmc.modulargolems.util.EsterEggUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -70,7 +71,7 @@ import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -398,6 +399,17 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	}
 
 	/**
+	 * 物品形态装备界面里的 dummy 不在世界中，坐标还是回收时保存的旧位置。
+	 * 设了这个锚点（玩家）之后，穿装备音效改从它那儿发出。
+	 */
+	@Nullable
+	private LivingEntity equipSoundAnchor;
+
+	public void setEquipSoundAnchor(@Nullable LivingEntity anchor) {
+		this.equipSoundAnchor = anchor;
+	}
+
+	/**
 	 * 空闲音效：金属 / 犬形傀儡用 golem_idle（音高由各自的 getVoicePitch 决定），
 	 * 人形傀儡覆写为 SoundManager 的音效，这里只是给没覆写的类型兜底。
 	 */
@@ -422,18 +434,26 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		if (stack.getItem() instanceof IGolemEquipmentItem equip) {
 			sound = equip.getEquipSound();
 		}
-		if (sound == null && stack.getItem() instanceof ArmorItem armor) {
-			sound = armor.getEquipSound();
+		// Equipable 覆盖原版所有「穿上会出声」的物品：盔甲（ArmorItem）、盾牌（ShieldItem）、鞘翅等。
+		// 原版玩家就是 LivingEntity.setItemSlot 里调 Equipable.getEquipSound()，盾牌用的是 ARMOR_EQUIP_GENERIC。
+		if (sound == null && stack.getItem() instanceof Equipable equipable) {
+			sound = equipable.getEquipSound();
 		}
 		// 1.20.1 没有按部位命名的 ARMOR_EQUIP_*（原版按材质给：iron/diamond/netherite…）。
-		// 普通 ArmorItem 走上面的 getEquipSound()；傀儡专属护甲等取不到时用通用的兜底音。
+		// 普通盔甲 / 盾牌等 Equipable 走上面的 getEquipSound()；傀儡专属护甲等取不到时用通用的兜底音。
 		if (sound == null) {
 			sound = switch (slot) {
 				case HEAD, CHEST, LEGS, FEET -> SoundEvents.ARMOR_EQUIP_GENERIC;
 				default -> null;
 			};
 		}
-		if (sound != null) playSound(sound, 1.0F, 1.0F);
+		if (sound != null) {
+			if (equipSoundAnchor != null) {
+				level().playSound(null, equipSoundAnchor, sound, SoundSource.NEUTRAL, 1.0F, 1.0F);
+			} else {
+				playSound(sound, 1.0F, 1.0F);
+			}
+		}
 	}
 
 	@ServerOnly
