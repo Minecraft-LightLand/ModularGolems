@@ -34,7 +34,7 @@ public class AncientRemnantSteleModifier extends GolemModifier {
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(5, new AncientRemnantSteleAttackGoal(entity, lv).withName(this.getDescriptionId()));
+		addGoal.accept(20, new AncientRemnantSteleAttackGoal(entity, lv).withName(this.getDescriptionId()));
 	}
 
 	private static final ResourceLocation STELE = new ResourceLocation("cataclysm", "ancient_desert_stele");

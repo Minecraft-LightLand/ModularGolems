@@ -25,7 +25,7 @@ public class HarbingerHowitzerModifier extends GolemModifier {
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(1, new HarbingerHowitzerAttackGoal(entity, lv).withName(this.getDescriptionId()));
+		addGoal.accept(20, new HarbingerHowitzerAttackGoal(entity, lv).withName(this.getDescriptionId()));
 	}
 
 	/** 单侧基础榴弹数；二阶段（或穿胸甲）每侧增加 {@link #POWERED_BONUS} 发。 */

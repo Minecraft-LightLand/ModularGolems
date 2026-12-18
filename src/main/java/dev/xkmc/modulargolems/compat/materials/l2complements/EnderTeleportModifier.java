@@ -51,7 +51,7 @@ public class EnderTeleportModifier extends GolemModifier implements ICooldownSki
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(10, new EnderTeleportGoal(entity));
+		addGoal.accept(1, new EnderTeleportGoal(entity));
 	}
 
 	@Override

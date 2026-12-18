@@ -51,7 +51,7 @@ public class HarbingerDeathBeamModifier extends GolemModifier {
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(5, new HarbingerDeathBeamAttackGoal(entity, lv).withName(this.getDescriptionId()));
+		addGoal.accept(10, new HarbingerDeathBeamAttackGoal(entity, lv).withName(this.getDescriptionId()));
 	}
 
 	/**

@@ -43,7 +43,7 @@ public class PaladinSoulDaggerModifier extends GolemModifier {
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(5, new PaladinSoulDaggerAttackGoal(entity, lv).withName(this.getDescriptionId()));
+		addGoal.accept(20, new PaladinSoulDaggerAttackGoal(entity, lv).withName(this.getDescriptionId()));
 	}
 
 	@Override

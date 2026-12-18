@@ -26,7 +26,7 @@ public class GuardianBladeModifier extends GolemModifier {	public static final i
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(5, new GuardianBladeAttackGoal(entity, lv).withName(this.getDescriptionId()));
+		addGoal.accept(20, new GuardianBladeAttackGoal(entity, lv).withName(this.getDescriptionId()));
 	}
 
 }

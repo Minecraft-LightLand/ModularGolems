@@ -27,7 +27,7 @@ public class CandyShootModifier extends GolemModifier {
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(2, new GumShootAttackGoal(entity, lv).withName(this.getDescriptionId()));
+		addGoal.accept(20, new GumShootAttackGoal(entity, lv).withName(this.getDescriptionId()));
 	}
 
 	@Override

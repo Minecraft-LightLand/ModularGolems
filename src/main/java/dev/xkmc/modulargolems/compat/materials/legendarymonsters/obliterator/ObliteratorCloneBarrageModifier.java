@@ -31,7 +31,7 @@ public class ObliteratorCloneBarrageModifier extends GolemModifier {
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(5, new ObliteratorCloneBarrageAttackGoal(entity, lv).withName(this.getDescriptionId()));
+		addGoal.accept(20, new ObliteratorCloneBarrageAttackGoal(entity, lv).withName(this.getDescriptionId()));
 	}
 
 	@Override

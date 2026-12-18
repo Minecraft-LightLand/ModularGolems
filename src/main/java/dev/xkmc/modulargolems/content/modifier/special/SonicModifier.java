@@ -19,7 +19,7 @@ public class SonicModifier extends GolemModifier {
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(5, new SonicAttackGoal(entity, lv).withName(this.getDescriptionId()));
+		addGoal.accept(20, new SonicAttackGoal(entity, lv).withName(this.getDescriptionId()));
 	}
 
 
