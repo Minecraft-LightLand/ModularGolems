@@ -52,7 +52,7 @@ public class IgnisCounterModifier extends GolemModifier implements ICooldownSkil
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(1, new IgnisCounterAttackGoal(entity).withName(this.getDescriptionId()));
+		addGoal.accept(0, new IgnisCounterAttackGoal(entity).withName(this.getDescriptionId()));
 	}
 
 	@Override

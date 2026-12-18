@@ -16,7 +16,7 @@ public class HellBoltModifier extends GolemModifier implements IApostleModifier 
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(3, new HellBoltAttackGoal(entity, lv).withName(this.getDescriptionId()));
+		addGoal.accept(20, new HellBoltAttackGoal(entity, lv).withName(this.getDescriptionId()));
 	}
 
 }

@@ -22,7 +22,7 @@ public class MaledictusArrowModifier extends GolemModifier {
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(5, new MaledictusArrowAttackGoal(entity, lv).withName(this.getDescriptionId()));
+		addGoal.accept(20, new MaledictusArrowAttackGoal(entity, lv).withName(this.getDescriptionId()));
 	}
 
 	/** 冷却随等级右移（每级减半），最低 1 tick，永不归零。 */

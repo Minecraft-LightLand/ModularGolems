@@ -46,7 +46,7 @@ public class ScyllaWaveModifier extends GolemModifier implements ICooldownSkill 
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(1, new ScyllaWaveAttackGoal(entity).withName(this.getDescriptionId()));
+		addGoal.accept(0, new ScyllaWaveAttackGoal(entity).withName(this.getDescriptionId()));
 	}
 
 	@Override

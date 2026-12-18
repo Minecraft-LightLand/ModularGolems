@@ -59,7 +59,7 @@ public class DragonChargeModifier extends GolemModifier {
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(5, new DragonChargeAttackGoal(entity, lv, this).withName(this.getDescriptionId()));
+		addGoal.accept(20, new DragonChargeAttackGoal(entity, lv, this).withName(this.getDescriptionId()));
 	}
 
 }

@@ -35,7 +35,7 @@ public class ScyllaLightningModifier extends GolemModifier {
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(5, new ScyllaLightningAttackGoal(entity, lv).withName(this.getDescriptionId()));
+		addGoal.accept(20, new ScyllaLightningAttackGoal(entity, lv).withName(this.getDescriptionId()));
 	}
 
 	@Override

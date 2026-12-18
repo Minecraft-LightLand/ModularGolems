@@ -44,7 +44,7 @@ public class PaladinSoulShieldModifier extends GolemModifier implements ICooldow
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(1, new PaladinSoulShieldAttackGoal(entity, lv).withName(this.getDescriptionId()));
+		addGoal.accept(0, new PaladinSoulShieldAttackGoal(entity, lv).withName(this.getDescriptionId()));
 	}
 
 	@Override

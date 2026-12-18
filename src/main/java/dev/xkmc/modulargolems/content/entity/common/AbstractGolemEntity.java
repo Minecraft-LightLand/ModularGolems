@@ -61,6 +61,7 @@ import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.ResetUniversalAngerTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
@@ -256,6 +257,7 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 						modifierGoals.add(goal);
 						goalSelector.addGoal(priority, goal);
 					}));
+			sortGoalsByPriority();
 		}
 		var sup = DefaultAttributes.getSupplier(getType());
 		for (var e : ForgeRegistries.ATTRIBUTES) {
@@ -265,6 +267,24 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		}
 		GolemMaterial.addAttributes(materials, upgrades, getThis());
 		refreshDimensions();
+	}
+
+	/**
+	 * 按 priority 重排 {@code goalSelector} 的迭代顺序。
+	 * <p>
+	 * 原版 {@code GoalSelector} 的 goalUpdate / tickRunningGoals 都按 {@code availableGoals}
+	 * （{@code LinkedHashSet}）的<b>插入顺序</b>迭代，priority 只在「有 Flag 的 Goal 通过
+	 * {@code canBeReplacedBy} 抢占」时才被比较。MG 的技能 Goal 都不设 Flag，靠共享的
+	 * {@code specialAttackCoolDown} 串行 —— 谁先出手其实由插入顺序决定，而插入顺序来自
+	 * {@code getModifiers()}（HashMap）的迭代序，与 {@code addGoal(priority, ...)} 的数字无关。
+	 * <p>
+	 * 所以这里按 priority 稳定排序一次（同 priority 保持原顺序），让 addGoal 的优先级真正生效。
+	 */
+	private void sortGoalsByPriority() {
+		var ordered = new ArrayList<>(goalSelector.getAvailableGoals());
+		ordered.sort(Comparator.comparingInt(WrappedGoal::getPriority));
+		goalSelector.getAvailableGoals().clear();
+		goalSelector.getAvailableGoals().addAll(ordered);
 	}
 
 	public EntityType<T> getType() {
@@ -934,7 +954,7 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		meleeGoal = new GolemMeleeGoal(this);
 		this.goalSelector.addGoal(0, new GolemFloatGoal(this));
 		this.goalSelector.addGoal(1, new TeleportToOwnerGoal(this));
-		// 大跳是独立 Goal：优先级 1（要能压过 hold(2) / melee(3) / instant(2)），占 MOVE+LOOK。
+		// 大跳是独立 Goal：优先级 1（与冲锋类同档），占 MOVE+LOOK。
 		// 以前它挂在 GolemMeleeGoal.doRealAttack 里，melee goal 被让位就永远放不出。
 		this.goalSelector.addGoal(1, new GolemJumpAttackGoal(this));
 		this.goalSelector.addGoal(4, new FollowOwnerGoal(this));

@@ -19,7 +19,7 @@ public class ManaBurstModifier extends ManaModifier {
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(5, new ManaBurstAttackGoal(entity, lv).withName(this.getDescriptionId()));
+		addGoal.accept(20, new ManaBurstAttackGoal(entity, lv).withName(this.getDescriptionId()));
 	}
 
 	public List<MutableComponent> getDetail(int v) {

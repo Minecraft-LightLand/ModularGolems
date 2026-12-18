@@ -39,7 +39,7 @@ public class ObliteratorLargeBombModifier extends GolemModifier {
 
 	@Override
 	public void onRegisterGoals(AbstractGolemEntity<?, ?> entity, int lv, BiConsumer<Integer, Goal> addGoal) {
-		addGoal.accept(5, new ObliteratorLargeBombAttackGoal(entity, lv).withName(this.getDescriptionId()));
+		addGoal.accept(20, new ObliteratorLargeBombAttackGoal(entity, lv).withName(this.getDescriptionId()));
 	}
 
 	/** 湮灭头盔：发射出去的湮灭炸弹持续追踪目标（每枚独立分配目标，照遗魂沙暴）。 */
