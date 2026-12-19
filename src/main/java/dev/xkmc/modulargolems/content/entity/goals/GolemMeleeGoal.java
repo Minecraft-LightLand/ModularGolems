@@ -145,9 +145,14 @@ public class GolemMeleeGoal extends Goal implements IMeleeGoal {
 		if (behavior.isEmpty() || !(golem instanceof IWeaponHolder holder)) return false;
 		if (!behavior.get().isValid(holder.toUser(), stack)) return false;
 		// 贴身就该出手的武器（守卫者护手）：近战射程内不让位，交给 melee 打
-		if (behavior.get().preferMeleeWhenClose() && getAttackReachSqr(target) >= golem.distanceToSqr(target)) return false;
-		// 只要 melee 够得着就让位：任何会「挥击」的距离都改成开转，避免最边缘拉扯+挥击
-		return getAttackReachSqr(target) >= golem.distanceToSqr(target);
+		if (behavior.get().preferMeleeWhenClose() && canReachTarget(target)) return false;
+		// 只要 melee 够得着就让位：任何会「挥击」的距离都改成开转，避免最边缘拉扯+挥击。
+		// 必须用 canReachTarget（与 doRealAttack 同一套「包围盒间隙」度量）：
+		// 这里原先用 getAttackReachSqr(target) >= golem.distanceToSqr(target)（中心距），
+		// 对体积大的目标会出现「中心距已超出让位阈值、包围盒却仍够得着」的夹层 ——
+		// 于是 melee goal 不让位、继续用包围盒距判定挥砍，表现为拉扯时在极限距离挥一下
+		// 而不是交给 HOLD goal 开转（绞肉锯 / 歼灭刃锯）。
+		return canReachTarget(target);
 	}
 
 	public boolean canContinueToUse() {
