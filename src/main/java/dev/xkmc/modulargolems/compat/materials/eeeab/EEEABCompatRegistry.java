@@ -65,10 +65,10 @@ public class EEEABCompatRegistry {
 						.perspective(ItemDisplayContext.GUI, new ItemModelBuilder(null, pvd.existingFileHelper)
 								.parent(pvd.getExistingFile(pvd.mcLoc("item/generated")))
 								.texture("layer0", pvd.modLoc("item/equipments/" + ctx.getName() + "_icon"))))
-				.defaultLang().tag(MGTagGen.LARGE_GOLEM_WEAPONS).register();
+				.defaultLang().register();
 		REALM_ANNIHILATION_SAW = ModularGolems.REGISTRATE.item("realm_annihilation_saw", p -> new RealmAnnihilationSaw(p.stacksTo(1).fireResistant()))
 				.model((ctx, pvd) -> pvd.generated(ctx, pvd.modLoc("item/equipments/" + ctx.getName() + "_icon")))
-				.defaultLang().tag(MGTagGen.LARGE_GOLEM_WEAPONS).register();
+				.defaultLang().register();
 		REALM_CUBE = GolemItems.item(EEEABDispatch.MODID, "realm_cube", RepairMaterialItem::new);
 		REALM_CONSTRUCT = GolemItems.item(EEEABDispatch.MODID, "realm_construct", CraftMaterialItem::new);
 
