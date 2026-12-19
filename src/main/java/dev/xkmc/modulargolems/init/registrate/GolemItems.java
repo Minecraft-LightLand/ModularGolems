@@ -262,7 +262,7 @@ public class GolemItems {
 			if (ModList.get().isLoaded("l2complements") || ModList.get().isLoaded("golemdungeons")) {
 			SONIC_CANNON = REGISTRATE.item("sonic_cannon", p -> new SonicCannonItem(p.stacksTo(1)))
 					.model((ctx, pvd) -> pvd.generated(ctx, pvd.modLoc("item/equipments/" + ctx.getName())))
-					.tag(MGTagGen.TOUGH_ITEM).register();
+					.register();
 			} else {
 				SONIC_CANNON = null;
 			}
@@ -548,6 +548,10 @@ public class GolemItems {
 	}
 
 	public static void register() {
+		// sonic_cannon 仅在 l2complements / golemdungeons 之一存在时注册；
+		// 用 optional 加入 tough_item，避免缺少该物品时整条标签加载失败
+		MGTagGen.OPTIONAL_ITEM.add(pvd -> pvd.addTag(MGTagGen.TOUGH_ITEM)
+				.addOptional(new ResourceLocation(ModularGolems.MODID, "sonic_cannon")));
 	}
 
 }
