@@ -44,7 +44,7 @@ public class PaladinSoulBladeLeapModifier extends GolemModifier implements Earth
 
 	/**
 	 * 与其它大跳技能一致：朝目标方向真实起跳（抛物线跃向目标），不瞬移。
-	 * 落点由 {@code JumpAttackHelper} 检测落地后照常结算震地。
+	 * 落点由 {@code GolemJumpAttackGoal} 检测落地后照常结算震地。
 	 */
 	/**
 	 * 玩家骑乘时由客户端本地预测起跳（服务端再执行一次会和服务端目标算出不同的水平速度，
@@ -58,9 +58,11 @@ public class PaladinSoulBladeLeapModifier extends GolemModifier implements Earth
 	/** 落地：state24 砸地（含锯齿剑刃）+ state25 灵魂盾；二阶段追加 state32。 */
 	@Override
 	public void performEarthQuake(AbstractGolemEntity<?, ?> golem, int level) {
-		LMProxy.paladinSlamLanding(golem, level);
+		// 乘客释放时落点在坐骑身上：坐标/范围/粒子跟 anchor，属性仍用 golem。
+		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
+		LMProxy.paladinSlamLanding(golem, anchor, level);
 		if (LMArmorHelper.paladinFinalForm(golem)) {
-			LMProxy.paladinSlamSecond(golem, level);
+			LMProxy.paladinSlamSecond(golem, anchor, level);
 		}
 	}
 

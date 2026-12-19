@@ -27,5 +27,6 @@
       }
     }
   ],
+  "entity": "legendary_monsters:cloud_golem",
   "material": "legendary_monsters:cloud"
 }

@@ -16,6 +16,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.core.registries.BuiltInRegistries;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
@@ -34,11 +36,22 @@ public class PlayerSkinInputScreen extends Screen {
 
 	private final HumanoidGolemEntity golem;
 	private final String prev;
+	/**
+	 * 由背包物品打开的装备界面里点进来时，那个界面对应的傀儡只是临时 dummy，
+	 * 世界里没有实体，所以关闭时直接返回原界面而不是重新按实体打开。
+	 */
+	@Nullable
+	private final Screen back;
 	private EditBox input;
 
 	public PlayerSkinInputScreen(HumanoidGolemEntity golem) {
+		this(golem, null);
+	}
+
+	public PlayerSkinInputScreen(HumanoidGolemEntity golem, @Nullable Screen back) {
 		super(TITLE);
 		this.golem = golem;
+		this.back = back;
 		prev = golem.getPlayerSkin();
 	}
 
@@ -104,6 +117,10 @@ public class PlayerSkinInputScreen extends Screen {
 
 	@Override
 	public void onClose() {
+		if (back != null) {
+			Minecraft.getInstance().setScreen(back);
+			return;
+		}
 		ModularGolems.HANDLER.toServer(new OpenEquipmentMenuToServer(golem.getUUID(), OpenEquipmentMenuToServer.Type.EQUIPMENT));
 	}
 

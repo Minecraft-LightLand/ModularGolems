@@ -27,5 +27,6 @@
       }
     }
   ],
+  "entity": "cataclysm:ancient_remnant",
   "material": "cataclysm:ancient_metal"
 }

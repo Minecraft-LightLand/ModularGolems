@@ -1,6 +1,7 @@
 package dev.xkmc.modulargolems.content.entity.impl;
 
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import dev.xkmc.modulargolems.content.entity.hostile.HostileGolemRegistry;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PowerableMob;
@@ -10,9 +11,45 @@ import net.minecraft.world.entity.player.Player;
 import javax.annotation.Nullable;
 
 public interface GolemImpls extends
-		PowerableMob, TransientStateContainer.View,
-		GolemReforgeImpl, GolemConfigImpl, GolemTrackerImpl, GolemInvManager.View, GolemPermissionImpl, GolemTargetImpl,
-		GolemBeamImpl, GolemUseItemImpl {
+		PowerableMob,
+		TransientStateContainer.View,
+		GolemInvManager.View,
+		GolemReforgeImpl,
+		GolemConfigImpl,
+		GolemTrackerImpl,
+		GolemPermissionImpl,
+		GolemTargetImpl,
+		GolemShoulderImpl,
+		GolemBeamImpl,
+		GolemUseItemImpl,
+		GolemLeapImpl,
+		GolemCooldownImpl,
+		GolemMountImpl,
+		GolemAttackModeImpl {
+
+	default void checkRide(LivingEntity target) {
+	}
+
+	default boolean isInSittingPose() {
+		return false;
+	}
+
+	@Override
+	default boolean isPowered() {
+		return true;
+	}
+
+	default boolean isHostile() {
+		return HostileGolemRegistry.isHostile(getOwnerUUID());
+	}
+
+	default int getPreviewScale() {
+		return 18;
+	}
+
+	default float getAttackDamage() {
+		return (float) asGolem().getAttributeValue(Attributes.ATTACK_DAMAGE);
+	}
 
 	/**
 	 * 傀儡自身攻击附带的击退。冲锋技能撞到目标时复用这一份，让"撞到"与"打到"是同一手感。
@@ -44,6 +81,11 @@ public interface GolemImpls extends
 
 	default boolean hasPlayerPassenger() {
 		return getPlayerPassenger() != null;
+
+	}
+	default boolean isRidingGolemCombo() {
+		if (getGolemController() != null) return true;
+		return asGolem().getVehicle() instanceof AbstractGolemEntity<?, ?> dog && dog.getControllingPassenger() == asGolem();
 	}
 
 }

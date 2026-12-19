@@ -30,15 +30,26 @@ public class MetalGolemMechaBowItem extends MetalGolemBowItem implements IMultiS
 		super(properties, baseline, atk);
 	}
 
+	/** 基础射击发数（不含多重射击附魔）。 */
+	public int getBaseShoot(ItemStack stack) {
+		return 3;
+	}
+
+	/** 每级多重射击附魔额外增加的射击发数。 */
+	public int getMultishotBonus() {
+		return 2;
+	}
+
 	@Override
 	public int getMaxShoot(@Nullable LivingEntity user, ItemStack stack) {
-		return 3 + EnchHelper.getLv(stack, Enchantments.MULTISHOT) * 2;
+		return getBaseShoot(stack) + EnchHelper.getLv(stack, Enchantments.MULTISHOT) * getMultishotBonus();
 	}
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext level, List<Component> list, TooltipFlag flag) {
 		super.appendHoverText(stack, level, list, flag);
-		list.add(MGLangData.MULTI_SHOT.get(getMaxShoot(null, stack)).withStyle(ChatFormatting.GRAY));
+		int n = getMaxShoot(null, stack);
+		if (n > 1) list.add(MGLangData.MULTI_SHOT.get(n).withStyle(ChatFormatting.GRAY));
 	}
 
 	@Override

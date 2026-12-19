@@ -239,7 +239,7 @@
   "item.modulargolems.wind_spirit_shinguard": "Алмазный набедренник голема",
   "item.modulargolems.wither": "Зелье-улучшение: Нежить",
   "item.modulargolems.yellow_config_card": "Жёлтая Конфигурационная Карта",
-  "itemGroup.l2library.golems": "Модульные Големы",
+  "itemGroup.l2core.golems": "Модульные Големы",
   "modifier.modulargolems.ancient_remnant_sandstorm": "Древний Остаток Песчаной Бури",
   "modifier.modulargolems.ancient_remnant_sandstorm.desc": "Когда цель находится далеко, вызывает песчаную бурю в позиции цели",
   "modifier.modulargolems.armor_up": "Увеличение Брони",

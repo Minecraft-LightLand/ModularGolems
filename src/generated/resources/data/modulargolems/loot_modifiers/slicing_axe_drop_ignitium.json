@@ -27,5 +27,6 @@
       }
     }
   ],
+  "entity": "cataclysm:ignis",
   "material": "cataclysm:ignitium"
 }

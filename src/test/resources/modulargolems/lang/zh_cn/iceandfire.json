@@ -1,4 +1,6 @@
 {
+	"entity.modulargolems.dragon_charge": "龙息弹",
+	"entity.modulargolems.dragon_lightning": "龙息闪电束",
 	"golem_material.iceandfire.fire_dragonsteel": "龙炎钢",
 	"golem_material.iceandfire.ice_dragonsteel": "龙霜钢",
 	"golem_material.iceandfire.lightning_dragonsteel": "龙霆钢",
@@ -9,5 +11,17 @@
 	"modifier.modulargolems.ice_dragonsteel_attack": "龙霜斩",
 	"modifier.modulargolems.ice_dragonsteel_attack.desc": "攻击时冻结并击退目标",
 	"modifier.modulargolems.lightning_dragonsteel_attack": "龙霆斩",
-	"modifier.modulargolems.lightning_dragonsteel_attack.desc": "攻击时同时召唤闪电攻击目标"
+	"modifier.modulargolems.lightning_dragonsteel_attack.desc": "攻击时同时召唤闪电攻击目标",
+	"modifier.modulargolems.fire_dragon_breath": "烈火龙息",
+	"modifier.modulargolems.fire_dragon_breath.desc": "可向目标持续喷吐火焰，对路径上的所有目标造成伤害并点燃",
+	"modifier.modulargolems.fire_dragon_charge": "龙炎弹",
+	"modifier.modulargolems.fire_dragon_charge.desc": "可向目标发射爆炸龙炎弹",
+	"modifier.modulargolems.ice_dragon_breath": "寒冰龙息",
+	"modifier.modulargolems.ice_dragon_breath.desc": "可向目标持续喷吐冰霜，对路径上的所有目标造成伤害并冻结",
+	"modifier.modulargolems.ice_dragon_charge": "龙霜弹",
+	"modifier.modulargolems.ice_dragon_charge.desc": "可向目标发射爆炸龙霜弹",
+	"modifier.modulargolems.lightning_dragon_breath": "闪电龙息",
+	"modifier.modulargolems.lightning_dragon_breath.desc": "可向目标持续喷吐雷电，对路径上的所有目标造成伤害并击退",
+	"modifier.modulargolems.lightning_dragon_charge": "龙霆弹",
+	"modifier.modulargolems.lightning_dragon_charge.desc": "可向目标发射爆炸龙霆弹"
 }

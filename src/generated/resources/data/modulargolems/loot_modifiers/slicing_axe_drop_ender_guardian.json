@@ -27,5 +27,6 @@
       }
     }
   ],
+  "entity": "cataclysm:ender_guardian",
   "material": "cataclysm:ender_guardian"
 }

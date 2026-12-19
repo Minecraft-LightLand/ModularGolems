@@ -62,12 +62,13 @@ public class EquipmentsScreen extends BaseContainerScreen<EquipmentsMenu> implem
 	protected void init() {
 		super.init();
 		if (menu.golem == null) return;
-		new TabManager<>(this, new EquipmentGroup(menu.golem))
+		// 物品界面也给出标签页：数值页直接可用，饰品页会带着物品重新打开饰品界面。
+		new TabManager<>(this, new EquipmentGroup(menu.golem, menu.getSourceStack(), menu.getSourceSlot()))
 				.init(this::addRenderableWidget, GolemTabRegistry.EQUIPMENT.get());
 		formButton = null;
 		if (menu.golem instanceof HumanoidGolemEntity golem) {
 			addRenderableWidget(new PlayerSkinButton(leftPos + 160, topPos + 6, golem, b ->
-					Minecraft.getInstance().setScreen(new PlayerSkinInputScreen(golem))));
+					Minecraft.getInstance().setScreen(new PlayerSkinInputScreen(golem, menu.isItemMode() ? this : null))));
 		} else if (menu.golem != null) {
 			formButton = addRenderableWidget(new FormAppearanceButton(leftPos + 160, topPos + 6, menu.golem));
 			formButton.visible = GolemFormAppearance.hasSecondAppearanceChest(menu.golem);

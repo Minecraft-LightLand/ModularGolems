@@ -16,7 +16,8 @@ public class AttributeTab extends TabBase<EquipmentGroup, AttributeTab> {
 
 	@Override
 	public void onTabClicked() {
-		Minecraft.getInstance().setScreen(new AttributeScreen(manager.token.golem, MGLangData.TAB_ATTRIBUTE.get(), 0));
+		Minecraft.getInstance().setScreen(new AttributeScreen(manager.token.golem, MGLangData.TAB_ATTRIBUTE.get(),
+				0, manager.token.source, manager.token.sourceSlot));
 	}
 
 }

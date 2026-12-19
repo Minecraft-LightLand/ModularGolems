@@ -4,11 +4,15 @@ import com.github.L_Ender.cataclysm.init.ModEntities;
 import com.tterrag.registrate.providers.RegistrateLangProvider;
 import com.tterrag.registrate.providers.RegistrateRecipeProvider;
 import dev.xkmc.cataclysm_mux.GolemCataProxy;
+import dev.xkmc.mob_weapon_api.integration.cataclysm.WeaponStates;
 import dev.xkmc.l2core.serial.config.ConfigDataProvider;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.IgnisArmorItem;
 import dev.xkmc.modulargolems.compat.materials.common.ModDispatch;
 import dev.xkmc.modulargolems.content.client.override.ModelOverride;
 import dev.xkmc.modulargolems.content.client.override.ModelOverrides;
+import dev.xkmc.l2core.serial.config.ConfigDataProvider;
+import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.CataArmorHelper;
+import dev.xkmc.modulargolems.content.entity.common.GolemFormAppearance;
 import dev.xkmc.modulargolems.init.ModularGolems;
 import dev.xkmc.modulargolems.init.loot.MGGLMGen;
 import net.minecraft.core.HolderLookup;
@@ -29,6 +33,12 @@ public class CataDispatch extends ModDispatch {
 		super(() -> CataClient::new);
 		CataCompatRegistry.register();
 		NeoForge.EVENT_BUS.register(CataEventHandler.class);
+		// 把腾炎（ignis）状态判定交给 mob_weapon_api：炎葬法阵的蓝焰形态等需要它
+		// 注意用 visualFinal 而不是 ignisBlue：外观模式（初始/最终/跟随血量）会影响技能特效配色，
+		// 其它 ignis 技能全都走 visualFinal，这里若直接用真实判定，切成「最终形态」时武器特效不会跟着变蓝。
+		WeaponStates.setIgnisBlue(
+				e -> GolemFormAppearance.visualFinal(
+						e, CataDispatch.ignisBlue(e), CataArmorHelper.TWO_THIRDS));
 		// 调试：记录灾变 Boss 每次切换 attackState（用于识别招式）
 		NeoForge.EVENT_BUS.addListener(CataBossDebug::onLivingTick);
 	}

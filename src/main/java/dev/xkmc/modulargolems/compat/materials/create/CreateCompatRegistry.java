@@ -10,6 +10,7 @@ import dev.xkmc.l2core.init.reg.registrate.SimpleEntry;
 import dev.xkmc.l2core.init.reg.simple.Val;
 import dev.xkmc.modulargolems.compat.materials.create.arm.ArmAttachmentItem;
 import dev.xkmc.modulargolems.compat.materials.create.automation.DummyFurnace;
+import dev.xkmc.modulargolems.compat.materials.create.item.BrassCrossbowItem;
 import dev.xkmc.modulargolems.compat.materials.create.modifier.*;
 import dev.xkmc.modulargolems.content.core.StatFilterType;
 import dev.xkmc.modulargolems.content.item.upgrade.SimpleUpgradeItem;
@@ -21,6 +22,9 @@ import dev.xkmc.modulargolems.init.registrate.GolemTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.item.Item;
+import net.minecraft.tags.ItemTags;
+import net.neoforged.neoforge.client.model.generators.ModelFile;
 import net.neoforged.fml.ModList;
 
 import static dev.xkmc.modulargolems.init.registrate.GolemItems.regModUpgrade;
@@ -42,6 +46,7 @@ public class CreateCompatRegistry {
 	public static final ItemEntry<SimpleUpgradeItem> UP_COATING, UP_PUSH;
 	public static final ItemEntry<DummyFurnace> DUMMY;
 	public static final ItemEntry<ArmAttachmentItem> ARM;
+	public static final ItemEntry<BrassCrossbowItem> BRASS_CROSSBOW;
 
 	static {
 		COATING = reg("coating", CoatingModifier::new, "Reduce damage taken by %s");
@@ -70,6 +75,10 @@ public class CreateCompatRegistry {
 		ARM = ModularGolems.REGISTRATE.item("mechanical_arm", ArmAttachmentItem::new)
 				.model((ctx, pvd) -> pvd.generated(ctx, loc("item/equipments/" + ctx.getName())))
 				.lang("Mechanic Repair Arm").register();
+
+		BRASS_CROSSBOW = ModularGolems.REGISTRATE.item("brass_mechanical_crossbow", p -> new BrassCrossbowItem(p, 20, 3))
+				.model((ctx, pvd) -> pvd.getBuilder(ctx.getName()).parent(new ModelFile.UncheckedModelFile("builtin/entity")))
+				.lang("Brass Mechanical Crossbow").register();
 	}
 
 	private static <T extends MobEffect> SimpleEntry<MobEffect> genEffect(String name, NonNullSupplier<T> sup, String desc) {
@@ -77,6 +86,11 @@ public class CreateCompatRegistry {
 	}
 
 	public static void register() {
+		// 黄铜机械弩进 enchantable/bow 必须用 optional：它只在 Create 存在时注册，
+		// 硬引用会让缺少 Create 的环境整条 enchantable/bow 标签被丢弃，
+		// 连带两把机械弓也失去附魔适用性（JEI 里弓类附魔全部消失）。
+		MGTagGen.OPTIONAL_ITEM.add(e -> e.addTag(ItemTags.BOW_ENCHANTABLE)
+				.addOptional(ModularGolems.loc("brass_mechanical_crossbow")));
 		MGTagGen.OPTIONAL_ITEM.add(e -> e.addTag(MGTagGen.SPECIAL_CRAFT)
 				.addOptional(AllItems.CARDBOARD.getId())
 				.addOptional(AllItems.ANDESITE_ALLOY.getId())

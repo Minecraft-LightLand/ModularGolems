@@ -58,8 +58,9 @@ public class MGTagGen {
 	public static final TagKey<Item> GOLEM_DAMAGEABLE = createItemTag("golem_damageable");
 	public static final TagKey<Item> SKIP_INVENTORY_TICK = createItemTag("skip_inventory_tick");
 	public static final TagKey<Item> C_WOLF_ARMORS = ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "wolf_armor"));
-	public static final TagKey<EntityType<?>> GOLEM_FRIENDLY = createEntityTag("friendly");
+	public static final TagKey<Item> SKIP_USE_TICK = createItemTag("skip_use_tick");
 	public static final TagKey<EntityType<?>> GOLEM = createEntityTag("golems");
+	public static final TagKey<EntityType<?>> GOLEM_FRIENDLY = createEntityTag("friendly");
 	public static final TagKey<Block> POTENTIAL_DST = createBlockTag("potential_destination");
 	public static final TagKey<Item> EXPANSION = createItemTag("expansion_template");
 	public static final TagKey<EntityType<?>> SHIELD_BREAKER = createEntityTag("shield_breaker");
@@ -91,6 +92,7 @@ public class MGTagGen {
 		pvd.addTag(SPECIAL_CRAFT);
 		pvd.addTag(GOLEM_DAMAGEABLE);
 		pvd.addTag(SKIP_INVENTORY_TICK);
+		pvd.addTag(SKIP_USE_TICK);
 		pvd.addTag(GOLEM_PARTS).addTag(GENERIC_PARTS);
 		pvd.addTag(ANVIL_CRAFT).addTag(GENERIC_PARTS);
 		pvd.addTag(GOLEM_INTERACT).addTag(CONFIG_CARD).addTag(GOLEM_HOLDERS);
@@ -124,7 +126,9 @@ public class MGTagGen {
 				GolemItems.THUNDER_IMMUNE.get(),
 				GolemItems.PLAYER_IMMUNE.get(),
 				GolemItems.MOUNT_UPGRADE.get(),
-				GolemItems.SIZE_UPGRADE.get()
+				GolemItems.SIZE_UPGRADE.get(),
+				GolemItems.EMERGENCY_ESCAPE.get(),
+				GolemItems.GUARDIAN_RESCUE.get()
 		);
 		pvd.addTag(POTION_UPGRADES).add(
 				GolemItems.WEAK.get(),
@@ -155,6 +159,7 @@ public class MGTagGen {
 					.addOptional(ModItems.VOID_ASSULT_SHOULDER_WEAPON.getId())
 					.addOptional(ModItems.ASTRAPE.getId())
 					.addOptional(ModItems.CERAUNUS.getId())
+					.addOptional(ModItems.ANCIENT_SPEAR.getId())
 					.addOptional(ModItems.BRONTES.getId());
 		}
 		if (ModList.get().isLoaded(L2Weaponry.MODID)) {

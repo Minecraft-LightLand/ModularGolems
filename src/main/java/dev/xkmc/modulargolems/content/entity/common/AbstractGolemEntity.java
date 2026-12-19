@@ -35,10 +35,12 @@ import dev.xkmc.modulargolems.content.item.equipments.IGolemModifierItem;
 import dev.xkmc.modulargolems.content.item.equipments.TickEquipmentItem;
 import dev.xkmc.modulargolems.content.item.golem.GolemHolder;
 import dev.xkmc.modulargolems.content.item.ranged.CannonPoseUtil;
+import dev.xkmc.modulargolems.content.item.upgrade.IUpgradeItem;
 import dev.xkmc.modulargolems.content.item.wand.GolemTransportHandler;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
 import dev.xkmc.modulargolems.events.event.GolemToOwnerEvent;
 import dev.xkmc.modulargolems.init.ModularGolems;
+import dev.xkmc.modulargolems.content.modifier.special.GolemJumpAttackGoal;
 import dev.xkmc.modulargolems.init.advancement.GolemTriggers;
 import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.init.data.MGLangData;
@@ -47,6 +49,11 @@ import dev.xkmc.modulargolems.init.registrate.GolemTypes;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import dev.xkmc.modulargolems.init.registrate.GolemMiscs;
+import dev.xkmc.modulargolems.util.EsterEggUtil;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -84,6 +91,7 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
@@ -103,6 +111,7 @@ import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
 
 import javax.annotation.Nullable;
 import java.util.*;
+import java.util.function.Supplier;
 
 @SerialClass
 public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends IGolemPart<P>> extends GuardedEntity
@@ -114,6 +123,37 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 
 	private static final SyncedData GOLEM_DATA = new SyncedData(AbstractGolemEntity::defineId);
 	private static final EntityDataAccessor<Optional<UUID>> OWNER_ID = GOLEM_DATA.define(SyncedData.UUID, Optional.empty(), null);
+	public static final EntityDataAccessor<Integer> DATA_MODE = GOLEM_DATA.define(SyncedData.INT, 0, "follow_mode");
+	public static final EntityDataAccessor<BlockPos> GUARD_POS = GOLEM_DATA.define(SyncedData.BLOCK_POS, BlockPos.ZERO, "guard_pos");
+	public static final EntityDataAccessor<Optional<UUID>> CONFIG_ID = GOLEM_DATA.define(SyncedData.UUID, Optional.empty(), "config_owner");
+	public static final EntityDataAccessor<Integer> CONFIG_COLOR = GOLEM_DATA.define(SyncedData.INT, 0, "config_color");
+	public static final EntityDataAccessor<Integer> PATROL_STAGE = GOLEM_DATA.define(SyncedData.INT, 0, "patrol_stage");
+	public static final EntityDataAccessor<Integer> DATA_REMAINING_ANGER_TIME = GOLEM_DATA.define(SyncedData.INT, 0, null);
+	public static final EntityDataAccessor<Boolean> IS_IN_RANGE_ATTACK = SynchedEntityData.defineId(AbstractGolemEntity.class, EntityDataSerializers.BOOLEAN);
+	public static final EntityDataAccessor<Boolean> BREATH_ATTACK = SynchedEntityData.defineId(AbstractGolemEntity.class, EntityDataSerializers.BOOLEAN);
+	/**
+	 * 冰火龙息状态（服务端维护、同步给客户端）：{@code -1} = 未吐息，{@code 0/1/2} = 火/冰/雷。
+	 * <p>
+	 * 必须和 {@link #BREATH_ATTACK} 分开：那个标志会触发原子吐息的光束渲染器
+	 * （{@code AtomicBeamRenderer}），共用就会让龙息画成原子吐息的光束。
+	 * <p>
+	 * 存龙种而不是布尔值，是因为客户端渲染要按龙种选贴图（火 / 冰）和画法（雷用闪电束）。
+	 */
+	public static final EntityDataAccessor<Integer> DRAGON_BREATH = SynchedEntityData.defineId(AbstractGolemEntity.class, EntityDataSerializers.INT);
+	public static final EntityDataAccessor<Float> DASH_YAW = SynchedEntityData.defineId(AbstractGolemEntity.class, EntityDataSerializers.FLOAT);
+	/**
+	 * 是否处于"大跳砸地"技能期间（服务端维护、同步给客户端）。
+	 * <p>
+	 * 不能用 {@code !onGround()} 代替：被击飞、从方块边缘走空、坐船等任何滞空状态都会命中，
+	 * 于是滞空粒子变成常驻。这里只在大跳起手到落地之间为 true。
+	 */
+	public static final EntityDataAccessor<Boolean> LEAP_ACTIVE = SynchedEntityData.defineId(AbstractGolemEntity.class, EntityDataSerializers.BOOLEAN);
+	public static final EntityDataAccessor<ItemStack> ARROW_SLOT = SynchedEntityData.defineId(AbstractGolemEntity.class, EntityDataSerializers.ITEM_STACK);
+	public static final EntityDataAccessor<ItemStack> ARROW_SLOT_2 = SynchedEntityData.defineId(AbstractGolemEntity.class, EntityDataSerializers.ITEM_STACK);
+	/** 形态外观：0 默认 / 1 始终初始 / 2 始终最终 / 3 跟随生命值。仅影响渲染，不影响实际效果。 */
+	public static final EntityDataAccessor<Integer> FORM_APPEARANCE = GOLEM_DATA.define(SyncedData.INT, 0, "form_appearance");
+	public static final EntityDataAccessor<Integer> DATA_USING_HAND = GOLEM_DATA.define(SyncedData.INT, 0, "using_hand");
+	public static final EntityDataAccessor<ItemStack> BANNER_SLOT = SynchedEntityData.defineId(AbstractGolemEntity.class, EntityDataSerializers.ITEM_STACK);
 
 	protected MoveControl waterMoveControl;
 
@@ -173,6 +213,15 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 
 	private transient Component autoName;
 	private transient int autoNameTick = -1;
+
+	/**
+	 * 光束「渐入 / 渐出」进度，0~5 每 tick ±1，渲染时换算成宽度（× 0.2 × 1.5）。
+	 * <p>
+	 * 复刻原版 Tremorzilla 的 {@code beamProgress}：它是纯客户端推演的普通字段，不是同步数据 ——
+	 * 开火状态 {@code BREATH_ATTACK} 本身是同步的，两侧各自按它推演即可，无需再同步进度。
+	 * 之前这里固定返回 1.0，光束一出现就是满粗；补上这段才有 5 tick 的生长/收缩动画。
+	 */
+	private float beamProgress, prevBeamProgress;
 
 	@Override
 	public Component getName() {
@@ -279,8 +328,8 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		if (!MGConfig.COMMON.barehandRetrieve.get() || !this.canModify(player)) return InteractionResult.FAIL;
 		if (player.getMainHandItem().isEmpty()) {
 			if (!level().isClientSide()) {
-				if (player instanceof net.minecraft.server.level.ServerPlayer sp
-						&& dev.xkmc.modulargolems.content.item.wand.GolemTransportHandler.retrieveRiddenGroup(sp, sp, this, true)) {
+				if (player instanceof ServerPlayer sp
+						&& GolemTransportHandler.retrieveRiddenGroup(sp, sp, this, true)) {
 					return InteractionResult.SUCCESS;
 				}
 				this.unRide();
@@ -302,15 +351,70 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		return InteractionResult.PASS;
 	}
 
+	/** 召唤时批量还原已装备物品会逐件触发 setItemSlot，用它把那一批装备音压掉。 */
+	private boolean suppressEquipSound = false;
+
+	public void runSuppressingEquipSound(Runnable action) {
+		boolean prev = suppressEquipSound;
+		suppressEquipSound = true;
+		try {
+			action.run();
+		} finally {
+			suppressEquipSound = prev;
+		}
+	}
+
+	/**
+	 * 空闲音效：金属 / 犬形傀儡用 golem_idle（音高由各自的 getVoicePitch 决定），
+	 * 人形傀儡覆写为 SoundManager 的音效，这里只是给没覆写的类型兜底。
+	 */
+	@Override
+	protected SoundEvent getAmbientSound() {
+		return GolemMiscs.GOLEM_IDLE.get();
+	}
+
+	/**
+	 * 穿上装备时播放对应装备的音效。玩家穿装备有 ARMOR_EQUIP_* 音效，傀儡此前是静音的。
+	 * <p>
+	 * 只在实际换上一件新物品时播：{@code stack.isEmpty()}（卸下）与内容相同（同步回写）都跳过。
+	 * 客户端侧也收到同步，靠 {@code level().isClientSide} 挡掉，避免播两遍。
+	 */
+	@Override
+	public void setItemSlot(EquipmentSlot slot, ItemStack stack) {
+		ItemStack old = getItemBySlot(slot);
+		super.setItemSlot(slot, stack);
+		if (suppressEquipSound || level().isClientSide() || stack.isEmpty() || ItemStack.matches(old, stack)) return;
+		SoundEvent sound = null;
+		// 傀儡专属护甲（IGolemEquipmentItem）按各自材质给音效（铁/金/钻石/下界合金）。
+		if (stack.getItem() instanceof IGolemEquipmentItem equip) {
+			sound = equip.getEquipSound();
+		}
+		if (sound == null && stack.getItem() instanceof ArmorItem armor) {
+			sound = armor.getEquipSound().value();
+		}
+		// 1.21 的 ARMOR_EQUIP_* 都是 Holder，取值要 .value()。
+		// 普通 ArmorItem 走上面的 getEquipSound()；傀儡专属护甲等取不到时用通用的兜底音。
+		if (sound == null) {
+			sound = switch (slot) {
+				case HEAD, CHEST, LEGS, FEET -> SoundEvents.ARMOR_EQUIP_GENERIC.value();
+				default -> null;
+			};
+		}
+		if (sound != null) playSound(sound, 1.0F, 1.0F);
+	}
 
 	@ServerOnly
 	public ItemStack toItem(LivingEntity player) {
+		// 收回傀儡（空手右键 / 手杖 / 紧急逃生等）时给个吹气音。
+		if (!level().isClientSide) playSound(SoundEvents.PUFFER_FISH_BLOW_OUT, 1.0F, 1.0F);
 		recordedPosition = position();
 		recordedGuardPos = getGuardPos();
 		leader = null;
 		untrack(player == getOwner() ? GolemTracker.Status.RETRIEVED : GolemTracker.Status.OTHER_RETRIEVED, player);
 		unRide();
 		var ans = GolemHolder.setEntity(getThis());
+		// 回收时把还在冷却的技能剩余时间写进物品，放置时再恢复，避免收起再放就白跑冷却
+		GolemHolder.setCooldowns(ans, buildCooldownTag());
 		level().broadcastEntityEvent(this, EntityEvent.POOF);
 		this.discard();
 		return ans;
@@ -428,6 +532,17 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		}
 		var def = DefaultAttributes.getSupplier(getType()).getValue(GolemTypes.GOLEM_SIZE);
 		return (float) (getScaleImpl() / def);
+	}
+
+	/**
+	 * 作为乘客（坐在别的傀儡肩上/背上）时的下沉量，等价于 1.20 的 getMyRidingOffset()：
+	 * 加到座位表面高度上，负值表示往下沉。默认 0；人形/大型傀儡覆写出各自的值。
+	 * <p>
+	 * 不要用 getVehicleAttachmentPoint() 代替：它是原版「乘客附着点」语义（会被原版 positionRider 相减），
+	 * 且玩家固定为 (0,0.6,0)，对座位定位不适用。
+	 */
+	public double getRidingSink() {
+		return 0;
 	}
 
 	public void calculateEntityAnimation(boolean hasY) {
@@ -633,7 +748,11 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	public void setTarget(@Nullable LivingEntity target) {
 		var prev = getTarget();
 		if (!setTargetRaw(target)) return;
-		if (getVehicle() instanceof AbstractGolemEntity<?, ?> veh) {
+		// 只有「驾驶位乘客」设目标才传染给坐骑。
+		// 肩鞍上可以坐多个傀儡，它们各有独立的配置卡与目标；无条件传染会让
+		// 任意一个乘客设目标都把坐骑一起拽过去 —— 表现为「命令肩上的傀儡攻击，
+		// 大型傀儡也跟着打」，且坐骑自己的命令反而被覆盖。
+		if (getVehicle() instanceof AbstractGolemEntity<?, ?> veh && veh.getControllingPassenger() == this) {
 			veh.setTargetRaw(target);
 		}
 		if (getControllingPassenger() != null) return;
@@ -693,13 +812,15 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		return !this.isAlliedTo(target) && canAttackType(target.getType()) && super.canAttack(target);
 	}
 
-	protected float getAttackDamage() {
+	@Override
+	public float getAttackDamage() {
 		return (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE);
 	}
 
 	@Override
 	public void tick() {
 		super.tick();
+		tickBeamProgress();
 		if (this.inventoryTick > 0) {
 			this.inventoryTick--;
 		}
@@ -872,6 +993,27 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		return InteractionResult.sidedSuccess(level().isClientSide);
 	}
 
+	/**  照原版 {@code TremorzillaEntity} 推演光束渐入进度：开火时 0→5，停火时 5→0，每 tick 一步。 */
+	private void tickBeamProgress() {
+		prevBeamProgress = beamProgress;
+		boolean active = entityData().get(BREATH_ATTACK);
+		if (active) {
+			if (beamProgress < 5.0F) beamProgress += 1.0F;
+		} else if (beamProgress > 0.0F) {
+			beamProgress -= 1.0F;
+		}
+	}
+
+	/** 上一 tick 的光束进度（供渲染做 partialTicks 插值）。 */
+	public float getPrevBeamProgress() {
+		return prevBeamProgress;
+	}
+
+	/** 当前光束进度（0~5）。 */
+	public float getCurrentBeamProgress() {
+		return beamProgress;
+	}
+
 	@Override
 	public void aiStep() {
 		this.updateSwingTime();
@@ -939,9 +1081,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 
 	// mode
 
-	public static final EntityDataAccessor<Integer> DATA_MODE = GOLEM_DATA.define(SyncedData.INT, 0, "follow_mode");
-	public static final EntityDataAccessor<BlockPos> GUARD_POS = GOLEM_DATA.define(SyncedData.BLOCK_POS, BlockPos.ZERO, "guard_pos");
-
 	public GolemMode getMode() {
 		return GolemModes.get(this.entityData.get(DATA_MODE));
 	}
@@ -985,10 +1124,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		return getMode().canChangeDimensions() && super.canChangeDimensions(from, to);
 	}
 
-	public static final EntityDataAccessor<Optional<UUID>> CONFIG_ID = GOLEM_DATA.define(SyncedData.UUID, Optional.empty(), "config_owner");
-	public static final EntityDataAccessor<Integer> CONFIG_COLOR = GOLEM_DATA.define(SyncedData.INT, 0, "config_color");
-	public static final EntityDataAccessor<Integer> PATROL_STAGE = GOLEM_DATA.define(SyncedData.INT, 0, "patrol_stage");
-
 	public int getConfigColor() {
 		return entityData.get(CONFIG_COLOR);
 	}
@@ -1028,6 +1163,7 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		if (list == null || !list.match(level())) return;
 		int stage = getPatrolStage();
 		stage++;
+
 		if (stage >= list.pos().size()) {
 			stage = 0;
 		}
@@ -1048,32 +1184,24 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		return list.pos();
 	}
 
+
 	// ------ persistent anger
 
 	private static final UniformInt PERSISTENT_ANGER_TIME = TimeUtil.rangeOfSeconds(20, 39);
-	public static final EntityDataAccessor<Integer> DATA_REMAINING_ANGER_TIME = GOLEM_DATA.define(SyncedData.INT, 0, null);
-	public static final EntityDataAccessor<Boolean> BREATH_ATTACK = SynchedEntityData.defineId(AbstractGolemEntity.class, EntityDataSerializers.BOOLEAN);
-	public static final EntityDataAccessor<Float> DASH_YAW = SynchedEntityData.defineId(AbstractGolemEntity.class, EntityDataSerializers.FLOAT);
-	public static final EntityDataAccessor<ItemStack> ARROW_SLOT = SynchedEntityData.defineId(AbstractGolemEntity.class, EntityDataSerializers.ITEM_STACK);
-	public static final EntityDataAccessor<ItemStack> ARROW_SLOT_2 = SynchedEntityData.defineId(AbstractGolemEntity.class, EntityDataSerializers.ITEM_STACK);
-	/** 形态外观：0 默认 / 1 始终初始 / 2 始终最终 / 3 跟随生命值。仅影响渲染。 */
-	public static final EntityDataAccessor<Integer> FORM_APPEARANCE = GOLEM_DATA.define(SyncedData.INT, 0, "form_appearance");
-	public static final EntityDataAccessor<Integer> DATA_USING_HAND = GOLEM_DATA.define(SyncedData.INT, 0, "using_hand");
-	public static final EntityDataAccessor<ItemStack> BANNER_SLOT = SynchedEntityData.defineId(AbstractGolemEntity.class, EntityDataSerializers.ITEM_STACK);
-	private static final EntityDataAccessor<Boolean> IS_IN_RANGE_ATTACK = SynchedEntityData.defineId(AbstractGolemEntity.class, EntityDataSerializers.BOOLEAN);
 
 	@Nullable
 	private UUID persistentAngerTarget;
-
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		GOLEM_DATA.register(builder);
 		builder.define(IS_IN_RANGE_ATTACK, false);
 		builder.define(BREATH_ATTACK, false);
+		builder.define(DRAGON_BREATH, -1);
 		builder.define(DASH_YAW, Float.NaN);
 		builder.define(ARROW_SLOT, ItemStack.EMPTY);
 		builder.define(ARROW_SLOT_2, ItemStack.EMPTY);
 		builder.define(BANNER_SLOT, ItemStack.EMPTY);
+		builder.define(LEAP_ACTIVE, false);
 	}
 
 	public void startPersistentAngerTimer() {
@@ -1148,6 +1276,38 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		return super.isAlliedTo(other);
 	}
 
+	/**
+	 * 当前这次伤害是否来自<b>武器挥击</b>（{@code doHurtTarget}）。
+	 * <p>
+	 * 武器命中音效（戍卫战斧、歼灭刃锯）只应在挥击命中时播放。但
+	 * {@code ModifierEventListeners#onWeaponMeleeHit} 挂在原生 {@code LivingHurtEvent} 上，
+	 * 只能看到「攻击者是傀儡 + 主手持这把武器」，分不清这一下是挥击还是技能/爆炸/反伤 ——
+	 * 于是拿着战斧放任何技能都会响战斧的命中声。
+	 * <p>
+	 * 由 {@code MetalGolemEntity#doHurtTarget} 在造成伤害的<b>前后</b>置位/复位（伤害是同步结算的），
+	 * 音效回调据此判断。
+	 */
+	private boolean meleeSwingActive = false;
+
+	public boolean isMeleeSwingActive() {
+		return meleeSwingActive;
+	}
+
+	/**
+	 * 在「挥击」期间执行，期间的伤害都算武器挥击。
+	 * <p>
+	 * 用 {@code try/finally} 保证即使中途抛异常也会复位，不会把后续所有伤害都误判成挥击。
+	 */
+	public boolean runAsMeleeSwing(Supplier<Boolean> action) {
+		boolean prev = meleeSwingActive;
+		meleeSwingActive = true;
+		try {
+			return action.get();
+		} finally {
+			meleeSwingActive = prev;
+		}
+	}
+
 	@Override
 	public boolean doHurtTarget(Entity target) {
 		return super.doHurtTarget(target);
@@ -1162,6 +1322,9 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		meleeGoal = new GolemMeleeGoal(this);
 		this.goalSelector.addGoal(0, new GolemFloatGoal(this));
 		this.goalSelector.addGoal(1, new TeleportToOwnerGoal(this));
+		// 大跳是独立 Goal：优先级 1（要能压过 hold(2) / melee(3) / instant(2)），占 MOVE+LOOK。
+		// 以前它挂在 GolemMeleeGoal.doRealAttack 里，melee goal 被让位就永远放不出。
+		this.goalSelector.addGoal(1, new GolemJumpAttackGoal(this));
 		this.goalSelector.addGoal(4, new FollowOwnerGoal(this));
 		this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0F));
 		this.goalSelector.addGoal(8, new GolemRandomStrollGoal(this));
@@ -1265,7 +1428,33 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	}
 
 	public ItemWrapper getWrapperOfHand(EquipmentSlot slot) {
-		return ItemWrapper.simple(() -> this.getItemBySlot(slot), e -> super.setItemSlot(slot, e));
+		// 必须走 this.setItemSlot（覆写），否则绕过穿装备音效。
+		return ItemWrapper.simple(() -> this.getItemBySlot(slot), e -> this.setItemSlot(slot, e));
+	}
+
+	/**
+	 * 任何实体坐上来时，把它的行动模式对齐到坐骑。
+	 * <p>
+	 * 覆写 {@code addPassenger} 而不是在各处 {@code startRiding} 前手动同步：
+	 * 坐骑是唯一的入口 —— 放置傀儡组、右键召唤到坐骑上、其它模组把傀儡放上来，
+	 * 全部会走到这里，不会漏。
+	 * <p>
+	 * 坐骑的模式保持不变，乘客跟随它；否则「往跟随的犬形上放一个停留的人形」
+	 * 会把整条链改成停留，和玩家的操作意图相反。
+	 */
+	@Override
+	protected void addPassenger(Entity passenger) {
+		super.addPassenger(passenger);
+		if (level().isClientSide()) return;
+		if (!(passenger instanceof AbstractGolemEntity<?, ?> p)) return;
+		// 乘客自己的位置语义模式（停留/守卫/游荡）同样要覆盖成坐骑的模式：
+		// 它是被「放到」坐骑上的，本来就该跟着坐骑走。
+		var mode = getMode();
+		// 有坐标语义的模式连坐标一起继承：坐骑停在哪、在哪游荡，乘客就跟着在哪，
+		// 否则乘客会带着自己原来的固定点跑掉。
+		BlockPos pos = mode.hasPos() ? getGuardPos() : BlockPos.ZERO;
+		if (p.getMode() == mode && p.getGuardPos().equals(pos)) return;
+		p.setMode(mode.getID(), pos);
 	}
 
 	@Nullable
@@ -1303,6 +1492,24 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		super.makeStuckInBlock(state, vec);
 	}
 
+	@Override
+	public void onRemove(RemovalReason reason) {
+		if (reason.shouldDestroy())
+			untrackRemoved(null);
+	}
+
+	@Override
+	public boolean specialDeath(DamageSource source) {
+		if (untrackRemoved(source)) {
+			// 回收升级触发、变回物品时给个不死的反馈音。
+			playSound(SoundEvents.TOTEM_USE, 1.0F, 1.0F);
+			playDeathSound();
+			dead = true;
+			discard();
+			return true;
+		}
+		return false;
+	}
 	@Override
 	public void setPosRaw(double x, double y, double z) {
 		trackPos(x, y, z);
@@ -1347,23 +1554,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		tag.remove("AngryAt");
 	}
 
-
-	@Override
-	public void onRemove(RemovalReason reason) {
-		if (reason.shouldDestroy())
-			untrackRemoved(null);
-	}
-
-	@Override
-	public boolean specialDeath(DamageSource source) {
-		if (untrackRemoved(source)) {
-			playDeathSound();
-			dead = true;
-			discard();
-			return true;
-		}
-		return false;
-	}
 
 	@Override
 	protected void tickDeath() {

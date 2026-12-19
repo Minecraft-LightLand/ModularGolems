@@ -3,7 +3,6 @@ package dev.xkmc.modulargolems.content.entity.humanoid.weapon;
 import dev.xkmc.mob_weapon_api.api.goals.WeaponGoalRegistry;
 import dev.xkmc.mob_weapon_api.example.goal.SmartBowAttackGoal;
 import dev.xkmc.mob_weapon_api.example.goal.SmartCrossbowAttackGoal;
-import dev.xkmc.mob_weapon_api.example.goal.SmartHoldRangedAttackGoal;
 import dev.xkmc.mob_weapon_api.example.goal.SmartInstantRangedAttackGoal;
 import dev.xkmc.mob_weapon_api.registry.WeaponRegistry;
 import dev.xkmc.mob_weapon_api.registry.WeaponStatus;
@@ -36,7 +35,7 @@ public class GolemWeaponRegistry<T extends SweepGolemEntity<?,?>> extends Weapon
 		);
 		register(ModularGolems.loc("hold"),
 				(golem, stack, hand) -> WeaponRegistry.HOLD.getProperties(stack),
-				(golem, melee) -> new SmartHoldRangedAttackGoal<>(golem, melee, 1.0D)
+				(golem, melee) -> new GolemHoldAttackGoal<>(golem, melee, 1.0D)
 		);
 	}
 

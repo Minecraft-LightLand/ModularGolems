@@ -49,7 +49,6 @@ public class CataCompatRegistry {
 	public static final Val<IgnisAttackModifier> IGNIS_ATTACK;
 	public static final Val<HarbingerDeathBeamModifier> HARBINGER_BEAM;
 	public static final Val<HarbingerHomingMissileModifier> HARBINGER_MISSILE;
-
 	public static final Val<LeviathanBlastPortalModifier> PORTAL;
 	public static final Val<EnderGuardianVoidRuneModifier> RUNE;
 	public static final Val<NetheriteMonstrosityEarthquakeModifier> EARTHQUAKE;
@@ -78,12 +77,11 @@ public class CataCompatRegistry {
 	public static final Val<EnderGuardianTeleportSlamModifier> GUARDIAN_TELEPORT_SLAM;
 	public static final Val<ScyllaSpinChargeModifier> SCYLLA_SPIN;
 	public static final Val<EnderGuardianRocketPunchModifier> GUARDIAN_ROCKET;
-
 	public static final SimpleEntry<MobEffect> EFF_FORCE;
-
 	public static final ItemEntry<SimpleUpgradeItem> LEVIATHAN, ENDER_GUARDIAN, MONSTROSITY, ANCIENT_REMNANT, SCYLLA;
 	public static final ItemEntry<RepairMaterialItem> VOID_CUBE, AZURE_CUBE;
 	public static final ItemEntry<CraftMaterialItem> VOID_CONSTRUCT, STORM_CONSTRUCT;
+	public static final Val<HarbingerForceFieldModifier> HARBINGER_FORCE_FIELD;
 
 	static {
 
@@ -245,6 +243,27 @@ public class CataCompatRegistry {
 				"Phantom Halberd Jump Attack", "Jump and cause area damage on landing, summoning phantom halberds. Damage taken is reduced by %s while leaping.");
 		MALEDICTUS_ATTACK = reg("maledictus_attack", () -> new MaledictusAttackModifier(StatFilterType.ATTACK, 2),
 				"Cursed Blade", "Golem melee damage bypasses armor. Deal increased damage after dealing damage, stacking up to %s layers.");
+		MALEDICTUS_ARROW = reg("maledictus_arrow", () -> new MaledictusArrowModifier(StatFilterType.ATTACK, 2),
+				"Cursed Arrow", "When the target is faraway, shoot homing phantom arrows toward it.");
+
+		HARBINGER_CHARGE = reg("harbinger_charge", () -> new HarbingerChargeModifier(StatFilterType.HEAD, 1),
+				"Harbinger Charge", "Charge toward a distant target, damaging all targets in the path. Damage taken is reduced by %s while charging, up to %s dashes. Below %s of max HP, its cooldown is halved.");
+
+		HARBINGER_FORCE_FIELD = reg("harbinger_force_field", () -> new HarbingerForceFieldModifier(StatFilterType.HEALTH, 1),
+				"Harbinger Force Field", "Immune to fire damage and wither effect. Heals %s HP per second, and %s HP on kill. Below %s of max HP, immune to projectiles and reflects them back.");
+
+
+		ANCIENT_RENANT_LEAP = reg("ancient_remnant_leap", () -> new AncientRemnantLeapModifier(StatFilterType.MOVEMENT, 1),
+				"Ancient Leap", "Jump toward the target. On landing, deal area damage to nearby targets and release earthquake shock waves. Damage taken is reduced by %s while leaping. Below %s of max HP, its cooldown is halved.");
+		ANCIENT_RENANT_STOMP = reg("ancient_remnant_stomp", () -> new AncientRemnantStompModifier(StatFilterType.MOVEMENT, 1),
+				"Ground Stomp", "Stomp the ground to release a fan-shaped shockwave toward the target. Below %s of max HP, stomps %s times in a row and its cooldown is halved.");
+		ANCIENT_RENANT_CHARGE = reg("ancient_remnant_charge", () -> new AncientRemnantChargeModifier(StatFilterType.HEAD, 1),
+				"Rage Charge", "Charge toward a distant target, damaging all targets in the path. Damage taken is reduced by %s while charging. Below %s of max HP, its cooldown is halved.");
+		MALEDICTUS_CHARGE = reg("maledictus_charge", () -> new MaledictusChargeModifier(StatFilterType.HEAD, 1),
+				"Cursed Charge", "Charge toward a distant target, damaging all targets in the path. Damage taken is reduced by %s while charging, up to %s dashes.");
+
+		MALEDICTUS_HALBERD_FAN = reg("maledictus_halberd_fan", () -> new MaledictusHalberdFanModifier(StatFilterType.HEAD, 1),
+				"Halberd Fan", "Summon a large number of phantom halberds in a fan-shaped area in front.");
 		SCYLLA_LIGHTNING = reg("scylla_lightning", () -> new ScyllaLightningModifier(StatFilterType.ATTACK, 3),
 				"Thunder Lance", "Fire %s lightning spears at nearby targets. Below %s of max HP, fires %s instead.");
 		SCYLLA_WAVE = reg("scylla_wave", () -> new ScyllaWaveModifier(StatFilterType.HEAD, 1),
@@ -256,12 +275,8 @@ public class CataCompatRegistry {
 				"Harbinger Howitzer", "Launch wither howitzers toward the target, leaving wither smoke.");
 		HARBINGER_WITHER_MISSILE = reg("harbinger_wither_missile", () -> new HarbingerMissileModifier(StatFilterType.ATTACK, 2),
 				"Harbinger Wither Missile", "Shoot wither missiles toward the target, inflicting wither on hit.");
-		HARBINGER_CHARGE = reg("harbinger_charge", () -> new HarbingerChargeModifier(StatFilterType.HEAD, 1),
-				"Harbinger Charge", "Charge toward a distant target, damaging all targets in the path. Damage taken is reduced by %s while charging, up to %s dashes.");
 		ANCIENT_RENANT_STELE = reg("ancient_remnant_desert_stele", () -> new AncientRemnantSteleModifier(StatFilterType.HEAD, 1),
 				"Desert Stele", "Summon many desert steles from above in front of and around itself, smashing them into the ground.");
-		MALEDICTUS_ARROW = reg("maledictus_arrow", () -> new MaledictusArrowModifier(StatFilterType.ATTACK, 2),
-				"Cursed Arrow", "When the target is faraway, shoot homing phantom arrows toward it.");
 		SCYLLA_STORM = reg("scylla_lightning_storm", () -> new ScyllaLightningStormModifier(StatFilterType.HEAD, 1),
 				"Storm Fury", "Gather storm clouds to release many lightning spears and water spears at the target. Below %s of max HP, summons %s Phantom Serpents; below %s, summons %s instead.");
 		SCYLLA_WATER_BOLT = reg("scylla_water_bolt", () -> new ScyllaWaterBoltModifier(StatFilterType.ATTACK, 3),
@@ -270,16 +285,6 @@ public class CataCompatRegistry {
 				"Line Lightning", "Summon two rows of lightning strikes in succession at the target position.");
 		GUARDIAN_HUG = reg("ender_guardian_hug", () -> new EnderGuardianHugModifier(StatFilterType.ATTACK, 2),
 				"Rocket Fist", "Teleport to the predicted target position and unleash heavy damage.");
-		ANCIENT_RENANT_LEAP = reg("ancient_remnant_leap", () -> new AncientRemnantLeapModifier(StatFilterType.MOVEMENT, 1),
-				"Ancient Leap", "Jump toward the target. On landing, deal area damage to nearby targets and release earthquake shock waves. Damage taken is reduced by %s while leaping.");
-		ANCIENT_RENANT_CHARGE = reg("ancient_remnant_charge", () -> new AncientRemnantChargeModifier(StatFilterType.HEAD, 1),
-				"Rage Charge", "Charge toward a distant target, damaging all targets in the path. Damage taken is reduced by %s while charging.");
-		ANCIENT_RENANT_STOMP = reg("ancient_remnant_stomp", () -> new AncientRemnantStompModifier(StatFilterType.MOVEMENT, 1),
-				"Ground Stomp", "Stomp the ground to release a fan-shaped shockwave toward the target. Below %s of max HP, stomps %s times in a row and its cooldown is halved.");
-		MALEDICTUS_CHARGE = reg("maledictus_charge", () -> new MaledictusChargeModifier(StatFilterType.HEAD, 1),
-				"Cursed Charge", "Charge toward a distant target, damaging all targets in the path. Damage taken is reduced by %s while charging, up to %s dashes.");
-		MALEDICTUS_HALBERD_FAN = reg("maledictus_halberd_fan", () -> new MaledictusHalberdFanModifier(StatFilterType.HEAD, 1),
-				"Halberd Fan", "Summon a large number of phantom halberds in a fan-shaped area in front.");
 		SCYLLA_ANCHOR_SLAM = reg("scylla_anchor_slam", () -> new ScyllaAnchorSlamModifier(StatFilterType.MOVEMENT, 1),
 				"Thunder Slam", "Jump toward the target. On landing, deal area damage and create multiple sparks. Damage taken is reduced by %s while leaping. Below %s of max HP, also triggers a heavy lightning smash.");
 		GUARDIAN_TELEPORT_SLAM = reg("ender_guardian_teleport_slam", () -> new EnderGuardianTeleportSlamModifier(StatFilterType.MOVEMENT, 1),

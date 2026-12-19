@@ -4,6 +4,8 @@ import java.util.List;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
+import com.github.L_Ender.cataclysm.entity.projectile.Ignis_Abyss_Fireball_Entity;
+import com.github.L_Ender.cataclysm.entity.projectile.Ignis_Fireball_Entity;
 import dev.xkmc.cataclysm_mux.GolemCataProxy;
 import dev.xkmc.l2damagetracker.contents.attack.DamageData;
 import dev.xkmc.l2damagetracker.contents.attack.DamageModifier;
@@ -13,11 +15,16 @@ import dev.xkmc.modulargolems.content.core.StatFilterType;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
 import dev.xkmc.modulargolems.init.data.MGConfig;
+import java.util.function.Predicate;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.function.BiConsumer;
@@ -92,10 +99,10 @@ public class IgnisFireballModifier extends GolemModifier {
 		if (!CataArmorHelper.ignisHelmet(golem)) return;
 		LivingEntity target = golem.getTarget();
 		if (target == null || !target.isAlive()) return;
-		steer(golem, target, com.github.L_Ender.cataclysm.entity.projectile.Ignis_Fireball_Entity.class,
-				proj -> ((com.github.L_Ender.cataclysm.entity.projectile.Ignis_Fireball_Entity) proj).getFired());
-		steer(golem, target, com.github.L_Ender.cataclysm.entity.projectile.Ignis_Abyss_Fireball_Entity.class,
-				proj -> ((com.github.L_Ender.cataclysm.entity.projectile.Ignis_Abyss_Fireball_Entity) proj).getFired());
+		steer(golem, target, Ignis_Fireball_Entity.class,
+				proj -> ((Ignis_Fireball_Entity) proj).getFired());
+		steer(golem, target, Ignis_Abyss_Fireball_Entity.class,
+				proj -> ((Ignis_Abyss_Fireball_Entity) proj).getFired());
 	}
 
 	private static void steer(AbstractGolemEntity<?, ?> golem, LivingEntity target,

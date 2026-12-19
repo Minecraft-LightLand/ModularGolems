@@ -5,14 +5,14 @@ import dev.xkmc.cataclysm_mux.GolemCataProxy;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.CataArmorHelper;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
-import dev.xkmc.modulargolems.content.modifier.special.BaseRangedAttackGoal;
+import dev.xkmc.modulargolems.content.modifier.special.BaseLaserAttackGoal;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 
-public class HarbingerDeathBeamAttackGoal extends BaseRangedAttackGoal {
+
+public class HarbingerDeathBeamAttackGoal extends BaseLaserAttackGoal {
 
 	/**
 	 * 起手蓄力 tick：Boss 的 {@code DeathLaserGoal} 在动画 tick 18 才生成死亡光束。
@@ -26,8 +26,7 @@ public class HarbingerDeathBeamAttackGoal extends BaseRangedAttackGoal {
 	/** 光束寿命（Boss {@code Death_Laser_Beam_Entity(..., 60, ...)}）。 */
 	private static final int BEAM_DURATION = 60;
 
-	@Nullable
-	private Entity beam;
+
 	/** 剩余蓄力 tick；-1 = 未在蓄力。 */
 	private int chargeTicks = -1;
 
@@ -35,10 +34,6 @@ public class HarbingerDeathBeamAttackGoal extends BaseRangedAttackGoal {
 		super(HarbingerDeathBeamModifier.COOLDOWN, HarbingerDeathBeamModifier.MIN_RANGE, HarbingerDeathBeamModifier.MAX_RANGE, golem, lv);
 	}
 
-	@Override
-	public boolean canContinueToUse() {
-		return beam != null || super.canContinueToUse();
-	}
 
 	@Override
 	public void stop() {
@@ -59,24 +54,22 @@ public class HarbingerDeathBeamAttackGoal extends BaseRangedAttackGoal {
 		if (reduction > 0) {
 			this.attackTime -= reduction;
 		}
-		LivingEntity le = golem.getTarget();
-		if (beam != null) {
-			if (beam.isRemoved()) {
-				beam = null;
-			} else {
-				if (le != null) {
-					golem.getLookControl().setLookAt(le, 30, 90);
-				}
-				GolemCataProxy.updateLaser(golem, beam);
-				Vec3 origin = golem.getBeamOrigin();
-				beam.setPosRaw(origin.x, origin.y, origin.z);
-			}
+		// 死亡光束实体不会自己跟人：每 tick 要 updateLaser 让它重新对准目标，
+		// 并把位置挪到傀儡的光束起点（getBeamOrigin）。抽 BaseLaserAttackGoal 时这段丢了，
+		// 光束就停在发射瞬间的位置，不跟傀儡走。
+		Entity beam = beam();
+		if (beam != null && !beam.isRemoved()) {
+			LivingEntity target = golem.getTarget();
+			if (target != null) golem.getLookControl().setLookAt(target, 30, 90);
+			GolemCataProxy.updateLaser(golem, beam);
+			Vec3 origin = golem.getBeamOrigin();
+			beam.setPosRaw(origin.x, origin.y, origin.z);
 		}
 		super.tick();
 	}
 
 	@Override
-	protected boolean performAttack(LivingEntity target) {
+	protected boolean performLaserAttack(LivingEntity target) {
 		// 起手：第一次进入蓄力时播一次蓄力音（-1 表示还没开始这次蓄力）
 		if (chargeTicks < 0) {
 			chargeTicks = CHARGE_TICKS;
@@ -88,8 +81,10 @@ public class HarbingerDeathBeamAttackGoal extends BaseRangedAttackGoal {
 			return false; // 蓄力中：不发射、不扣冷却，基类逐 tick 重试
 		}
 		chargeTicks = -1;
-		beam = GolemCataProxy.addLaserBeam(golem, BEAM_DURATION);
-		return true;
+		fireBeam(GolemCataProxy.addLaserBeam(golem, BEAM_DURATION));
+		// 等光束结束后才收尾（基类据此延后冷却）。
+		markComplete();
+		return false;
 	}
 
 	@Override

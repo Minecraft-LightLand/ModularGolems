@@ -1,6 +1,10 @@
 {
   "values": [
     "modulargolems:iron_mecha_bow",
-    "modulargolems:netherite_mecha_bow"
+    "modulargolems:netherite_mecha_bow",
+    {
+      "id": "modulargolems:brass_mechanical_crossbow",
+      "required": false
+    }
   ]
 }

@@ -25,6 +25,8 @@ public class IAFConfigGen extends ConfigDataProvider {
 				.addStat(GolemTypes.STAT_HEALTH.get(), 400)
 				.addStat(GolemTypes.STAT_ATTACK.get(), 40)
 				.addModifier(IAFCompatRegistry.FIRE_ATK.get(), 1)
+				.addModifier(IAFCompatRegistry.FIRE_BREATH.get(), 1)
+				.addModifier(IAFCompatRegistry.FIRE_CHARGE.get(), 1)
 				.addModifier(GolemModifiers.FIRE_IMMUNE.get(), 1)
 				.end()
 		);
@@ -33,6 +35,8 @@ public class IAFConfigGen extends ConfigDataProvider {
 				.addStat(GolemTypes.STAT_HEALTH.get(), 400)
 				.addStat(GolemTypes.STAT_ATTACK.get(), 40)
 				.addModifier(IAFCompatRegistry.ICE_ATK.get(), 1)
+				.addModifier(IAFCompatRegistry.ICE_BREATH.get(), 1)
+				.addModifier(IAFCompatRegistry.ICE_CHARGE.get(), 1)
 				.addModifier(IAFCompatRegistry.ICE_DEF.get(), 1)
 				.end()
 		);
@@ -41,6 +45,8 @@ public class IAFConfigGen extends ConfigDataProvider {
 				.addStat(GolemTypes.STAT_HEALTH.get(), 400)
 				.addStat(GolemTypes.STAT_ATTACK.get(), 40)
 				.addModifier(IAFCompatRegistry.LIGHTNING_ATK.get(), 1)
+				.addModifier(IAFCompatRegistry.LIGHTNING_BREATH.get(), 1)
+				.addModifier(IAFCompatRegistry.LIGHTNING_CHARGE.get(), 1)
 				.addModifier(GolemModifiers.THUNDER_IMMUNE.get(), 1)
 				.end()
 		);

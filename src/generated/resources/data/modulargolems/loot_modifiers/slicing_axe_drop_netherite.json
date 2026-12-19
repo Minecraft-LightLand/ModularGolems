@@ -27,5 +27,6 @@
       }
     }
   ],
+  "entity": "cataclysm:netherite_monstrosity",
   "material": "modulargolems:netherite"
 }

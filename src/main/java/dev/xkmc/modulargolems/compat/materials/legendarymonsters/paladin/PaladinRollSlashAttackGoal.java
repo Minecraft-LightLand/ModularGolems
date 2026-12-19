@@ -12,6 +12,7 @@ import dev.xkmc.modulargolems.util.SkillSound;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -135,7 +136,7 @@ public class PaladinRollSlashAttackGoal extends BaseChargeGoal {
 		if (ticks % PILLAR_INTERVAL == 0) LMProxy.paladinRollPillar(golem, lv, castYaw);
 		AABB aabb = golem.getBoundingBox().inflate(0.5);
 		// 堕魂护腿：翻滚斩撞体伤害 +50%
-		float atk = (float) golem.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)
+		float atk = (float) golem.getAttributeValue(Attributes.ATTACK_DAMAGE)
 				* LMArmorHelper.legsMult(golem, LMCompatRegistry.PALADIN_SHINGUARD.get());
 		for (var e : golem.level().getEntitiesOfClass(LivingEntity.class, aabb)) {
 			if (!GolemTargetUtil.canTarget(golem, e)) continue;

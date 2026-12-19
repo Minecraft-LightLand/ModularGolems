@@ -3,6 +3,8 @@ package dev.xkmc.modulargolems.compat.maid;
 import dev.xkmc.l2serial.network.SerialPacketBase;
 import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
 import net.minecraft.world.entity.player.Player;
+import dev.xkmc.modulargolems.content.menu.equipment.EquipmentsMenu;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record SetMaidModelToServer(int id, String modelId, String soundPackId)
 		implements SerialPacketBase<SetMaidModelToServer> {

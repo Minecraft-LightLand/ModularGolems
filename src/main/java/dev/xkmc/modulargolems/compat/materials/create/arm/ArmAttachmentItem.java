@@ -12,7 +12,9 @@ import dev.xkmc.modulargolems.content.item.ranged.ShouldWeaponItem;
 import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.init.data.MGLangData;
 import dev.xkmc.modulargolems.init.registrate.GolemItems;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -50,8 +52,11 @@ public class ArmAttachmentItem extends ShouldWeaponItem implements IGenericShoul
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext level, List<Component> list, TooltipFlag flag) {
-		list.add(MGLangData.MECHANICAL_ARM.get());
+		// super 先给出“傀儡肩部装备”提示，保证它永远在最上面
 		super.appendHoverText(stack, level, list, flag);
+		list.add(MGLangData.MECHANICAL_ARM.get());
+		list.add(MGLangData.MECHANICAL_ENGINE_BOOST.get(Component.translatable(CreateCompatRegistry.BODY.get().getDescriptionId())
+				.withStyle(ChatFormatting.LIGHT_PURPLE)));
 	}
 
 	@Override

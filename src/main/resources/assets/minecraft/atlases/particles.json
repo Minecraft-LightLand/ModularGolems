@@ -1,0 +1,19 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "iceandfire:particle/dragon_flame",
+      "sprite": "modulargolems:dragon_breath_fire"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "iceandfire:particle/dragon_frost_0",
+      "sprite": "modulargolems:dragon_breath_ice"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "iceandfire:particle/dragon_frost_1",
+      "sprite": "modulargolems:dragon_breath_ice_1"
+    }
+  ]
+}

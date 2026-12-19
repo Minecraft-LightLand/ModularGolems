@@ -24,7 +24,7 @@ public class HarbingerDeathBeamModifier extends GolemModifier {
 
 	public static final int COOLDOWN = 400;
 	/** 施放距离上限（格）。 */
-	public static final int MAX_RANGE = 35;
+	public static final int MAX_RANGE = 30;
 	/** 施放的最小距离（格）；0 表示不限制。 */
 	public static final int MIN_RANGE = 0;
 
@@ -59,19 +59,20 @@ public class HarbingerDeathBeamModifier extends GolemModifier {
 		addGoal.accept(5, new HarbingerDeathBeamAttackGoal(entity, lv).withName(this.getDescriptionId()));
 	}
 
+	/**
+	 * 佩戴先行者头盔时，死亡激光 / 巡回导弹 / 飞弹 / 榴弹都无视目标的受击无敌帧
+	 * （不再加伤害）。
+	 * <p>
+	 * 这四个效果原本分散在头盔（激光）和胸甲（另外三个），现在统一归到头盔，
+	 * 胸甲只保留「无视生命值要求」。
+	 */
 	@Override
 	public void onAttackTarget(AbstractGolemEntity<?, ?> entity, DamageData.Attack event, int level) {
-		if (!GolemCataProxy.isLaser(event.getSource())) return;
-		if (!entity.getItemBySlot(EquipmentSlot.HEAD).is(CataCompatRegistry.HARBINGER_HELMET.get())) return;
+		var source = event.getSource();
+		if (!GolemCataProxy.isLaser(source) && !GolemCataProxy.isMissile(source)
+				&& !GolemCataProxy.isWitherMissile(source) && !GolemCataProxy.isHowitzer(source)) return;
+		if (!CataArmorHelper.harbingerHelmet(entity)) return;
 		event.getTarget().invulnerableTime = 0;
-	}
-
-	@Override
-	public void onHurtTarget(AbstractGolemEntity<?, ?> entity, DamageData.Offence cache, int level) {
-		var source = cache.getSource();
-		if (GolemCataProxy.isLaser(source) && entity.getItemBySlot(EquipmentSlot.HEAD).is(CataCompatRegistry.HARBINGER_HELMET.get())) {
-			cache.addHurtModifier(DamageModifier.multTotal(1 + MGConfig.COMMON.laserArmorBonus.get().floatValue(), ModularGolems.loc("harbinger_armor")));
-		}
 	}
 
 	@Override

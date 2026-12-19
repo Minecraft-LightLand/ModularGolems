@@ -4,6 +4,7 @@ import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.mode.GolemModes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -62,7 +63,8 @@ public class BackstepHelper {
 		golem.hasImpulse = true;
 		golem.setDeltaMovement(back.x * speed(), motion.y + verticalSpeed(), back.z * speed());
 		golem.getNavigation().stop();
-		setBusy(golem, true);
+		if (!golem.level().isClientSide()) golem.playSound(SoundEvents.GOAT_LONG_JUMP, 1.0F, 1.0F);
+		EarthquakeHelper.setBusy(golem, true);
 	}
 
 	public boolean isAirborne() {

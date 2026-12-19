@@ -10,11 +10,13 @@ import dev.xkmc.modulargolems.content.entity.common.GolemFlags;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
 import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
 import dev.xkmc.modulargolems.util.GolemCombatHelper;
+import java.util.Comparator;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -60,20 +62,22 @@ public class AncientRemnantLeapModifier extends GolemModifier implements Earthqu
 
 	@Override
 	public void performEarthQuake(AbstractGolemEntity<?, ?> golem, int lv) {
+		// 乘客释放时落点在坐骑身上：坐标/范围/粒子跟 anchor，属性仍用 golem。
+		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
 		AncientRemnantChargeModifier.addChargeReduction(golem);
-		var level = golem.level();
-		GolemCataProxy.remnantTailSlamSound(golem);
-		GolemCataProxy.screenShake(golem, 30.0F);
+		var level = anchor.level();
+		GolemCataProxy.remnantTailSlamSound(anchor);
+		GolemCataProxy.screenShake(anchor, 30.0F);
 		float atk = (float) golem.getAttributeValue(Attributes.ATTACK_DAMAGE);
 		// 远古金属护腿：尾骨震击伤害 +50%
 		float mult = CataArmorHelper.ancientLegsDamageMult(golem);
-		var aabb = golem.getBoundingBox().inflate(5, 3, 5);
+		var aabb = anchor.getBoundingBox().inflate(5, 3, 5);
 		List<LivingEntity> list = new ArrayList<>();
 		for (var e : level.getEntitiesOfClass(LivingEntity.class, aabb)) {
 			if (!GolemTargetUtil.canTarget(golem, e)) continue;
 			float dmg = (atk + Math.min(atk, e.getMaxHealth() * 0.05f)) * mult;
 			GolemCombatHelper.meleeHit(golem, e, golem.damageSources().mobAttack(golem), dmg);
-			EarthquakeHelper.launch(golem, e, 0.6f);
+			EarthquakeHelper.launch(anchor, e, 0.6f);
 			list.add(e);
 		}
 		int count = 22 + golem.getRandom().nextInt(8);
@@ -83,24 +87,18 @@ public class AncientRemnantLeapModifier extends GolemModifier implements Earthqu
 			var targets = collectShockwaveTargets(golem);
 			int n = targets.size();
 			for (int i = 0; i < count; i++) {
-				float angle = golem.getYRot() + 90 + i * 360F / count;
+				float angle = anchor.getYRot() + 90 + i * 360F / count;
 				var dir = new Vec3(Math.cos(Math.toRadians(angle)), 0, Math.sin(Math.toRadians(angle)));
 				LivingEntity target = i < n ? targets.get(i) : null;
-				GolemCataProxy.spawnEarthQuakeTracking(golem, dir, target);
+				GolemCataProxy.spawnEarthQuakeTracking(golem, anchor.position(), anchor.getYRot(), dir, target);
 			}
 			return;
 		}
-		float yaw = golem.getYRot(), pitch = golem.getXRot();
+		// 冲击波从 anchor 的坐标发出、朝向用显式角度（不再靠临时旋转实体）。
 		for (int i = 0; i < count; i++) {
-			float angle = yaw + 90 + i * 360F / count;
-			golem.setYRot(angle);
-			golem.setXRot(0);
-			GolemCataProxy.spawnEarthQuake(golem);
+			float angle = anchor.getYRot() + 90 + i * 360F / count;
+			GolemCataProxy.spawnEarthQuake(golem, anchor.position(), angle);
 		}
-		golem.setYRot(yaw);
-		golem.setXRot(pitch);
-		golem.yBodyRot = yaw;
-		golem.yHeadRot = yaw;
 	}
 
 	/**
@@ -109,10 +107,10 @@ public class AncientRemnantLeapModifier extends GolemModifier implements Earthqu
 	 */
 	private static List<LivingEntity> collectShockwaveTargets(AbstractGolemEntity<?, ?> golem) {
 		var list = golem.level().getEntities(
-				net.minecraft.world.level.entity.EntityTypeTest.forClass(LivingEntity.class),
+				EntityTypeTest.forClass(LivingEntity.class),
 				golem.getBoundingBox().inflate(32),
 				e -> GolemTargetUtil.canTarget(golem, e));
-		list.sort(java.util.Comparator.comparingDouble(golem::distanceToSqr));
+		list.sort(Comparator.comparingDouble(golem::distanceToSqr));
 		if (list.isEmpty()) {
 			LivingEntity main = golem.getTarget();
 			if (main != null && main.isAlive() && !main.isRemoved()) list.add(main);

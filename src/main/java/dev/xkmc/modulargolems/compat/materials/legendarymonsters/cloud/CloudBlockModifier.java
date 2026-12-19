@@ -5,6 +5,7 @@ import dev.xkmc.modulargolems.compat.materials.legendarymonsters.armor.LMArmorHe
 import dev.xkmc.modulargolems.content.core.StatFilterType;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
+import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
 import dev.xkmc.modulargolems.content.modifier.special.ICooldownSkill;
 import dev.xkmc.modulargolems.util.SkillSound;
 import net.minecraft.ChatFormatting;
@@ -96,8 +97,10 @@ public class CloudBlockModifier extends GolemModifier implements ICooldownSkill 
 		// 浮云胸甲：格挡窗口结束时向四周召唤一圈全方向烈波（音效同烈波重踏）
 		if (LMArmorHelper.cloudChest(golem)) {
 			SkillSound.playQuakeOnly(golem, SoundEvents.DRAGON_FIREBALL_EXPLODE, 3.0F, 1.0F);
+			// 地面释放类：烈波锚到最底层坐骑（乘客释放时在坐骑脚下）。
+			var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
 			LMProxy.spawnCloudGolemWaves(golem, 12, 30.0f, LMProxy.bossDamage(golem, level, 7.0f),
-					45.0f, -1.0, golem.getX(), golem.getZ(), 0.0f);
+					45.0f, -1.0, anchor.getX(), anchor.getZ(), 0.0f);
 		}
 	}
 

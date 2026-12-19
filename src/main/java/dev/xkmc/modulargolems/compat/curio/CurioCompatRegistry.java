@@ -3,6 +3,8 @@ package dev.xkmc.modulargolems.compat.curio;
 import com.tterrag.registrate.util.entry.MenuEntry;
 import dev.xkmc.l2core.init.reg.simple.Val;
 import dev.xkmc.l2tabs.compat.common.CuriosEventHandler;
+import dev.xkmc.l2menustacker.screen.source.PlayerSlot;
+import dev.xkmc.l2tabs.compat.common.CuriosEventHandler;
 import dev.xkmc.l2tabs.init.data.L2TabsLangData;
 import dev.xkmc.l2tabs.tabs.core.ITabScreen;
 import dev.xkmc.l2tabs.tabs.core.TabToken;
@@ -128,11 +130,21 @@ public class CurioCompatRegistry {
 
 	public MenuEntry<GolemCuriosListMenu> menuType;
 	public Val<TabToken<EquipmentGroup, GolemCurioTab>> tab;
+	public MenuEntry<GolemItemCuriosListMenu> itemMenuType;
 
 	public void registerImpl() {
 		menuType = ModularGolems.REGISTRATE.menu("golem_curios", GolemCuriosListMenu::fromNetwork, () -> GolemCuriosListScreen::new).register();
+		itemMenuType = ModularGolems.REGISTRATE.menu("golem_item_curios", GolemItemCuriosListMenu::fromNetwork, () -> GolemItemCuriosListScreen::new).register();
 		tab = GolemTabRegistry.TAB_REG.reg("curios", () -> GolemTabRegistry.EQUIPMENTS.registerTab(
 				() -> GolemCurioTab::new, L2TabsLangData.CURIOS.get()));
+	}
+
+	/** 物品界面（背包里的傀儡物品）也能打开的饰品界面；没有 Curios 时返回 null。 */
+	@Nullable
+	public static IMenuPvd createForItem(ItemStack stack, PlayerSlot<?> slot) {
+		var ins = get();
+		if (ins == null) return null;
+		return new GolemItemCuriosMenuPvd(stack, slot, 0);
 	}
 
 	public void clientRegisterImpl() {

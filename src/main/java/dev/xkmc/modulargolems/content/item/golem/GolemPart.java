@@ -27,6 +27,9 @@ public class GolemPart<T extends AbstractGolemEntity<T, P>, P extends IGolemPart
 
 	public static final List<GolemPart<?, ?>> LIST = new ArrayList<>();
 
+	/** 部件数据组件里记录材质的键。1.21 用 DataComponent，这里保留常量名供外部引用。 */
+	public static final String NBT_KEY = "golem_material";
+
 	public static Optional<ResourceLocation> getMaterial(ItemStack stack) {
 		return Optional.ofNullable(GolemItems.DC_PART_MAT.get(stack));
 	}

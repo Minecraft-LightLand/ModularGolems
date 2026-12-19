@@ -2,6 +2,8 @@ package dev.xkmc.modulargolems.compat.materials.legendarymonsters;
 
 import com.tterrag.registrate.providers.RegistrateRecipeProvider;
 import dev.xkmc.l2core.serial.recipe.ConditionalRecipeWrapper;
+import com.tterrag.registrate.util.entry.ItemEntry;
+import dev.xkmc.l2core.serial.recipe.ConditionalRecipeWrapper;
 import dev.xkmc.modulargolems.init.data.RecipeGen;
 import dev.xkmc.modulargolems.init.loot.MGGLMGen;
 import dev.xkmc.modulargolems.init.registrate.GolemItems;
@@ -17,6 +19,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -73,16 +76,16 @@ public class LMProxy {
 		}
 	}
 
-	public static void spawnObliteratorRoarSmashLanding(LivingEntity golem, int lv, float castYaw) {
+	public static void spawnObliteratorRoarSmashLanding(LivingEntity caster, LivingEntity anchor, int lv, float castYaw) {
 		try {
-			LMProxyImpl.spawnObliteratorRoarSmashLanding(golem, lv, castYaw);
+			LMProxyImpl.spawnObliteratorRoarSmashLanding(caster, anchor, lv, castYaw);
 		} catch (Throwable ignored) {
 		}
 	}
 
-	public static void spawnObliteratorUltimateQuake(LivingEntity golem, int lv) {
+	public static void spawnObliteratorUltimateQuake(LivingEntity caster, LivingEntity anchor, int lv) {
 		try {
-			LMProxyImpl.spawnObliteratorUltimateQuake(golem, lv);
+			LMProxyImpl.spawnObliteratorUltimateQuake(caster, anchor, lv);
 		} catch (Throwable ignored) {
 		}
 	}
@@ -118,7 +121,7 @@ public class LMProxy {
 		}
 	}
 
-	public static void spawnCloudGolemCloud(double x, double y, double z, net.minecraft.world.level.Level level) {
+	public static void spawnCloudGolemCloud(double x, double y, double z, Level level) {
 		try {
 			LMProxyImpl.spawnCloudGolemCloud(x, y, z, level);
 		} catch (Throwable ignored) {
@@ -144,6 +147,20 @@ public class LMProxy {
 			LMProxyImpl.spawnCloudGolemWaves(golem, count, angleStep, damage, life, yOffsetRatio, cx, cz, yawDeg);
 		} catch (Throwable ignored) {
 		}
+	}
+
+	/** 雷柱从给定原点铺开（地面释放类，原点取最底层坐骑）。 */
+	public static void spawnCloudGolemThunderRow(LivingEntity golem, LivingEntity target, float angleOffset, float dmg,
+			double ox, double oy, double oz) {
+		try {
+			LMProxyImpl.spawnCloudGolemThunderRow(golem, target, angleOffset, dmg, ox, oy, oz);
+		} catch (Throwable ignored) {
+		}
+	}
+
+	/** 灵魂冲击波从给定原点向外放射（地面释放类，原点取最底层坐骑）。 */
+	public static void paladinSoulShockwave(LivingEntity golem, int lv, double cx, double cy, double cz) {
+		try { LMProxyImpl.paladinSoulShockwave(golem, lv, cx, cy, cz); } catch (Throwable ignored) { }
 	}
 
 	public static void cloudStompShake(LivingEntity golem) {
@@ -249,9 +266,9 @@ public class LMProxy {
 	 */
 	private static void armorSmithing(RegistrateRecipeProvider pvd,
 			Ingredient template, Ingredient material,
-			com.tterrag.registrate.util.entry.ItemEntry<? extends Item> helmet,
-			com.tterrag.registrate.util.entry.ItemEntry<? extends Item> chestplate,
-			com.tterrag.registrate.util.entry.ItemEntry<? extends Item> shinguard) {
+			ItemEntry<? extends Item> helmet,
+			ItemEntry<? extends Item> chestplate,
+			ItemEntry<? extends Item> shinguard) {
 		addArmor(pvd, template, material, helmet, GolemItems.BARBARICFLAMEVANGUARD_HELMET.get());
 		addArmor(pvd, template, material, chestplate, GolemItems.BARBARICFLAMEVANGUARD_CHESTPLATE.get());
 		addArmor(pvd, template, material, shinguard, GolemItems.BARBARICFLAMEVANGUARD_SHINGUARD.get());
@@ -259,7 +276,7 @@ public class LMProxy {
 
 	private static void addArmor(RegistrateRecipeProvider pvd,
 			Ingredient template, Ingredient material,
-			com.tterrag.registrate.util.entry.ItemEntry<? extends Item> result, Item base) {
+			ItemEntry<? extends Item> result, Item base) {
 		RecipeGen.unlock(pvd, SmithingTransformRecipeBuilder.smithing(
 						template, Ingredient.of(base), material,
 						RecipeCategory.COMBAT, result.get())::unlocks, base)
@@ -362,7 +379,7 @@ public class LMProxy {
 		} catch (Throwable ignored) {
 		}
 	}
-	public static void teleportFxAt(net.minecraft.world.level.Level level, double x, double y, double z) {
+	public static void teleportFxAt(Level level, double x, double y, double z) {
 		try {
 			LMProxyImpl.teleportFxAt(level, x, y, z);
 		} catch (Throwable ignored) {
@@ -383,10 +400,11 @@ public class LMProxy {
 		}
 	}
 
-	public static void spawnQuadLaser(LivingEntity golem, int lv, boolean right, float castYaw) {
+	public static Entity spawnQuadLaser(LivingEntity golem, int lv, boolean right, float castYaw) {
 		try {
-			LMProxyImpl.spawnQuadLaser(golem, lv, right, castYaw);
+			return LMProxyImpl.spawnQuadLaser(golem, lv, right, castYaw);
 		} catch (Throwable ignored) {
+			return null;
 		}
 	}
 
@@ -411,7 +429,7 @@ public class LMProxy {
 		}
 	}
 
-	public static boolean cloneBurstChargeHit(LivingEntity golem, int lv, net.minecraft.world.phys.Vec3 dir) {
+	public static boolean cloneBurstChargeHit(LivingEntity golem, int lv, Vec3 dir) {
 		try {
 			return LMProxyImpl.cloneBurstChargeHit(golem, lv, dir);
 		} catch (Throwable ignored) {
@@ -462,16 +480,16 @@ public class LMProxy {
 		try { LMProxyImpl.paladinBlockFx(golem); } catch (Throwable ignored) { }
 	}
 
-	public static void paladinSlamLanding(LivingEntity golem, int lv) {
-		try { LMProxyImpl.paladinSlamLanding(golem, lv); } catch (Throwable ignored) { }
+	public static void paladinSlamLanding(LivingEntity caster, LivingEntity anchor, int lv) {
+		try { LMProxyImpl.paladinSlamLanding(caster, anchor, lv); } catch (Throwable ignored) { }
 	}
 
-	public static void paladinSlamSecond(LivingEntity golem, int lv) {
-		try { LMProxyImpl.paladinSlamSecond(golem, lv); } catch (Throwable ignored) { }
+	public static void paladinSlamSecond(LivingEntity caster, LivingEntity anchor, int lv) {
+		try { LMProxyImpl.paladinSlamSecond(caster, anchor, lv); } catch (Throwable ignored) { }
 	}
 
-	public static void paladinSoulShieldWaves(LivingEntity golem, int lv) {
-		try { LMProxyImpl.paladinSoulShieldWaves(golem, lv); } catch (Throwable ignored) { }
+	public static void paladinSoulShieldWaves(LivingEntity caster, LivingEntity anchor, int lv) {
+		try { LMProxyImpl.paladinSoulShieldWaves(caster, anchor, lv); } catch (Throwable ignored) { }
 	}
 
 	public static void paladinCounterAttack(LivingEntity golem, LivingEntity target, int lv) {

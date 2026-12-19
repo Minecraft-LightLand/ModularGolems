@@ -58,6 +58,7 @@ public class StormArmorItem extends MetalGolemArmorItem {
 
 	@Override
 	public boolean emissive(LivingEntity user, ItemStack stack) {
+		// 只有胸甲贴图带发光像素；头盔/护腿没有 emissive 贴图，跳过以免绑定缺失纹理
 		return getSlot() == EquipmentSlot.CHEST;
 	}
 

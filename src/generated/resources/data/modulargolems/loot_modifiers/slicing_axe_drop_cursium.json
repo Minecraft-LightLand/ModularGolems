@@ -27,5 +27,6 @@
       }
     }
   ],
+  "entity": "cataclysm:maledictus",
   "material": "cataclysm:cursium"
 }

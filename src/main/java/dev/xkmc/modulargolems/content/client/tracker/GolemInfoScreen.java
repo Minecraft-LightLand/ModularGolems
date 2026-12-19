@@ -30,6 +30,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -48,6 +49,8 @@ public abstract class GolemInfoScreen extends BaseTextScreen implements ITabScre
 
 	private UUID delId = null;
 	private UUID openId = null;
+	/** 进入界面时按优先级排好的 UUID 顺序；只固定顺序，数据本身仍每帧实时读取。 */
+	private List<UUID> sortedOrder;
 
 	/** 命令手杖或任意万能手杖在快捷栏即可打开装备界面。 */
 	private boolean equipWandInHotbar(Player player) {
@@ -93,9 +96,19 @@ public abstract class GolemInfoScreen extends BaseTextScreen implements ITabScre
 
 	public abstract List<Pair<UUID, GolemTracker.TrackedData>> getData();
 
+	/**
+	 * 进入界面时对列表排序（只排一次，缓存在 {@link #sortedData}）。
+	 * <p>
+	 * 默认保持 {@link #getData()} 的顺序；子类可覆写成按距离等排序。
+	 */
+	protected List<Pair<UUID, GolemTracker.TrackedData>> orderData(List<Pair<UUID, GolemTracker.TrackedData>> list, Player player) {
+		return list;
+	}
+
 	@Override
 	public void init() {
 		super.init();
+		this.sortedOrder = null;
 		int x = (this.width + this.imageWidth) / 2 - 16;
 		int y = (this.height - this.imageHeight) / 2 + 4;
 		int w = 10;
@@ -126,7 +139,26 @@ public abstract class GolemInfoScreen extends BaseTextScreen implements ITabScre
 		var player = Minecraft.getInstance().player;
 		if (player == null) return;
 		long time = player.level().getGameTime();
-		var data = getData();
+		// 只在进入界面后第一次 render 时定下排序顺序，之后顺序不变；
+		// 但列表内容（hp、位置、时间戳、状态）仍每帧实时读取，不冻结。
+		var live = getData();
+		if (sortedOrder == null) {
+			sortedOrder = new ArrayList<>();
+			for (var e : orderData(new ArrayList<>(live), player)) sortedOrder.add(e.getFirst());
+		}
+		List<Pair<UUID, GolemTracker.TrackedData>> data;
+		if (sortedOrder.isEmpty()) {
+			data = live;
+		} else {
+			var byId = new HashMap<UUID, Pair<UUID, GolemTracker.TrackedData>>();
+			for (var e : live) byId.put(e.getFirst(), e);
+			data = new ArrayList<>(live.size());
+			for (var id : sortedOrder) {
+				var e = byId.remove(id);
+				if (e != null) data.add(e);
+			}
+			data.addAll(byId.values()); // 进入后才出现的傀儡追加到末尾
+		}
 		size = data.size();
 		updateButtons();
 		super.render(g, mx, my, ptick);
@@ -141,6 +173,9 @@ public abstract class GolemInfoScreen extends BaseTextScreen implements ITabScre
 		int delLine = -1;
 		delId = null;
 		openId = null;
+		// 图标的 advance 是 8px（bitmap 字体按单元格走），实际墨迹只有 5px。
+		// 原来的命中区写死 12px，右侧多出 7px 空白，鼠标扫过旁边就误触。
+		int iconW = Math.max(font.width("⏏"), font.width("×"));
 		for (int i = 0; i < max - start; i++) {
 			var ent = data.get(start + i);
 			Component comp = TrackerInfo.getDesc(ent.getSecond());
@@ -150,17 +185,20 @@ public abstract class GolemInfoScreen extends BaseTextScreen implements ITabScre
 				if (mx > x && mx < x + w) {
 					focus = ent.getSecond();
 					focusId = ent.getFirst();
-				} else if (mx > x + imageWidth - 20 && mx < x + imageWidth - 8) {
+				} else if (mx > x + imageWidth - 20 && mx < x + imageWidth - 20 + iconW) {
 					delLine = start + i;
 					delId = ent.getFirst();
 				}
 			}
-			var del = Component.literal("❌").withStyle(delLine == start + i ? ChatFormatting.RED : ChatFormatting.BLACK);
+			// 可回收时显示 ⏏（U+23CF，媒体「弹出」符，原版字库里有），
+			// 否则显示 ×。判据与点击回收完全一致，避免「看着能收却收不了」。
+			boolean canRecall = wandInHotbar(player) && aliveTracked(ent.getFirst());
+			var del = Component.literal(canRecall ? "⏏" : "×").withStyle(delLine == start + i ? ChatFormatting.RED : ChatFormatting.BLACK);
 			g.drawString(this.font, del, x + imageWidth - 20, y, 0, false);
 			y += 10;
 		}
 		if (focus != null) {
-			var detail = new ArrayList<>(TrackerInfo.getDetail(focus, player, time));
+			var detail = new ArrayList<>(TrackerInfo.getDetail(focus, focusId, player, time));
 			if (focusId != null && equipWandInHotbar(player) && aliveTracked(focusId)) {
 				detail.add(MGLangData.OPEN_EQUIPMENT.get());
 				openId = focusId;

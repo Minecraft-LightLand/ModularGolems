@@ -6,6 +6,8 @@ import dev.xkmc.modulargolems.compat.maid.MaidSkinCompat;
 import dev.xkmc.modulargolems.compat.materials.common.ClientCompatManager;
 import dev.xkmc.modulargolems.content.client.armor.GolemEquipmentModels;
 import dev.xkmc.modulargolems.content.client.overlay.GolemStatusOverlay;
+import dev.xkmc.modulargolems.content.client.overlay.RideSkillHud;
+import dev.xkmc.modulargolems.content.client.tracker.GolemInvTab;
 import dev.xkmc.modulargolems.content.entity.humanoid.skin.PlayerSkinRenderer;
 import dev.xkmc.modulargolems.content.item.golem.GolemBEWLR;
 import dev.xkmc.modulargolems.content.item.upgrade.UpgradeItem;
@@ -66,13 +68,9 @@ public class GolemClient {
 	}
 
 	@SubscribeEvent
-	public static void registerParticles(RegisterParticleProvidersEvent event) {
-		event.registerSpecial((ParticleType<GolemAfterimageOptions>) GolemParticles.AFTERIMAGE.get(), new GolemAfterimageParticle.Factory());
-	}
-
-	@SubscribeEvent
 	public static void registerOverlays(RegisterGuiLayersEvent event) {
 		event.registerAbove(VanillaGuiLayers.CROSSHAIR, ModularGolems.loc("golem_stats"), new GolemStatusOverlay());
+		event.registerAbove(VanillaGuiLayers.HOTBAR, ModularGolems.loc("golem_ride_skill"), new RideSkillHud());
 	}
 
 	@SubscribeEvent
@@ -101,4 +99,10 @@ public class GolemClient {
 		event.register(ItemListTooltip.class, ItemListClientTooltip::new);
 	}
 
+	@SubscribeEvent
+	public static void registerParticles(RegisterParticleProvidersEvent event) {
+		event.registerSpecial(GolemParticles.AFTERIMAGE.get(), new GolemAfterimageParticle.Factory());
+		// 联动模组专属的粒子由各自 ClientModDispatch 注册（只有模组加载时才会走到）。
+		ClientCompatManager.dispatchParticleProviders(event);
+	}
 }

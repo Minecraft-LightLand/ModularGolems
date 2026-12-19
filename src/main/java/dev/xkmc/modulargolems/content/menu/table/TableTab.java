@@ -25,14 +25,22 @@ public class TableTab extends TabBase<TableGroup, TableTab> {
 	public static Level level = null;
 	public static long time = 0;
 	public static TableTabType lastOpened = null;
+	public static boolean lastOpenedSimple = false;
+	private static boolean simpleActive = false;
 
 	public static TabToken.TabFactory<TableGroup, TableTab> from(TableTabType type) {
 		return (index, token, manager, title) -> new TableTab(type, index, token, manager, title);
 	}
 
 	public static void initScreen(TableTabType type, AbstractContainerScreen<?> screen, Consumer<AbstractWidget> cons) {
+		initScreen(type, screen, cons, screen.getMenu() instanceof SimpleAssembleMenu
+				|| screen.getMenu() instanceof SimpleDisintegrateMenu
+				|| screen.getMenu() instanceof SimpleUpgradeMenu);
+	}
+
+	public static void initScreen(TableTabType type, AbstractContainerScreen<?> screen, Consumer<AbstractWidget> cons, boolean simple) {
+		simpleActive = simple;
 		ITabScreen tab = screen instanceof ITabScreen e ? e : new DelegateTabScreen(screen);
-		boolean simple = screen.getMenu() instanceof SimpleAssembleMenu || screen.getMenu() instanceof SimpleDisintegrateMenu || screen.getMenu() instanceof SimpleUpgradeMenu;
 		initGroup(tab, GolemTabRegistry.TABLE_TOP, type, cons, simple);
 		initGroup(tab, GolemTabRegistry.TABLE_RIGHT, type, cons, simple);
 	}
@@ -60,10 +68,11 @@ public class TableTab extends TabBase<TableGroup, TableTab> {
 		if (level == null) return;
 		if (tab.ordinal() > 2) {
 			lastOpened = tab;
+			lastOpenedSimple = simpleActive;
 			time = level.getGameTime();
 		}
 		MouseCache.cacheMousePos();
-		ModularGolems.HANDLER.toServer(new OpenTableMenuToServer(tab));
+		ModularGolems.HANDLER.toServer(new OpenTableMenuToServer(tab, simpleActive));
 	}
 
 	@Override

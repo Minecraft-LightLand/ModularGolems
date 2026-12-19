@@ -49,10 +49,18 @@ public class MaledictusHalberdFanAttackGoal extends BaseRangedAttackGoal {
 	 * 每次调用只铺一圈，铺完返回 true。返回 false 时基类会把它当成「连发中」并保持占用，
 	 * 于是下个 tick 继续调用，从而实现本体那种每 2 tick 一圈的推进。
 	 */
+	/**
+	 * 扇形阵起手已锁定落点与朝向，之后每圈不再依赖目标。放出来就必定铺完全部圈数再进冷却。
+	 */
+	@Override
+	protected boolean finishEvenIfTargetGone() {
+		return true;
+	}
+
 	@Override
 	protected boolean performAttack(LivingEntity target) {
 		if (ring < 0) {
-			center = golem.position();
+			center = anchorPos();
 			// 朝向目标，而不是傀儡自身前方
 			yaw = CataArmorHelper.yawToTarget(golem, target);
 			CataArmorHelper.faceYaw(golem, yaw);
@@ -95,4 +103,16 @@ public class MaledictusHalberdFanAttackGoal extends BaseRangedAttackGoal {
 		return BackstepHelper.DEFAULT_LEAP_RANGE;
 	}
 
+
+	/**
+	 * 技能落点：取实际执行的地面实体（乘客释放时是最底层坐骑）。
+	 * <p>
+	 * 这个 Goal 挂在技能拥有者身上，玩家骑着坐骑、由背上的乘客释放时
+	 * {@code golem} 就是乘客，直接用它的坐标会让冲击波/震地从乘客脚下发出。
+	 */
+	private Vec3 anchorPos() {
+		AbstractGolemEntity<?, ?> anchor = golem;
+		while (anchor.getVehicle() instanceof AbstractGolemEntity<?, ?> up) anchor = up;
+		return anchor.position();
+	}
 }
