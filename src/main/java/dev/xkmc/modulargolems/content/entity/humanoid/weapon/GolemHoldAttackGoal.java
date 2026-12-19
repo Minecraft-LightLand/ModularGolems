@@ -30,6 +30,25 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 	/** 自己数「已蓄力多少 tick」。不依赖 {@code getTicksUsingItem()}：傀儡的 useItem 状态是自定义同步的，
 	 *  vanilla 的计数在服务端并不可靠，会导致「一直蓄力却永远到不了 holdTime」。 */
 	private int usingTicks;
+	/**
+	 * 蓄力被打断后保留的进度（tick）。
+	 * <p>
+	 * HOLD 武器（炎葬 60 tick、魂裂 20~60 tick）蓄力期间会被冲锋 / 大跳 / 反击这类技能抢占：
+	 * 那些技能 {@code setBusy(true)} 或直接停掉本 Goal，{@code stop()} 一清 {@code usingTicks}，
+	 * 之前蓄的时长就白费了，表现为「永远蓄不满」。
+	 * <p>
+	 * 这里把打断时的进度记下来，{@link #HOLD_RESUME_WINDOW} 内重新起手直接接着蓄；
+	 * 超过窗口（或目标换了）才作废，避免隔了很久回来仍能续上半截蓄力。
+	 */
+	private int savedTicks;
+	/** 记录 {@link #savedTicks} 对应的目标，换目标时作废。 */
+	private LivingEntity savedTarget;
+	/** 记录 {@link #savedTicks} 对应的武器，换武器时作废。 */
+	private ItemStack savedStack = ItemStack.EMPTY;
+	/** 保留窗口（5 秒 = 100 tick）：打断后多少 tick 内重新起手可以续上进度。 */
+	private static final int HOLD_RESUME_WINDOW = 100;
+	/** 上次被打断时的游戏时间，用于判定是否还在保留窗口内。 */
+	private long savedTime = Long.MIN_VALUE;
 
 	public GolemHoldAttackGoal(E mob, IMeleeGoal melee, double speed) {
 		super(mob, melee, speed);
@@ -116,6 +135,14 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 	@Override
 	public void stop() {
 		meleeAttackTime = -1;
+		// 蓄力被打断时保留进度：冲锋 / 大跳 / 反击等技能会抢占本 Goal（或 setBusy 让其 canContinueToUse 失败），
+		// 直接清零会让 60 tick 的蓄力永远蓄不满。这里先存起来，下次起手在保留窗口内就接着蓄。
+		if (usingTicks > 0) {
+			savedTicks = usingTicks;
+			savedTarget = mob.getTarget();
+			savedStack = mob.getItemInHand(holder.getWeaponHand());
+			savedTime = mob.level().getGameTime();
+		}
 		usingTicks = 0;
 		super.stop();
 	}
@@ -181,16 +208,40 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 				int i = ++usingTicks;
 				if (!infiniteUse && i >= weapon.get().holdTime(mob, stack)) {
 					meleeAttackTime = weapon.get().trigger(user, stack, target, i);
+					// 蓄力已兑现：清掉计数，避免 stop() 把它当成「可续进度」保存下来
+					// （否则下次起手直接是满进度，等于白送一次技能）
+					usingTicks = 0;
 					mob.stopUsingItem();
 				} else {
 					weapon.get().tickUsing(user, stack, i);
 				}
 			}
 		} else if (!preferMelee && meleeFinished() && --meleeAttackTime <= 0 && seeTime >= -60 && withInRange) {
-			usingTicks = 0;
+			// 续上被打断的蓄力：目标没换、还在保留窗口内、且没超过这把武器的蓄力总长
+			usingTicks = takeResumeTicks(target, weapon.get().holdTime(mob, stack));
 			mob.startUsingItem(holder.getWeaponHand());
 			weapon.get().startHolding(user.user(), stack, holder.getWeaponHand());
 		}
+	}
+
+	/**
+	 * 取出可以续上的蓄力进度并清空保存值。
+	 * <p>
+	 * 只在「同一目标、仍在 {@link #HOLD_RESUME_WINDOW} 内、进度未达 {@code holdTime}」时续上，
+	 * 否则从头开始（换目标 / 隔太久 / 已经够长了都不该白送进度）。
+	 */
+	private int takeResumeTicks(LivingEntity target, int holdTime) {
+		if (savedTicks <= 0) return 0;
+		long now = mob.level().getGameTime();
+		boolean sameTarget = savedTarget == target;
+		boolean sameWeapon = savedStack.getItem() == mob.getItemInHand(holder.getWeaponHand()).getItem();
+		boolean inWindow = now - savedTime <= HOLD_RESUME_WINDOW;
+		int ticks = sameTarget && sameWeapon && inWindow && savedTicks < holdTime ? savedTicks : 0;
+		savedTicks = 0;
+		savedTarget = null;
+		savedStack = ItemStack.EMPTY;
+		savedTime = Long.MIN_VALUE;
+		return ticks;
 	}
 
 }
