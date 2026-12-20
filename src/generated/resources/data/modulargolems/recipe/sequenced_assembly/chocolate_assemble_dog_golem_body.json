@@ -26,9 +26,9 @@
           "item": "modulargolems:incomplete_dog_golem_body"
         },
         {
-          "type": "fluid_stack",
+          "type": "neoforge:single",
           "amount": 250,
-          "fluid": "create:chocolate"
+          "fluid": "create:flowing_chocolate"
         }
       ],
       "results": [
@@ -60,9 +60,9 @@
           "item": "modulargolems:incomplete_dog_golem_body"
         },
         {
-          "type": "fluid_stack",
+          "type": "neoforge:single",
           "amount": 250,
-          "fluid": "create:chocolate"
+          "fluid": "create:flowing_chocolate"
         }
       ],
       "results": [
@@ -94,9 +94,9 @@
           "item": "modulargolems:incomplete_dog_golem_body"
         },
         {
-          "type": "fluid_stack",
+          "type": "neoforge:single",
           "amount": 250,
-          "fluid": "create:chocolate"
+          "fluid": "create:flowing_chocolate"
         }
       ],
       "results": [

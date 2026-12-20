@@ -181,13 +181,13 @@ dependencies {
 
     implementation "curse.maven:lionfish-api-1001614:6168249"
     implementation "curse.maven:lendercataclysm-551586:7578941"
-    implementation "curse.maven:create-328085:6624071"
-    implementation("curse.maven:create-enchantment-industry-688768:6431470")
-    implementation "curse.maven:create-dragons-plus-1216624:6440339"
+    implementation "curse.maven:create-328085:7963363"
+    implementation("curse.maven:create-enchantment-industry-688768:9104664")
+    implementation "curse.maven:create-dragons-plus-1216624:8900055"
 
-    //compileOnly("com.simibubi.create:create-1.21.1:6.0.5-92") { transitive = false }
-    compileOnly("net.createmod.ponder:Ponder-NeoForge-1.21.1:1.0.39") { transitive = false }
-    compileOnly("dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.0-10")
+    //compileOnly("com.simibubi.create:create-1.21.1:6.0.10-261") { transitive = false }
+    compileOnly("net.createmod.ponder:ponder-neoforge:1.0.92+mc1.21.1") { transitive = false }
+    compileOnly("dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.7")
 
     implementation "curse.maven:jupiter-1072905:7592856"
     implementation "curse.maven:uranus-1010827:6979353"

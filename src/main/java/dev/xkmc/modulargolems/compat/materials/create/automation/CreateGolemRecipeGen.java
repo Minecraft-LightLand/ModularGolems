@@ -4,13 +4,11 @@ import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllFluids;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.AllTags;
+import com.simibubi.create.api.data.recipe.MechanicalCraftingRecipeBuilder;
 import com.simibubi.create.content.kinetics.crusher.CrushingRecipe;
 import com.simibubi.create.content.kinetics.deployer.DeployerApplicationRecipe;
 import com.simibubi.create.content.kinetics.press.PressingRecipe;
-import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
-import com.simibubi.create.content.processing.recipe.ProcessingRecipeBuilder;
-import com.simibubi.create.foundation.data.recipe.MechanicalCraftingRecipeBuilder;
-import com.simibubi.create.foundation.fluid.FluidIngredient;
+import com.simibubi.create.content.processing.recipe.StandardProcessingRecipe;
 import com.simibubi.create.content.fluids.transfer.FillingRecipe;
 import com.tterrag.registrate.providers.RegistrateRecipeProvider;
 import com.tterrag.registrate.util.entry.ItemEntry;
@@ -32,12 +30,12 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
+import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import twilightforest.init.TFBlocks;
 import twilightforest.init.TFItems;
 
 import java.util.List;
 import java.util.Set;
-import java.util.function.UnaryOperator;
 
 public class CreateGolemRecipeGen {
 
@@ -261,8 +259,8 @@ public class CreateGolemRecipeGen {
 
 	}
 
-	private static ProcessingRecipeBuilder<?> genCrushingRecipe(ItemEntry<?> item) {
-		var recipe = new ProcessingRecipeBuilder<>(CrushingRecipe::new, item.getId());
+	private static StandardProcessingRecipe.Builder<CrushingRecipe> genCrushingRecipe(ItemEntry<?> item) {
+		var recipe = new StandardProcessingRecipe.Builder<>(CrushingRecipe::new, item.getId());
 		recipe.withCondition(new ModLoadedCondition(CreateDispatch.MODID));
 		recipe.require(item);
 		return recipe;
@@ -274,11 +272,11 @@ public class CreateGolemRecipeGen {
 			genAssembly(pvd, part, ResourceLocation.fromNamespaceAndPath(CreateDispatch.MODID, "brass"), Ingredient.of(AllTags.commonItemTag("ingots/brass")), AllItems.PRECISION_MECHANISM);
 			genAssembly(pvd, part, ResourceLocation.fromNamespaceAndPath(CreateDispatch.MODID, "railway"), Ingredient.of(AllTags.commonItemTag("plates/brass")), AllItems.PRECISION_MECHANISM, AllItems.ELECTRON_TUBE, AllItems.STURDY_SHEET);
 			genAssembly(pvd, part, part.count / 3, loc("chocolate"), List.of(
-					Step.of(FluidIngredient.fromFluid(AllFluids.CHOCOLATE.get(), 250)),
+					Step.of(SizedFluidIngredient.of(AllFluids.CHOCOLATE.get(), 250)),
 					Step.of(AllItems.PRECISION_MECHANISM),
-					Step.of(FluidIngredient.fromFluid(AllFluids.CHOCOLATE.get(), 250)),
+					Step.of(SizedFluidIngredient.of(AllFluids.CHOCOLATE.get(), 250)),
 					Step.of(AllBlocks.COGWHEEL),
-					Step.of(FluidIngredient.fromFluid(AllFluids.CHOCOLATE.get(), 250)),
+					Step.of(SizedFluidIngredient.of(AllFluids.CHOCOLATE.get(), 250)),
 					Step.PRESS
 			));
 		}
@@ -316,7 +314,7 @@ public class CreateGolemRecipeGen {
 		recipe.build(pvd);
 	}
 
-	private static void genAssembly(RegistrateRecipeProvider pvd, GolemPart<?, ?> part, int loop, ResourceLocation id, List<Step<?>> steps) {
+	private static void genAssembly(RegistrateRecipeProvider pvd, GolemPart<?, ?> part, int loop, ResourceLocation id, List<Step> steps) {
 		var part_rl = BuiltInRegistries.ITEM.getKey(part);
 		String item_name = part_rl.getPath();
 		var recipe = new ConditionalSARecipeBuilder(ModularGolems.loc(id.getPath() + "_assemble_" + item_name));
@@ -339,25 +337,22 @@ public class CreateGolemRecipeGen {
 		return ResourceLocation.fromNamespaceAndPath(CreateDispatch.MODID, id);
 	}
 
-	private record Step<T extends ProcessingRecipe<?>>(ProcessingRecipeBuilder.ProcessingRecipeFactory<T> factory,
-													   UnaryOperator<ProcessingRecipeBuilder<T>> builder) {
+	private interface Step {
 
-		public static final Step<?> PRESS = new Step<>(PressingRecipe::new, e -> e);
+		void apply(ConditionalSARecipeBuilder recipe);
 
-		public static Step<?> of(Ingredient item) {
-			return new Step<>(DeployerApplicationRecipe::new, e -> e.require(item));
+		Step PRESS = recipe -> recipe.addStep(PressingRecipe::new, e -> e);
+
+		static Step of(Ingredient item) {
+			return recipe -> recipe.addStep(DeployerApplicationRecipe::new, e -> e.require(item));
 		}
 
-		public static Step<?> of(ItemLike item) {
-			return new Step<>(DeployerApplicationRecipe::new, e -> e.require(item));
+		static Step of(ItemLike item) {
+			return recipe -> recipe.addStep(DeployerApplicationRecipe::new, e -> e.require(item));
 		}
 
-		public static Step<?> of(FluidIngredient item) {
-			return new Step<>(FillingRecipe::new, e -> e.require(item));
-		}
-
-		public void apply(ConditionalSARecipeBuilder recipe) {
-			recipe.addStep(factory, builder);
+		static Step of(SizedFluidIngredient item) {
+			return recipe -> recipe.addStep(FillingRecipe::new, e -> e.require(item));
 		}
 
 	}

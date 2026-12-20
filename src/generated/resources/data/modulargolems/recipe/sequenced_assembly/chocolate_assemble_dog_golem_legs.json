@@ -9,7 +9,6 @@
   "ingredient": {
     "item": "modulargolems:dog_golem_legs"
   },
-  "loops": 1,
   "results": [
     {
       "components": {
@@ -26,9 +25,9 @@
           "item": "modulargolems:incomplete_dog_golem_legs"
         },
         {
-          "type": "fluid_stack",
+          "type": "neoforge:single",
           "amount": 250,
-          "fluid": "create:chocolate"
+          "fluid": "create:flowing_chocolate"
         }
       ],
       "results": [
@@ -60,9 +59,9 @@
           "item": "modulargolems:incomplete_dog_golem_legs"
         },
         {
-          "type": "fluid_stack",
+          "type": "neoforge:single",
           "amount": 250,
-          "fluid": "create:chocolate"
+          "fluid": "create:flowing_chocolate"
         }
       ],
       "results": [
@@ -94,9 +93,9 @@
           "item": "modulargolems:incomplete_dog_golem_legs"
         },
         {
-          "type": "fluid_stack",
+          "type": "neoforge:single",
           "amount": 250,
-          "fluid": "create:chocolate"
+          "fluid": "create:flowing_chocolate"
         }
       ],
       "results": [
