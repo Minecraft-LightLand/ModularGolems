@@ -834,6 +834,14 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 		if (stack.hasCustomHoverName()) {
 			golem.setCustomName(stack.getHoverName());
 		}
+		// 血量：新装配（只有 golem_materials、还没有 golem_entity）的傀儡走上面的 onCreate 分支，
+		// 但 onCreate 里的 applyData 只在服务端跑；客户端的 dummy 于是停在构造器 setHealth(getMaxHealth())
+		// 给的「默认最大血量」（金属 100 / 人形 20 / 犬 8），材质加成把真实最大血量抬高后，
+		// getCrackiness() 的分数 < 0.75 → 首次打开界面的预览会显示成破损。
+		// 与 ClientHolderManager#getEntityForDisplayInternal、GolemAssemblyJeiCategory 同一口径：
+		// 存档里有血量就按它（夹到最大血量），没有就按满血。
+		float health = getHealth(stack);
+		golem.setGuardedDataImpl(health >= 0 ? Math.min(health, golem.getMaxHealth()) : golem.getMaxHealth());
 		return golem;
 	}
 
