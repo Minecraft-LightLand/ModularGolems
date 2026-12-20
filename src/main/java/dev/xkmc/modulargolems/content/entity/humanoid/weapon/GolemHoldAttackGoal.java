@@ -81,6 +81,24 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 		return base;
 	}
 
+	/**
+	 * 目标是否落在「HOLD 该开转」的范围内。
+	 * <p>
+	 * <b>必须与 melee 的让位判定（{@code melee.canReachTarget}）重叠</b>：
+	 * {@code GolemMeleeGoal.shouldYieldToHold} 在 melee 够得着时会让位（自己不跑），
+	 * 如果这时 hold goal 也判「不在范围内」而不启动，两边就都不跑 —— 傀儡站着不动、
+	 * 技能却照放（技能 Goal 不依赖这两个）。之前 {@code range+0.5}（中心距）与让位阈值
+	 * （包围盒距换算成中心距后）恰好重合，边界上必然掉进这个缝里；对体积更大的目标，
+	 * 让位阈值还会超过 {@code range+0.5}，缝更宽。
+	 * <p>
+	 * 所以先按 {@code canReachTarget} 放行（与让位同尺），再用中心距兜住拉扯距离。
+	 */
+	private boolean inHoldRange(ItemStack stack, LivingEntity target) {
+		if (melee.canReachTarget(target)) return true;
+		double r = range(stack) + 0.5;
+		return mob.distanceToSqr(target) < r * r;
+	}
+
 	/** 近战 HOLD 也保持距离（range() 已是边缘距，能保证 withInRange），否则会贴脸而不是拉扯。 */
 	@Override
 	protected boolean keepDistance(ItemStack stack) {
@@ -102,8 +120,7 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 		if (isMeleeOnly(stack)) {
 			LivingEntity target = mob.getTarget();
 			if (target == null) return false;
-			double r = range(stack) + 0.5;
-			return mob.distanceToSqr(target) < r * r;
+			return inHoldRange(stack, target);
 		}
 		// 贴身就该出手的武器（守卫者护手）：进了近战射程就<b>不要启动</b>。
 		// 只在 canContinueToUse 里拦会变成「启动→立刻停→再启动」的高频抖动，
@@ -171,8 +188,14 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 		// end 约等于攻击触及距离；仅在 > 1 格时后撤拉扯（原阈值 2.4，会让短射程武器永不拉扯）。
 		if (dist < far && end > 1.0) {
 			if (!mob.getNavigation().isDone()) mob.getNavigation().stop();
-			mob.getMoveControl().strafe(hasRange || dist < far - 1 ? -1F : -0.5F, 0);
+			float fw = hasRange || dist < far - 1 ? -1F : -0.5F;
+			mob.getMoveControl().strafe(fw, 0);
 		} else if (dist > far) {
+			mob.getNavigation().moveTo(target, speedModifier);
+		} else {
+			// 兜底：既不后退也不靠近的夹层（dist 落在 far 附近、或 moveTo 因目标贴边而失败）会让傀儡
+			// 原地站着不动 —— 表现为「拿着 HOLD 武器不攻击、推一下就好」。这里强制靠近，
+			// 保证每个 tick 至少有一种移动意图。
 			mob.getNavigation().moveTo(target, speedModifier);
 		}
 		mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
@@ -193,8 +216,7 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 		// 因此行为层统一 canMelee()=false（见 mob_weapon_api 的 cataclysm 行为），由 hold 分支负责出招。
 		LivingEntity target = mob.getTarget();
 		boolean invalidTarget = target == null || !target.isAlive();
-		double r = range(stack) + 0.5;
-		boolean withInRange = !invalidTarget && mob.distanceToSqr(target) < r * r;
+		boolean withInRange = !invalidTarget && inHoldRange(stack, target);
 		var user = holder.toUser();
 		boolean preferMelee = weapon.get().preferMeleeWhenClose() && !invalidTarget && melee.canReachTarget(target);
 		if (mob.isUsingItem()) {
