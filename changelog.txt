@@ -1,3 +1,6 @@
+3.2.4
+- Fix lag caused by golem cataclysm compat
+
 3.2.3
 - fix chocolate golem recipe
 - port 2.7.9 and 2.7.10 fixes to 1.21.1
