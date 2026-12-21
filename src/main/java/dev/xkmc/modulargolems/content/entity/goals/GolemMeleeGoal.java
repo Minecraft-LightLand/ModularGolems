@@ -319,11 +319,35 @@ public class GolemMeleeGoal extends MeleeAttackGoal implements IMeleeGoal {
 	}
 
 	protected void doRealAttack(LivingEntity target, double distSqr) {
-		double d0 = this.getAttackReachSqr(target);
-		if (distSqr <= d0 && this.ticksUntilNextAttack <= 0) {
-			this.resetAttackCooldown();
-			golem.swing(InteractionHand.MAIN_HAND);
-			golem.doHurtTarget(target);
+		if (this.mob.hasLineOfSight(target)) {
+			boolean mayJump = !golem.isInFluidType() && golem.onGround();
+			boolean jump = false;
+			// 手持重锤（MACE_ENCHANTABLE）且目标在跳跃射程内：跳起来砸下去
+			if (mayJump && canReachTarget(target, distSqr - 4)) {
+				if (holdingMace()) {
+					ticksUntilNextAttack += 20;
+					jump = true;
+				}
+			}
+			if (!jump && canReachTarget(target, distSqr) && this.ticksUntilNextAttack <= 0) {
+				if (holdingMace()) MaceHelper.doMaceAttack(golem, target);
+				this.resetAttackCooldown();
+				this.mob.swing(InteractionHand.MAIN_HAND);
+				this.mob.doHurtTarget(target);
+				MaceHelper.capGolemMovement(golem);
+			} else if (mayJump) {
+				// 目标比傀儡高（但没高到够不着）：跳一下去够。所有傀儡的通用行为，不依赖任何技能。
+				// 之前移植时整段丢掉，表现为「傀儡再也不跳了」。
+				var diff = target.position().subtract(golem.position());
+				jump |= diff.horizontalDistanceSqr() < getAttackReachSqr(target) / 2 &&
+						diff.y > 0 && diff.y < 3 + golem.getBbHeight();
+			}
+			if (jump) {
+				maceJump = true;
+				var v = golem.getDeltaMovement();
+				golem.setDeltaMovement(new Vec3(v.x, Math.max(v.y, 0) + 1, v.z));
+				golem.hasImpulse = true;
+			}
 		}
 	}
 
