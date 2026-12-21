@@ -1,3 +1,34 @@
+3.2.3
+- fix chocolate golem recipe
+- port 2.7.9 and 2.7.10 fixes to 1.21.1
+- 2.7.10:
+- add Create compat: Brass Mechanical Crossbow
+- add Ice & Fire compat: dragon breath and dragon charge skills for dragonsteel golems, in fire, ice and lightning variants
+- large golems can now install the mount upgrade
+- fix golem rotation and jitter while carrying passengers, and riders no longer copy each other's targets
+- taunt now works on wardens, piglins, hostile golems and neutral mobs
+- EEEAB compat: Annihilation Laser now deals continuous damage with the original boss's firing effects, and the Realm helmet bonus also applies to the laser
+- Alex's Caves compat: atomic breath now hits targets right next to the golem, with smooth beam fade in and out
+- Ice & Fire CE compat: fix lightning beam render crash and dragon breath not entering cooldown
+- fix mixin config
+- 2.7.9:
+- fix crashes with Alex's Caves and Cataclysm compat
+- fix dedicated server crash with alex cave or opening golem equipment menu from item
+- add shoulder saddles: large golems can be ridden and carry passengers on their shoulders,
+- golem groups save and restore multi-layer riding setups
+- non-driver golems can use leap and charge skills
+- EEEAB compat: add Realm Golem armor, golem weapons, and various upgrades
+- rework Harbinger skills
+- fix weapon-based charge behavior: pure ranged weapons no longer charge, while offensive hybrid weapons can charge and close in again
+- add Lone Rescue and Emergency Escape upgrades
+- retrieved golems keep their skill cooldowns
+- golem parts can be smelted or blasted back into their materials
+- JEI part drop previews show mob and mod names and include drops from addons
+- golem tracker delete button changed to ×; retrievable golems show an eject icon (⏏)
+- right-click a golem item to open its equipment menu; stats and curios tabs are restored
+- offhand config cards only affect golems that have a config card; main-hand wand no longer opens the config card screen
+- add golem sounds for summoning, idle, equipping and other actions
+
 3.2.2
 - fix bug that parts can be crafted in bulk without consuming extra material
 - config card overhaul
