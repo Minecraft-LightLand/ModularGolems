@@ -12,7 +12,6 @@ import com.simibubi.create.content.processing.recipe.StandardProcessingRecipe;
 import com.simibubi.create.content.fluids.transfer.FillingRecipe;
 import com.tterrag.registrate.providers.RegistrateRecipeProvider;
 import com.tterrag.registrate.util.entry.ItemEntry;
-import dev.xkmc.modulargolems.compat.materials.common.CompatManager;
 import dev.xkmc.modulargolems.compat.materials.create.CreateCompatRegistry;
 import dev.xkmc.modulargolems.compat.materials.create.CreateDispatch;
 import dev.xkmc.modulargolems.compat.materials.twilightforest.TFCompatRegistry;
@@ -34,21 +33,15 @@ import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import twilightforest.init.TFBlocks;
 import twilightforest.init.TFItems;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 public class CreateGolemRecipeGen {
 
-	private static final Set<String> SPECIAL = Set.of("andesite_alloy", "brass", "railway","chocolate");
-
 	public static void genAllUpgradeRecipes(RegistrateRecipeProvider pvd) {
-		var ing = CompatManager.gatherConfig();
-		for (var part : GolemPart.LIST) {
-			for (var ent : ing.entrySet()) {
-				if (SPECIAL.contains(ent.getKey().getPath())) continue;
-				genAssembly(pvd, part, ent.getKey(), ent.getValue());
-			}
-		}
+		// Create 自家的这几个材质固定走 datagen：它们不会随附属模组变化，
+		// 落成 JSON 后整合包作者可以直接改配方，不用碰代码。
+		// 其余材质仍由 GolemPartAssemblyInjector 在运行时按材质表注入。
 		genSpecialRecipes(pvd);
 		genRecycleRecipes(pvd);
 
@@ -61,6 +54,39 @@ public class CreateGolemRecipeGen {
 				.key('D', GolemItems.GOLEM_TEMPLATE)
 				.key('E', AllBlocks.GEARBOX)
 				.build(pvd);
+
+		new MechanicalCraftingRecipeBuilder(CreateCompatRegistry.BRASS_CROSSBOW.get(), 1)
+				.patternLine("  BBC")
+				.patternLine(" BPCT")
+				.patternLine("BPCB ")
+				.patternLine("BCBP ")
+				.patternLine("CT   ")
+				.whenModLoaded(CreateDispatch.MODID)
+				.key('B', AllTags.commonItemTag("ingots/brass"))
+				.key('P', AllItems.PRECISION_MECHANISM.get())
+				.key('C', Items.CHAIN)
+				.key('T', GolemItems.GOLEM_TEMPLATE)
+				.build(pvd);
+	}
+
+	private static void genSpecialRecipes(RegistrateRecipeProvider pvd) {
+		for (var part : GolemPart.LIST) {
+			genAssembly(pvd, part, loc("andesite_alloy"), AllItems.ANDESITE_ALLOY, AllBlocks.COGWHEEL);
+			genAssembly(pvd, part, loc("brass"), Ingredient.of(AllTags.commonItemTag("ingots/brass")), AllItems.PRECISION_MECHANISM);
+			genAssembly(pvd, part, loc("railway"), Ingredient.of(AllTags.commonItemTag("plates/brass")), AllItems.PRECISION_MECHANISM, AllItems.ELECTRON_TUBE, AllItems.STURDY_SHEET);
+		}
+	}
+
+	private static void genAssembly(RegistrateRecipeProvider pvd, GolemPart<?, ?> part, ResourceLocation id, ItemLike ingredient, ItemLike... parts) {
+		genAssembly(pvd, part, id, Ingredient.of(ingredient), parts);
+	}
+
+	private static void genAssembly(RegistrateRecipeProvider pvd, GolemPart<?, ?> part, ResourceLocation id, Ingredient ingredient, ItemLike... parts) {
+		genAssembly(pvd, part, part.count, id, buildSteps(ingredient, parts));
+	}
+
+	private static void genAssembly(RegistrateRecipeProvider pvd, GolemPart<?, ?> part, int loop, ResourceLocation id, List<Step> steps) {
+		buildAssembly(part, loop, id, steps).build(pvd);
 	}
 
 	public static void genRecycleRecipes(RegistrateRecipeProvider pvd) {
@@ -266,58 +292,48 @@ public class CreateGolemRecipeGen {
 		return recipe;
 	}
 
-	public static void genSpecialRecipes(RegistrateRecipeProvider pvd) {
-		for (var part : GolemPart.LIST) {
-			genAssembly(pvd, part, ResourceLocation.fromNamespaceAndPath(CreateDispatch.MODID, "andesite_alloy"), AllItems.ANDESITE_ALLOY, AllBlocks.COGWHEEL);
-			genAssembly(pvd, part, ResourceLocation.fromNamespaceAndPath(CreateDispatch.MODID, "brass"), Ingredient.of(AllTags.commonItemTag("ingots/brass")), AllItems.PRECISION_MECHANISM);
-			genAssembly(pvd, part, ResourceLocation.fromNamespaceAndPath(CreateDispatch.MODID, "railway"), Ingredient.of(AllTags.commonItemTag("plates/brass")), AllItems.PRECISION_MECHANISM, AllItems.ELECTRON_TUBE, AllItems.STURDY_SHEET);
-			genAssembly(pvd, part, part.count / 3, loc("chocolate"), List.of(
-					Step.of(SizedFluidIngredient.of(AllFluids.CHOCOLATE.get(), 250)),
-					Step.of(AllItems.PRECISION_MECHANISM),
-					Step.of(SizedFluidIngredient.of(AllFluids.CHOCOLATE.get(), 250)),
-					Step.of(AllBlocks.COGWHEEL),
-					Step.of(SizedFluidIngredient.of(AllFluids.CHOCOLATE.get(), 250)),
-					Step.PRESS
-			));
-		}
-	}
-
-	private static void genAssembly(RegistrateRecipeProvider pvd, GolemPart<?, ?> part, ResourceLocation id, ItemLike ingredient, ItemLike... parts) {
-		genAssembly(pvd, part, id, Ingredient.of(ingredient), parts);
-	}
-
-	private static void genAssembly(RegistrateRecipeProvider pvd, GolemPart<?, ?> part, ResourceLocation id, Ingredient ingredient, ItemLike... parts) {
-		var part_rl = BuiltInRegistries.ITEM.getKey(part);
-		String item_name = part_rl.getPath();
-		var recipe = new ConditionalSARecipeBuilder(ModularGolems.loc(id.getPath() + "_assemble_" + item_name));
-		var incomplete = BuiltInRegistries.ITEM.get(part_rl.withPrefix("incomplete_"));
-		recipe.require(part).transitionTo(incomplete);
-		recipe.addStep(DeployerApplicationRecipe::new, e -> e.require(ingredient));
+	/** 按「先放材料，再压印/装配」的惯例拼出步骤序列。datagen 与运行时注入共用。 */
+	public static List<Step> buildSteps(Ingredient ingredient, ItemLike... parts) {
+		ArrayList<Step> steps = new ArrayList<>();
+		steps.add(Step.of(ingredient));
 		if (parts.length == 0) {
-			for (int i = 0; i < 3; i++) {
-				recipe.addStep(PressingRecipe::new, e -> e);
-			}
+			for (int i = 0; i < 3; i++)
+				steps.add(Step.PRESS);
 		} else {
-			recipe.addStep(PressingRecipe::new, e -> e);
-			for (var p : parts) {
-				recipe.addStep(DeployerApplicationRecipe::new, e -> e.require(p));
+			steps.add(Step.PRESS);
+			for (var item : parts) {
+				steps.add(Step.of(item));
 			}
-			recipe.addStep(DeployerApplicationRecipe::new, e -> e.require(AllItems.WRENCH).toolNotConsumed());
+			steps.add(Step.WRENCH);
 		}
-		recipe.loops(part.count);
-		String modid = id.getNamespace();
-		recipe.withCondition(new ModLoadedCondition(CreateDispatch.MODID));
-		if (!modid.equals(ModularGolems.MODID) && !modid.equals(CreateDispatch.MODID)) {
-			recipe.withCondition(new ModLoadedCondition(modid));
-		}
-		recipe.addOutput(GolemPart.setMaterial(part.getDefaultInstance(), id), 1);
-		recipe.build(pvd);
+		return steps;
 	}
 
-	private static void genAssembly(RegistrateRecipeProvider pvd, GolemPart<?, ?> part, int loop, ResourceLocation id, List<Step> steps) {
+
+	/**
+	 * 构造一条序列装配配方，<b>不</b>落盘。
+	 * <p>
+	 * 运行时注入
+	 * （{@code GolemPartAssemblyInjector}）共用这一段，保证两边产出的配方完全一致。
+	 * <p>
+	 * {@code SequencedAssemblyRecipeBuilder#build()} 直接返回内部已构造好的
+	 * {@code SequencedAssemblyRecipe} 对象（字节码就是 {@code return this.recipe}），
+	 * 所以拿到对象塞进 {@code RecipeManager} 即可，不需要经过 JSON。
+	 */
+	public static ConditionalSARecipeBuilder buildAssembly(GolemPart<?, ?> part, int loop, ResourceLocation id, List<Step> steps) {
+		return buildAssembly(part, loop, id, steps, "");
+	}
+
+	/**
+	 * @param idPrefix 配方 ID 前缀。datagen 传空串，运行时注入传 {@code "inject_"} ——
+	 *                 两边 ID 必须能区分：注入器每次 reload 都要先删掉上一轮注入的，
+	 *                 若与 datagen 的 ID 混在一起会把落盘的配方一并删掉。
+	 */
+	public static ConditionalSARecipeBuilder buildAssembly(GolemPart<?, ?> part, int loop, ResourceLocation id, List<Step> steps, String idPrefix) {
 		var part_rl = BuiltInRegistries.ITEM.getKey(part);
+		assert part_rl != null;
 		String item_name = part_rl.getPath();
-		var recipe = new ConditionalSARecipeBuilder(ModularGolems.loc(id.getPath() + "_assemble_" + item_name));
+		var recipe = new ConditionalSARecipeBuilder(ResourceLocation.fromNamespaceAndPath(ModularGolems.MODID, idPrefix + id.getPath() + "_assemble_" + item_name));
 		var incomplete = BuiltInRegistries.ITEM.get(part_rl.withPrefix("incomplete_"));
 		recipe.require(part).transitionTo(incomplete);
 		for (var step : steps) {
@@ -330,10 +346,10 @@ public class CreateGolemRecipeGen {
 			recipe.withCondition(new ModLoadedCondition(modid));
 		}
 		recipe.addOutput(GolemPart.setMaterial(part.getDefaultInstance(), id), 1);
-		recipe.build(pvd);
+		return recipe;
 	}
 
-	private static ResourceLocation loc(String id) {
+	public static ResourceLocation loc(String id) {
 		return ResourceLocation.fromNamespaceAndPath(CreateDispatch.MODID, id);
 	}
 
@@ -342,6 +358,9 @@ public class CreateGolemRecipeGen {
 		void apply(ConditionalSARecipeBuilder recipe);
 
 		Step PRESS = recipe -> recipe.addStep(PressingRecipe::new, e -> e);
+
+		Step WRENCH = recipe -> recipe.addStep(DeployerApplicationRecipe::new,
+				e -> e.require(AllItems.WRENCH).toolNotConsumed());
 
 		static Step of(Ingredient item) {
 			return recipe -> recipe.addStep(DeployerApplicationRecipe::new, e -> e.require(item));

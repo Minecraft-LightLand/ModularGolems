@@ -34,6 +34,12 @@ public interface GolemUseItemImpl extends TransientStateContainer.View {
 	/** 服务端：把“是否在使用、用哪只手”推给客户端。 */
 	default void syncUsingHand() {
 		AbstractGolemEntity<?, ?> golem = asGolem();
+		// 兜底：武器技能只在锁定存活目标时“使用”。若已无存活目标却仍标记 using（例如目标死亡、
+		// 或 HOLD goal 被 reassess removeGoal 而不走 stop()），会卡住 using 标志——灾变绞肉锯的循环音效
+		// (ItemTickableSound) 就会一直跟随/残留在原地。这里强制清掉。
+		if (golem.isUsingItem() && (golem.getTarget() == null || !golem.getTarget().isAlive())) {
+			golem.stopUsingItem();
+		}
 		int want = golem.isUsingItem()
 				? (golem.getUsedItemHand() == InteractionHand.OFF_HAND ? 2 : 1)
 				: 0;
@@ -77,9 +83,19 @@ public interface GolemUseItemImpl extends TransientStateContainer.View {
 			}
 			int elapsed = getClientUseTick();
 			setClientUseTick(elapsed + 1);
-			stack.getItem().onUseTick(golem.level(), golem, stack, stack.getItem().getUseDuration(stack, golem) - elapsed);
-			// 玩家手持物品时背包会 tick 它，但射线枪 / 方铅护手除外——它们的 UseTime 必须只有一个写入者，
-			// 否则 PrevUseTime 与 UseTime 会被反复拉开导致发光闪烁 / 模型抖动。
+			// 有些物品的 onUseTick 会在客户端自己喷「固定颜色」的粒子（灾变献祭者的 masseffectParticle
+			// 就是普通 FLAME），会把兼容层按形态算出来的灵魂火焰粒子盖掉。这类物品由
+			// {@link GolemUseItemHook#SKIP_USE_TICK} 跳过，粒子统一由兼容层生成。
+			if (!stack.is(MGTagGen.SKIP_INVENTORY_TICK)) {
+				stack.getItem().onUseTick(golem.level(), golem, stack, stack.getItem().getUseDuration(stack, golem) - elapsed);
+			}
+			// 玩家手持物品时背包会 tick 它，但 AC 的射线枪 / 方铅护手除外——
+			// 它们的 {@code UseTime} 必须只有<b>一个</b>写入者，否则两处各写一次，
+			// {@code PrevUseTime} 与 {@code UseTime} 会被反复拉开：
+			//   · 射线枪：{@code pulseAlpha = useAmount * (...)} 一直非零 → 枪身发光在不使用时也闪；
+			//   · 方铅护手：手指动画幅度 {@code openAmount = UseTime/5} 乱跳 → 模型抖动。
+			// 射线枪由 {@code ACDispatch#settleRenderedUseTime} 独占推进（每 tick 对齐两值）；
+			// 方铅护手由服务端 {@code ACDispatch#tickGauntletUseTime} 独占推进，客户端只读。
 			if (!stack.is(MGTagGen.SKIP_INVENTORY_TICK)) {
 				stack.getItem().inventoryTick(stack, golem.level(), golem, 0, true);
 			}

@@ -3,13 +3,24 @@ package dev.xkmc.modulargolems.content.menu.equipment;
 import dev.xkmc.l2core.base.menu.base.BaseContainerMenu;
 import dev.xkmc.l2core.base.menu.base.PredSlot;
 import dev.xkmc.l2core.base.menu.base.SpriteManager;
+import dev.xkmc.l2core.base.menu.base.BaseContainerMenu;
+import dev.xkmc.l2core.base.menu.base.PredSlot;
+import dev.xkmc.l2core.base.menu.base.SpriteManager;
+import dev.xkmc.l2core.util.Proxy;
+import dev.xkmc.l2menustacker.screen.source.PlayerSlot;
 import dev.xkmc.l2serial.util.Wrappers;
 import dev.xkmc.mob_weapon_api.api.ai.ItemWrapper;
 import dev.xkmc.modulargolems.content.core.GolemMenuControl;
 import dev.xkmc.modulargolems.content.core.GolemType;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import dev.xkmc.modulargolems.content.item.golem.GolemHolder;
 import dev.xkmc.modulargolems.init.ModularGolems;
+import dev.xkmc.modulargolems.init.registrate.GolemItems;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.Container;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
@@ -43,20 +54,35 @@ public class EquipmentsMenu extends BaseContainerMenu<EquipmentsMenu> {
 
 	private static final int PLAYER_SLOTS = 36;
 
+	private final List<String> slotNames = new ArrayList<>();
+	private final Map<String, Supplier<ItemWrapper>> slotWrappers = new HashMap<>();
+	private final Set<String> noQuickMoveSlots = new HashSet<>();
+	/**
+	 * Slots that accept any item and should therefore be offered last on shift click, so that the
+	 * specialised slots (armor, banner, skin, patrol path) get first pick of whatever fits them.
+	 */
+	private final Set<String> lowPrioritySlots = new HashSet<>();
+
 	@Nullable
 	public final AbstractGolemEntity<?, ?> golem;
 	@Nullable
 	public final GolemMenuControl<?> ctrl;
 	protected final EquipmentSlot[] equipmentSlots;
-
-	private final List<String> slotNames = new ArrayList<>();
-	private final Map<String, Supplier<ItemWrapper>> slotWrappers = new HashMap<>();
-	private final Set<String> noQuickMoveSlots = new HashSet<>();
-	private final Set<String> lowPrioritySlots = new HashSet<>();
+	@Nullable
+	private final ItemStack sourceStack;
+	@Nullable
+	private final PlayerSlot<?> sourceSlot;
 
 	protected EquipmentsMenu(MenuType<?> type, int wid, Inventory plInv, @Nullable AbstractGolemEntity<?, ?> golem) {
+		this(type, wid, plInv, golem, null, null);
+	}
+
+	protected EquipmentsMenu(MenuType<?> type, int wid, Inventory plInv, @Nullable AbstractGolemEntity<?, ?> golem,
+							@Nullable ItemStack sourceStack, @Nullable PlayerSlot<?> sourceSlot) {
 		super(type, wid, plInv, MANAGER, EquipmentsContainer::new, false);
 		this.golem = golem;
+		this.sourceStack = sourceStack;
+		this.sourceSlot = sourceSlot;
 		if (golem == null) {
 			equipmentSlots = SLOTS;
 			ctrl = null;
@@ -65,6 +91,93 @@ public class EquipmentsMenu extends BaseContainerMenu<EquipmentsMenu> {
 		ctrl = GolemType.getGolemType(golem.getType()).menuControl(this, Wrappers.cast(golem));
 		equipmentSlots = ctrl.getSlotDefinition();
 		ctrl.fillMenu();
+	}
+
+	public static EquipmentsMenu fromNetworkItem(MenuType<EquipmentsMenu> type, int wid, Inventory inv, RegistryFriendlyByteBuf buf) {
+		ItemStack stack = ItemStack.STREAM_CODEC.decode(buf);
+		PlayerSlot<?> slot = PlayerSlot.read(buf);
+		return createItemMenu(type, wid, inv, stack, slot);
+	}
+
+	public static EquipmentsMenu createItemMenu(MenuType<EquipmentsMenu> type, int wid, Inventory inv, ItemStack stack,
+												PlayerSlot<?> slot) {
+		AbstractGolemEntity<?, ?> dummy = stack.getItem() instanceof GolemHolder<?, ?> holder
+				? holder.createDummy(stack, inv.player.level()) : null;
+		return new EquipmentsMenu(type, wid, inv, dummy, stack, slot);
+	}
+
+	public boolean isItemMode() {
+		return sourceStack != null && sourceSlot != null;
+	}
+
+	@Nullable
+	public ItemStack getSourceStack() {
+		return sourceStack;
+	}
+
+	@Nullable
+	public PlayerSlot<?> getSourceSlot() {
+		return sourceSlot;
+	}
+
+	/** 立即把 dummy 状态写回物品（皮肤、形态外观等不走槽位同步的改动）。 */
+	public void saveSourceNow() {
+		saveSource();
+	}
+
+	@Override
+	public void removed(Player player) {
+		super.removed(player);
+		saveSource();
+	}
+
+	private void saveSource() {
+		if (sourceStack == null || sourceSlot == null || golem == null) return;
+		if (inventory.player.level().isClientSide) return;
+		ItemStack actual = sourceSlot.getItem(inventory.player);
+		if (actual != sourceStack || actual.isEmpty() || !(actual.getItem() instanceof GolemHolder<?, ?>)) return;
+		@SuppressWarnings({"rawtypes", "unchecked"})
+		ItemStack ans = GolemHolder.setEntity((AbstractGolemEntity) golem);
+		// 装备/饰品/旗帜/箭头/肩部/皮肤/路线等全部存在于实体的 golem_entity 数据里（由 saveToItem 序列化）。
+		// 只把这一个组件从 setEntity 的结果写回物品，保留物品上其它组件（图标、显示血量、编组、归属、冷却等）。
+		var entityData = GolemItems.ENTITY.get(ans);
+		if (entityData == null) return;
+		GolemItems.ENTITY.set(actual, entityData);
+		// 未召唤的成品物品用 golem_equipments 存装备；本次编辑已把它实化为 golem_entity，
+		// 必须移除冗余的 golem_equipments，否则 collectFromGolem 会同时从两处收集导致物品复制。
+		actual.remove(GolemItems.EQUIPMENTS.get());
+	}
+
+	/** 每 tick 把 dummy 的装备实时写回物品；物品一旦离开原槽位立即关闭界面，防止刷物品。 */
+	@Override
+	public void broadcastChanges() {
+		super.broadcastChanges();
+		if (sourceStack == null || sourceSlot == null || golem == null || inventory.player.level().isClientSide) return;
+		ItemStack actual = sourceSlot.getItem(inventory.player);
+		if (actual != sourceStack || actual.isEmpty() || !(actual.getItem() instanceof GolemHolder<?, ?>)) {
+			inventory.player.closeContainer();
+			return;
+		}
+		saveSource();
+	}
+
+	@Override
+	public void slotsChanged(Container container) {
+		super.slotsChanged(container);
+		if (sourceStack != null && golem != null && !inventory.player.level().isClientSide) saveSource();
+	}
+
+	private boolean isSourceSlot(int slotId, Player player) {
+		if (sourceStack == null || sourceSlot == null || slotId < 0 || slotId >= slots.size()) return false;
+		Slot slot = slots.get(slotId);
+		if (slot.getItem().isEmpty()) return false;
+		return slot.getItem() == sourceStack || ItemStack.matches(slot.getItem(), sourceStack);
+	}
+
+	@Override
+	public void clicked(int slotId, int button, ClickType type, Player player) {
+		if (isSourceSlot(slotId, player)) return;
+		super.clicked(slotId, button, type, player);
 	}
 
 	@Override
@@ -81,6 +194,11 @@ public class EquipmentsMenu extends BaseContainerMenu<EquipmentsMenu> {
 
 	@Override
 	public ItemStack quickMoveStack(Player pl, int id) {
+		if (sourceStack != null && id >= 0 && id < slots.size()) {
+			Slot slot = slots.get(id);
+			if (!slot.getItem().isEmpty() && (slot.getItem() == sourceStack || ItemStack.matches(slot.getItem(), sourceStack)))
+				return ItemStack.EMPTY;
+		}
 		if (golem != null && ctrl != null) {
 			ItemStack stack = this.slots.get(id).getItem();
 			boolean placed;

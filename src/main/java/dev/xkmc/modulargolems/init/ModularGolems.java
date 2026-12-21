@@ -13,6 +13,7 @@ import dev.xkmc.l2damagetracker.contents.attack.AttackEventHandler;
 import dev.xkmc.l2menustacker.click.quickaccess.DefaultQuickAccessActions;
 import dev.xkmc.l2serial.network.PacketHandler;
 import dev.xkmc.modulargolems.compat.curio.CurioCompatRegistry;
+import dev.xkmc.modulargolems.compat.curio.OpenItemCurioMenuToServer;
 import dev.xkmc.modulargolems.compat.maid.SetMaidModelToServer;
 import dev.xkmc.modulargolems.compat.materials.common.CompatManager;
 import dev.xkmc.modulargolems.compat.misc.CEICompat;
@@ -26,6 +27,7 @@ import dev.xkmc.modulargolems.content.config.GolemPartConfig;
 import dev.xkmc.modulargolems.content.entity.common.GuardedEntity;
 import dev.xkmc.modulargolems.content.entity.common.ReforgeUpdatePacket;
 import dev.xkmc.modulargolems.content.entity.common.SetFormAppearanceToServer;
+import dev.xkmc.modulargolems.content.network.DropPartDataToClient;
 import dev.xkmc.modulargolems.content.entity.dog.DogSkillToServer;
 import dev.xkmc.modulargolems.content.entity.humanoid.skin.SetPlayerSkinToServer;
 import dev.xkmc.modulargolems.content.entity.humanoid.weapon.GolemWeaponRegistry;
@@ -34,13 +36,19 @@ import dev.xkmc.modulargolems.content.entity.targeting.TargetManager;
 import dev.xkmc.modulargolems.content.menu.ghost.SetItemFilterToServer;
 import dev.xkmc.modulargolems.content.menu.registry.GolemTabRegistry;
 import dev.xkmc.modulargolems.content.menu.registry.OpenConfigMenuToServer;
+import dev.xkmc.modulargolems.content.menu.equipment.OpenItemEquipmentMenuToServer;
 import dev.xkmc.modulargolems.content.menu.registry.OpenEquipmentMenuToServer;
 import dev.xkmc.modulargolems.content.menu.table.GolemUpgradeMenu;
 import dev.xkmc.modulargolems.content.menu.table.OpenTableMenuToServer;
 import dev.xkmc.modulargolems.content.menu.table.SimpleUpgradeMenu;
 import dev.xkmc.modulargolems.content.menu.wheel.GolemSetModeToServer;
+import dev.xkmc.modulargolems.compat.materials.create.automation.GolemPartAssemblyInjector;
+import dev.xkmc.modulargolems.content.recipe.GolemPartRecipeInjector;
+import dev.xkmc.modulargolems.editor.base.EditorText;
+import dev.xkmc.modulargolems.editor.util.GolemEditorLang;
 import dev.xkmc.modulargolems.events.GolemAttackListener;
 import dev.xkmc.modulargolems.events.GolemDispenserBehaviors;
+import dev.xkmc.modulargolems.events.GolemSlotClickListener;
 import dev.xkmc.modulargolems.events.WeaponAttackListener;
 import dev.xkmc.modulargolems.init.advancement.GolemTriggers;
 import dev.xkmc.modulargolems.init.data.*;
@@ -76,6 +84,7 @@ public class ModularGolems {
 	public static final Logger LOGGER = LogManager.getLogger();
 	public static final Reg REG = new Reg(MODID);
 	public static final L2Registrate REGISTRATE = new L2Registrate(MODID);
+	public static final GolemSlotClickListener SLOT_CLICK = new GolemSlotClickListener();
 
 	public static final PacketHandlerWithConfig HANDLER = new PacketHandlerWithConfig(
 			MODID, 1,
@@ -100,7 +109,10 @@ public class ModularGolems {
 			e -> e.create(GolemSkillCDToClient.class, PacketHandler.NetDir.PLAY_TO_CLIENT),
 			e -> e.create(TrackerRecallToServer.class, PacketHandler.NetDir.PLAY_TO_SERVER),
 			e -> e.create(OmniWandKeyToServer.class, PacketHandler.NetDir.PLAY_TO_SERVER),
-			e -> e.create(SetGolemNameToServer.class, PacketHandler.NetDir.PLAY_TO_SERVER)
+			e -> e.create(SetGolemNameToServer.class, PacketHandler.NetDir.PLAY_TO_SERVER),
+			e -> e.create(OpenItemEquipmentMenuToServer.class, OpenItemEquipmentMenuToServer.STREAM_CODEC, PacketHandler.NetDir.PLAY_TO_SERVER),
+			e -> e.create(OpenItemCurioMenuToServer.class, OpenItemCurioMenuToServer.STREAM_CODEC, PacketHandler.NetDir.PLAY_TO_SERVER),
+			e -> e.create(DropPartDataToClient.class, PacketHandler.NetDir.PLAY_TO_CLIENT)
 
 	);
 
@@ -109,7 +121,10 @@ public class ModularGolems {
 	public static final ConfigTypeEntry<GolemMaterialConfig> MATERIALS =
 			new ConfigTypeEntry<>(HANDLER, "materials", GolemMaterialConfig.class);
 
+	public static IEventBus MOD_BUS;
+
 	public ModularGolems(IEventBus modBus) {
+		MOD_BUS = modBus;
 		GolemParticles.register(modBus);
 		GolemItems.register();
 		GolemTypes.register();
@@ -135,6 +150,13 @@ public class ModularGolems {
 		if (ModList.get().isLoaded(CEICommon.ID)) {
 			CEICompat.register();
 		}
+
+		// 材质配置加载完成后按材质生成部件熔炼配方。必须挂在这里：
+		// addAfterReloadListener 在 l2library 合并完所有材质配置之后执行，
+		// 用 AddReloadListenerEvent 会读到上一次 reload 的旧配置。
+		HANDLER.addAfterReloadListener(GolemPartRecipeInjector::inject);
+		HANDLER.addAfterReloadListener(GolemPartAssemblyInjector::inject);
+
 	}
 
 	public static ResourceLocation loc(String id) {

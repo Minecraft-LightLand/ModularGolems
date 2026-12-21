@@ -112,6 +112,15 @@ public abstract class BurstRangedGoal extends BaseRangedAttackGoal {
 		return !multiTarget;
 	}
 
+	/**
+	 * 齐射一旦起手就把 volley（目标+横向偏移）锁定了，之后不再依赖当前目标；
+	 * 目标中途丢失也要把剩余几发打完、再写冷却，不能停在半截（否则冷却永远不写）。
+	 */
+	@Override
+	protected boolean finishEvenIfTargetGone() {
+		return true;
+	}
+
 	@Override
 	protected boolean performAttack(LivingEntity target) {
 		if (delay < 0) {

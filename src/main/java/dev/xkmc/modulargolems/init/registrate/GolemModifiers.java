@@ -51,6 +51,8 @@ public class GolemModifiers {
 	public static final Val<AddSlotModifier> ADD_SLOT;
 	public static final Val<AddSlotModifier> DIAMOND_ADD, NETHERITE_ADD;
 	public static final Val<DynamicReductionModifier> DYNAMIC_REDUCTION;
+	public static final Val<EmergencyEscapeModifier> EMERGENCY_ESCAPE;
+	public static final Val<GuardianRescueModifier> GUARDIAN_RESCUE;
 
 	static {
 		FIRE_IMMUNE = reg("fire_immune", FireImmuneModifier::new,
@@ -144,6 +146,14 @@ public class GolemModifiers {
 				"Armor Penetration", "Attack has %s%% chance to bypass armor and shields");
 		DYNAMIC_REDUCTION = reg("dynamic_reduction", DynamicReductionModifier::new,
 				"Dynamic Reduction", "Golem can only take damage of 20% max health per period of time");
+
+		EMERGENCY_ESCAPE = reg("emergency_escape", () -> new EmergencyEscapeModifier(StatFilterType.HEALTH, 9),
+				"Emergency Escape",
+				"When health drops below %s of max health, highlights itself and returns to the owner's inventory after %s seconds. Does nothing when the owner is absent. Only the first upgrade consumes an upgrade slot.");
+
+		GUARDIAN_RESCUE = reg("guardian_rescue", () -> new GuardianRescueModifier(StatFilterType.HEALTH, 1),
+				"Lone Rescue",
+				"When the owner's health is below %s of max health and the owner is attacked, teleports to the owner and taunts the attacker and all targets within %s blocks.");
 
 	}
 

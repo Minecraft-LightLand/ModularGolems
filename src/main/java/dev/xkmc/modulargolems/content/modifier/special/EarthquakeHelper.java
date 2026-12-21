@@ -2,6 +2,13 @@ package dev.xkmc.modulargolems.content.modifier.special;
 
 import dev.xkmc.l2serial.util.Wrappers;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import dev.xkmc.modulargolems.content.entity.goals.GolemMeleeGoal;
+import dev.xkmc.modulargolems.content.entity.mode.GolemModes;
+import dev.xkmc.modulargolems.util.SkillSound;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.entity.player.Player;
 import dev.xkmc.modulargolems.content.entity.common.GolemFlags;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
 import dev.xkmc.modulargolems.util.SkillSound;
@@ -21,6 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.entity.player.Player;
 import dev.xkmc.modulargolems.content.entity.mode.GolemModes;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -69,7 +77,10 @@ public class EarthquakeHelper {
 		return !golem.onGround();
 	}
 
-	/** 技能互斥锁存在 {@link dev.xkmc.modulargolems.content.entity.goals.GolemMeleeGoal} 上，这里只做转发。 */
+	/**
+	 * 技能互斥锁，存放在 {@link GolemMeleeGoal} 上，
+	 * 这里只做转发，保留旧调用点不变。
+	 */
 	public static boolean isBusy(AbstractGolemEntity<?, ?> golem) {
 		return golem.meleeGoal != null && golem.meleeGoal.busy;
 	}
@@ -140,9 +151,60 @@ public class EarthquakeHelper {
 		return null;
 	}
 
+	/**
+	 * 是否存在可用的跳跃技能（只判断存在性，不挑是哪一个）。
+	 * <p>
+	 * 给「客户端要不要走技能路径」用：{@code getPersistentData()} 的冷却时间戳不会同步到客户端，
+	 * 客户端自己判定会永远认为可用，于是本地起跳、服务端却因真实冷却拒绝结算 ——
+	 * 表现为「跳得很高但落地没有技能效果」。
+	 */
+	public static boolean hasAvailableJump(AbstractGolemEntity<?, ?> golem) {
+		if (hasAvailableJumpOwn(golem)) return true;
+		// 必须递归：大型傀儡可以驮大型傀儡，人形又坐在上面。
+		// 只遍历一层的话，「乘客的乘客」的大跳永远判定为不可用 ——
+		// 客户端不起跳、服务端也不结算，表现为玩家根本放不出这个技能。
+		for (var e : golem.getIndirectPassengers()) {
+			if (e instanceof AbstractGolemEntity<?, ?> p && hasAvailableJumpOwn(p)) return true;
+		}
+		return false;
+	}
+
+	/**
+	 * 现在能不能立刻对目标放一次大跳（有 EARTH_QUAKE 技能、冷却好、目标在跳跃射程内）。
+	 * <p>
+	 * {@code GolemJumpAttackGoal#canUse} 用本判据：条件与 {@code JumpAttackHelper#tryJumpAttack}
+	 * 的起跳分支一致，只是把「射程」按 melee 命中距离（{@code getAttackReachSqr}）折算。
+	 */
+	public static boolean canJumpNow(AbstractGolemEntity<?, ?> golem, LivingEntity target) {
+		AbstractGolemEntity<?, ?> mover = golem.getVehicle() instanceof AbstractGolemEntity<?, ?> dog ? dog : golem;
+		if (!golem.hasFlag(GolemFlags.EARTH_QUAKE) && !mover.hasFlag(GolemFlags.EARTH_QUAKE)) return false;
+		if (mover.isInFluidType() || !mover.onGround()) return false;
+		if (golem.hasPlayerPassenger()) return false;
+		if (golem.getVehicle() instanceof AbstractGolemEntity<?, ?> mv && mv.hasPlayerPassenger()) return false;
+		double reach = golem.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE);
+		double reachSqr = reach * reach + target.getBbWidth();
+		double distSqr = golem.getPerceivedTargetDistanceSquareForMeleeAttack(target);
+		return findInstance(golem, target, distSqr - reachSqr) != null;
+	}
+
+	private static boolean hasAvailableJumpOwn(AbstractGolemEntity<?, ?> golem) {
+		if (golem.hasFlag(GolemFlags.PASSIVE)) return false;
+		long time = golem.level().getGameTime();
+		for (var e : golem.getModifiersExtended().entrySet()) {
+			if (e.getKey() instanceof Modifier m) {
+				long last = golem.getPersistentData().getLong(e.getKey().getID() + ":timestamp");
+				if ((last + m.getCoolDown(golem, e.getValue()) < time || last > time) && m.canUse(golem)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	@Nullable
 	public static Instance findInstance(AbstractGolemEntity<?, ?> golem, LivingEntity target, double distSqr) {
-		if (golem.getVehicle() != null && !(golem.getVehicle() instanceof AbstractGolemEntity<?, ?> dog && dog.getControllingPassenger() == golem))
+		if (golem.getVehicle() != null && !(golem.getVehicle() instanceof AbstractGolemEntity<?, ?> dog
+				&& dog.getPassengers().contains(golem)))
 			return null;
 		if (!golem.getPassengers().isEmpty()) return null;
 		if (golem.getMode() == GolemModes.STAND) return null;
@@ -177,12 +239,30 @@ public class EarthquakeHelper {
 		return null;
 	}
 
-	public static boolean shouldRetreat(AbstractGolemEntity<?, ?> golem, LivingEntity target, double dist, double reach) {
-		return golem.hasFlag(GolemFlags.EARTH_QUAKE) && dist < reach + 4 &&
-				EarthquakeHelper.findInstance(golem, target, dist * dist - reach * reach + 4) != null;
-	}
+	/**
+	 * @param owner 技能的<b>拥有者</b>：冷却、护甲加成、攻击力都取自它。
+	 * @param mover 实际执行这次跳跃的实体；{@code null} 表示就是 {@code owner} 自己。
+	 *              <p>
+	 *              玩家骑着没有该技能的坐骑、由背上的乘客释放时，两者不同：
+	 *              拥有者是乘客，但真正跳起来的是坐骑。伤害范围必须以坐骑的落点为
+	 *              中心（{@link #anchor()}），否则整圈震地会画在乘客身上。
+	 */
+	public record Instance(AbstractGolemEntity<?, ?> owner, Modifier modifier, int lv,
+					   @Nullable AbstractGolemEntity<?, ?> mover) {
 
-	public record Instance(AbstractGolemEntity<?, ?> owner, Modifier modifier, int lv) {
+		public Instance(AbstractGolemEntity<?, ?> owner, Modifier modifier, int lv) {
+			this(owner, modifier, lv, null);
+		}
+
+		/** 位置锚点：结算震地时取坐标用的实体。 */
+		public AbstractGolemEntity<?, ?> anchor() {
+			return mover != null ? mover : owner;
+		}
+
+		/** 带上「实际执行跳跃的实体」，用于让落点跟着它走。 */
+		public Instance withMover(AbstractGolemEntity<?, ?> mover) {
+			return new Instance(owner, modifier, lv, mover);
+		}
 
 		public void performJump(AbstractGolemEntity<?, ?> mover) {
 			modifier().performJump(mover, lv());
@@ -201,6 +281,22 @@ public class EarthquakeHelper {
 	}
 
 	public interface Modifier {
+
+		/**
+		 * 结算震地时该用哪个实体取坐标。
+		 * <p>
+		 * 玩家骑着没有该技能的坐骑、由背上的乘客释放时，「拥有者」是乘客、「执行者」是坐骑。
+		 * 伤害范围/粒子/落点必须跟着<b>执行者</b>走，否则整圈震地会画在乘客身上。
+		 * 属性（攻击力、护甲加成）仍用传入的 {@code golem}。
+		 * <p>
+		 * 实现里所有「取坐标」的地方都用它的返回值，取属性继续用 {@code golem}。
+		 */
+		static AbstractGolemEntity<?, ?> anchorOf(AbstractGolemEntity<?, ?> golem) {
+			// 乘客释放技能时，实际落点在它骑着的坐骑上：沿 getVehicle 一路找到最底层。
+			AbstractGolemEntity<?, ?> ans = golem;
+			while (ans.getVehicle() instanceof AbstractGolemEntity<?, ?> up) ans = up;
+			return ans;
+		}
 
 		void performEarthQuake(AbstractGolemEntity<?, ?> golem, int level);
 

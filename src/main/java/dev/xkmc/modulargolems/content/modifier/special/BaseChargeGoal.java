@@ -17,6 +17,7 @@ public abstract class BaseChargeGoal extends Goal implements ICooldownSkill {
 
 	private BackstepHelper backstep;
 	private boolean backstepAirborne;
+	/** 后撤步落地后要冲锋的目标；非空表示下一帧应调用子类的 begin。 */
 	protected LivingEntity pendingChargeTarget;
 
 	protected void startDashGap() {
@@ -123,7 +124,11 @@ public abstract class BaseChargeGoal extends Goal implements ICooldownSkill {
 	 */
 	protected boolean canStartCharge(AbstractGolemEntity<?, ?> golem) {
 		// 冲锋的公共前置：骑乘/载客/远程模式（含停留模式）一律不放。
-		if (golem.isRidingGolemCombo() || !golem.getPassengers().isEmpty() || golem.isInRangedMode()) return false;
+		// 原先每个冲锋 Goal 都抄一遍这三条，这里统一收口；
+		// 水上/空中变体（如 riptide）覆写本方法即可。
+		// 用 isRangedCombat() 而非 isInRangedMode()：后者在手持 OFFENSIVE 武器（神怒长槊 / 霆浪锚戟 / 擎雷巨锤等）时
+		// 因 hasRangeAttack() 恒真，会把冲锋技能永久锁死。
+		if (golem.isRidingGolemCombo() || !golem.getPassengers().isEmpty() || golem.shouldAvoidMelee()) return false;
 		// 作为"玩家骑着的坐骑"身上的傀儡乘客时，也不许 AI 自己冲锋（否则会把冲锋作用到坐骑身上）
 		if (golem.getVehicle() instanceof AbstractGolemEntity<?, ?> mv && mv.hasPlayerPassenger()) return false;
 		return golem.onGround();

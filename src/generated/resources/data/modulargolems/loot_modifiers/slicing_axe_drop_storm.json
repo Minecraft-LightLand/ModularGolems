@@ -27,5 +27,6 @@
       }
     }
   ],
+  "entity": "cataclysm:scylla",
   "material": "cataclysm:storm"
 }

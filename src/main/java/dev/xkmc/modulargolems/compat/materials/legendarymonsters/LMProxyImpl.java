@@ -2,6 +2,8 @@ package dev.xkmc.modulargolems.compat.materials.legendarymonsters;
 
 import net.miauczel.legendary_monsters.Particle.ModParticles;
 import net.miauczel.legendary_monsters.Particle.custom.Circle;
+import net.miauczel.legendary_monsters.Particle.custom.SoulSweepParticle;
+import net.miauczel.legendary_monsters.Particle.custom.SoulSweepRedParticle;
 import net.miauczel.legendary_monsters.effect.ModEffects;
 import net.miauczel.legendary_monsters.entity.AnimatedMonster.Effect.CameraShakeEntity;
 import net.miauczel.legendary_monsters.entity.AnimatedMonster.AnimatedEntity.FallingSoulBladeEntity;
@@ -38,8 +40,11 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
 import dev.xkmc.modulargolems.content.modifier.special.ChargeHelper;
 import net.minecraft.world.phys.Vec3;
@@ -49,8 +54,57 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.Collections;
+import java.util.WeakHashMap;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 public class LMProxyImpl {
+
+	/** 跟踪本 mod 生成的控制气旋，每 tick 把它们贴到下方地面（跟随地形上下坡）。 */
+	private static final Set<Tornado> TRACKED_TORNADOES = Collections.newSetFromMap(new WeakHashMap<>());
+
+	/**
+	 * 每 tick 把跟踪中的气旋吸附到下方地面。
+	 * <p>
+	 * Tornado 的 tick 里 {@code deltaMovement.y} 恒为 0、没有重力，只做纯水平移动 ——
+	 * 靠 {@code maxUpStep} 能跨台阶，但爬上去后遇到下坡会悬空。这里统一按「脚下地面」
+	 * 对齐，上坡、下坡都能贴地跟随。
+	 */
+	public static void tickTornadoes(ServerTickEvent.Post event) {
+		var it = TRACKED_TORNADOES.iterator();
+		while (it.hasNext()) {
+			Tornado t = it.next();
+			if (t == null || t.isRemoved() || t.level().isClientSide) { it.remove(); continue; }
+			double gy = tornadoGroundY(t);
+			if (Math.abs(gy - t.getY()) > 0.05) {
+				t.setPos(t.getX(), gy, t.getZ());
+			}
+		}
+	}
+
+	/**
+	 * 从气旋上方 3 格向下找地面（取碰撞形状顶面）；找不到就保持当前高度。
+	 * <p>
+	 * 探测范围照 {@code LeviathanBlastPortalModifier#spawnFangs}：向上 3 格、向下 50 格，
+	 * 足够覆盖傀儡与目标之间的高低差，避免气旋在下坡/悬崖边缘悬空。
+	 */
+	private static double tornadoGroundY(Tornado t) {
+		Level lv = t.level();
+		BlockPos pos = BlockPos.containing(t.getX(), t.getY() + 3, t.getZ());
+		int bottom = Mth.floor(t.getY()) - 50;
+		double dy = 0.0;
+		do {
+			BlockPos below = pos.below();
+			if (lv.getBlockState(below).isFaceSturdy(lv, below, Direction.UP)) {
+				VoxelShape shape = lv.getBlockState(pos).getCollisionShape(lv, pos);
+				if (!shape.isEmpty()) dy = shape.max(Direction.Axis.Y);
+				return pos.getY() + dy;
+			}
+			pos = pos.below();
+		} while (pos.getY() >= bottom - 1);
+		return t.getY();
+	}
 
 	public static void shake(LivingEntity user, Vec3 pos) {
 		CameraShakeEntity.cameraShake(user.level(), pos, 15.0F, 0.3F, 0, 15);
@@ -243,8 +297,8 @@ public class LMProxyImpl {
 	 * 四向湮灭激光（Boss state46）：以自身为中心同时放 4 道旋转光束（偏移 0/90/180/270），
 	 * 伤害 7.5、持续 50 tick、旋转速度 2.6+目标速度、方向由 {@code right} 决定。
 	 */
-	public static void spawnQuadLaser(LivingEntity golem, int lv, boolean right, float castYaw) {
-		if (golem.level().isClientSide) return;
+	public static Entity spawnQuadLaser(LivingEntity golem, int lv, boolean right, float castYaw) {
+		if (golem.level().isClientSide) return null;
 		float damage = bossDamage(golem, lv, 7.5f);
 		double targetSpeed = 0.0;
 		if (golem instanceof Mob mob && mob.getTarget() != null) {
@@ -260,14 +314,17 @@ public class LMProxyImpl {
 		double y = golem.getY() + 2.0;
 		@SuppressWarnings("unchecked")
 		EntityType<AnnihilationBeamEntity> type = (EntityType<AnnihilationBeamEntity>) (EntityType<?>) ModEntities.ANNIHILATION_BEAM.get();
+		AnnihilationBeamEntity last = null;
 		for (float offset : new float[]{90.0f, 0.0f, 180.0f, 270.0f}) {
 			AnnihilationBeamEntity beam = new AnnihilationBeamEntity(type, golem.level(), golem,
 					golem.getX(), y, golem.getZ(), yRot, xRot, 50, damage, 5.0F, 1, true,
 					speed, offset, 0.5F, right, 30.0F);
 			golem.level().addFreshEntity(beam);
+			last = beam;
 		}
 		skillShake(golem, golem.position(), 30.0F, 0.15F, 40, 10);
 		playAt(golem, ModSounds.QUAD_ANNIHILATION_LASER_SHOOT.get(), 3.0f, 1.0f);
+		return last;
 	}
 
 	/** 四向激光蓄力音（Boss state46 tick9）。 */
@@ -300,7 +357,7 @@ public class LMProxyImpl {
 					anims[i], i == 2 ? 50 : 45);
 			level.addFreshEntity(clone);
 		}
-		playAt(golem, net.minecraft.sounds.SoundEvents.END_PORTAL_SPAWN, 1.0f, 1.0f);   // boss state24 召唤音
+		playAt(golem, SoundEvents.END_PORTAL_SPAWN, 1.0f, 1.0f);   // boss state24 召唤音
 	}
 
 	/** 克隆爆发的收尾：冲锋撞到目标后的一记臂刃范围斩（Boss state24 tick100）。 */
@@ -394,30 +451,54 @@ public class LMProxyImpl {
 		if (golem.level().isClientSide) ParticleUtils.controlledSmashParticles(golem, vec, offset, additionalY, power, r);
 	}
 
+	/**
+	 * 地面高度：特效落点统一用它，不要直接取 {@code entity.getY()}。
+	 * <p>
+	 * 两个原因：
+	 * <ul>
+	 *   <li>客户端位置是插值的，落地那一帧实体往往还在半空；</li>
+	 *   <li>玩家骑着坐骑、由背上的乘客释放时，实体高度不等于落点高度。</li>
+	 * </ul>
+	 * 找不到地面（悬空/虚空）时退回实体自身高度，保证特效仍然可见。
+	 */
+	static double groundY(LivingEntity golem, int maxDrop) {
+		Vec3 at = EarthquakeHelper.findFloor(golem.level(), golem.position(), maxDrop);
+		return at != null ? at.y : golem.getY();
+	}
+
 	public static void sendRing(LivingEntity golem, float scale, int segments, boolean shrink, double yOff) {
 		if (golem.level() instanceof ServerLevel sl) {
 			ParticleOptions ring = new Circle.RingData(0.0f, (float) (Math.PI / 2), segments, 0.0f, 1.0f, 0.0f, 1.0f,
 					scale, false, shrink ? Circle.EnumRingBehavior.SHRINK : Circle.EnumRingBehavior.GROW);
-			sl.sendParticles(ring, golem.getX(), golem.getY() + yOff, golem.getZ(), 1, 0, 0, 0, 0);
+			// 环形粒子锚到地面，不跟随实体高度：乘客释放时实体可能悬在半空。
+			double gy = groundY(golem, 8);
+			sl.sendParticles(ring, golem.getX(), gy + yOff, golem.getZ(), 1, 0, 0, 0, 0);
 		}
 	}
 
 	public static void sendParticle(LivingEntity golem, ParticleOptions particle, double yOff, int count, double spread) {
 		if (golem.level() instanceof ServerLevel sl) {
-			sl.sendParticles(particle, golem.getX(), golem.getY() + yOff, golem.getZ(), count, spread, spread, spread, 0);
+			// 同上：粒子锚到地面。
+			double gy = groundY(golem, 8);
+			sl.sendParticles(particle, golem.getX(), gy + yOff, golem.getZ(), count, spread, spread, spread, 0);
 		}
 	}
 
 	/** Boss SideAreaAttack 的简化版：以傀儡为中心的水平扇形内造成伤害，可选击飞。 */
 	public static List<LivingEntity> areaAttack(LivingEntity golem, float range, float arcDeg, float damage, float launch) {
+		return areaAttack(golem, golem, range, arcDeg, damage, launch);
+	}
+
+	/** center 决定范围与朝向；caster 决定可打判定与伤害来源（伤害必须来自施法者，不能是坐骑）。 */
+	public static List<LivingEntity> areaAttack(LivingEntity caster, LivingEntity center, float range, float arcDeg, float damage, float launch) {
 		List<LivingEntity> hit = new ArrayList<>();
-		if (golem.level().isClientSide) return hit;
+		if (caster.level().isClientSide) return hit;
 		double half = Math.toRadians(Math.min(arcDeg, 360.0f)) / 2;
-		double yaw = Math.toRadians(golem.yBodyRot);
-		for (LivingEntity e : golem.level().getEntitiesOfClass(LivingEntity.class, golem.getBoundingBox().inflate(range), x -> x != golem)) {
-			if (!(golem instanceof AbstractGolemEntity<?, ?> _ag) || !GolemTargetUtil.canTarget(_ag, e)) continue;
-			double dx = e.getX() - golem.getX();
-			double dz = e.getZ() - golem.getZ();
+		double yaw = Math.toRadians(center.yBodyRot);
+		for (LivingEntity e : caster.level().getEntitiesOfClass(LivingEntity.class, center.getBoundingBox().inflate(range), x -> x != caster && x != center)) {
+			if (!(caster instanceof AbstractGolemEntity<?, ?> _ag) || !GolemTargetUtil.canTarget(_ag, e)) continue;
+			double dx = e.getX() - center.getX();
+			double dz = e.getZ() - center.getZ();
 			double d2 = dx * dx + dz * dz;
 			if (d2 > range * range) continue;
 			if (arcDeg < 359.9f) {
@@ -425,7 +506,7 @@ public class LMProxyImpl {
 				double diff = Math.atan2(Math.sin(ang - yaw), Math.cos(ang - yaw));
 				if (Math.abs(diff) > half) continue;
 			}
-			e.hurt(golem.damageSources().mobAttack(golem), damage);
+			e.hurt(caster.damageSources().mobAttack(caster), damage);
 			if (launch > 0) {
 				double d = Math.max(Math.sqrt(d2), 0.001);
 				e.push(dx / d * launch, 0.35, dz / d * launch);
@@ -558,14 +639,19 @@ public class LMProxyImpl {
 	// Obliterator: jump ground charge quake - replicates state 22 tick 56 proxies + visuals
 	/** 180° 以内的范围攻击，伤害 = base + 目标最大生命值 * maxHpPct（Δ怒吼砸击落地用）。按给定 yaw 定向。 */
 	public static List<LivingEntity> areaAttackPercent(LivingEntity golem, float range, float arcDeg, float base, float maxHpPct, float launch, float yawDeg) {
+		return areaAttackPercent(golem, golem, range, arcDeg, base, maxHpPct, launch, yawDeg);
+	}
+
+	/** center 定范围、caster 定可打判定与伤害来源。 */
+	public static List<LivingEntity> areaAttackPercent(LivingEntity caster, LivingEntity center, float range, float arcDeg, float base, float maxHpPct, float launch, float yawDeg) {
 		List<LivingEntity> hit = new ArrayList<>();
-		if (golem.level().isClientSide) return hit;
+		if (caster.level().isClientSide) return hit;
 		double half = Math.toRadians(Math.min(arcDeg, 360.0f)) / 2;
 		double yaw = Math.toRadians(yawDeg);
-		for (LivingEntity e : golem.level().getEntitiesOfClass(LivingEntity.class, golem.getBoundingBox().inflate(range), x -> x != golem)) {
-			if (!(golem instanceof AbstractGolemEntity<?, ?> _ag) || !GolemTargetUtil.canTarget(_ag, e)) continue;
-			double dx = e.getX() - golem.getX();
-			double dz = e.getZ() - golem.getZ();
+		for (LivingEntity e : caster.level().getEntitiesOfClass(LivingEntity.class, center.getBoundingBox().inflate(range), x -> x != caster && x != center)) {
+			if (!(caster instanceof AbstractGolemEntity<?, ?> _ag) || !GolemTargetUtil.canTarget(_ag, e)) continue;
+			double dx = e.getX() - center.getX();
+			double dz = e.getZ() - center.getZ();
 			double d2 = dx * dx + dz * dz;
 			if (d2 > range * range) continue;
 			if (arcDeg < 359.9f) {
@@ -574,7 +660,7 @@ public class LMProxyImpl {
 				if (Math.abs(diff) > half) continue;
 			}
 			float dmg = base + e.getMaxHealth() * maxHpPct;
-			e.hurt(golem.damageSources().mobAttack(golem), dmg);
+			e.hurt(caster.damageSources().mobAttack(caster), dmg);
 			if (launch > 0) {
 				double d = Math.max(Math.sqrt(d2), 0.001);
 				e.push(dx / d * launch, 0.35, dz / d * launch);
@@ -619,40 +705,42 @@ public class LMProxyImpl {
 	 * 怒吼砸击落地（Boss state 11/12 t3）：砸地 180° / 4 格，伤害 16 + 目标最大生命值 5%；
 	 * 同时向锁定朝向的**左右两侧**各喷 6 颗等离子球（等离子球伤害 8，无视护甲）。
 	 */
-	public static void spawnObliteratorRoarSmashLanding(LivingEntity golem, int lv, float castYaw) {
-		if (golem.level().isClientSide) return;
-		Level level = golem.level();
+	public static void spawnObliteratorRoarSmashLanding(LivingEntity caster, LivingEntity anchor, int lv, float castYaw) {
+		if (caster.level().isClientSide) return;
 		// 湮灭护腿：怒吼砸击整招伤害 +50%（含砸地/等离子球/360°砸地/环形火焰）
-		float mult = legsMult(golem, LMCompatRegistry.OBLITERATOR_SHINGUARD.get());
-		float plasmaDamage = bossDamage(golem, lv, 8.0f) * mult;
+		float mult = legsMult(caster, LMCompatRegistry.OBLITERATOR_SHINGUARD.get());
+		float plasmaDamage = bossDamage(caster, lv, 8.0f) * mult;
 		// 砸地范围攻击：Boss AreaAttack(4, 3, 180, 16) + 目标最大生命值 5%
-		areaAttackPercent(golem, 4.0f, 180.0f, bossDamage(golem, lv, 16.0f) * mult, 0.05f * mult, 0.0f, castYaw);
-		playAt(golem, ModSounds.THE_OBLITERATOR_STUN.get(), 1.0f, 1.0f);
-		skillShake(golem, golem.position(), 20.0F, 0.15F, 0, 20);
-		sendRing(golem, 60.0f, 30, false, 0.4);   // 砸地向外扩散的环形粒子圈
+		areaAttackPercent(caster, anchor, 4.0f, 180.0f, bossDamage(caster, lv, 16.0f) * mult, 0.05f * mult, 0.0f, castYaw);
+		playAt(anchor, ModSounds.THE_OBLITERATOR_STUN.get(), 1.0f, 1.0f);
+		skillShake(anchor, anchor.position(), 20.0F, 0.15F, 0, 20);
+		sendRing(anchor, 60.0f, 30, false, 0.4);   // 砸地向外扩散的环形粒子圈
 		// 等离子球：Boss state11 —— 6 颗 45° 左旋 + 6 颗 90° 右旋，均向外盘旋（turnStrength 3~6）
-		spawnPlasmaSpread(golem, 6, 45.0f, true, 3.0f + golem.getRandom().nextInt(4), plasmaDamage, castYaw);
-		spawnPlasmaSpread(golem, 6, 90.0f, false, 3.0f + golem.getRandom().nextInt(4), plasmaDamage, castYaw);
+		spawnPlasmaSpread(caster, anchor, 6, 45.0f, true, 3.0f + caster.getRandom().nextInt(4), plasmaDamage, castYaw);
+		spawnPlasmaSpread(caster, anchor, 6, 90.0f, false, 3.0f + caster.getRandom().nextInt(4), plasmaDamage, castYaw);
 		// 砸地同时触发 state20 效果：360° 范围攻击(伤害12) + 10 道环形火焰(半径8)向外扩散
-		spawnObliteratorSlam360(golem, lv, mult);
+		spawnObliteratorSlam360(caster, anchor, lv, mult);
 	}
 
 	/** Boss state20 的砸地效果：360°/4格 范围攻击 + 10 道环形火焰向外扩散（半径8）。 */
-	private static void spawnObliteratorSlam360(LivingEntity golem, int lv, float mult) {
-		Level level = golem.level();
-		areaAttack(golem, 4.0f, 360.0f, bossDamage(golem, lv, 12.0f) * mult, 0.0f);
-		playAt(golem, ModSounds.ENERGY_EXPLOSION.get(), 1.0f, 1.0f);
-		skillShake(golem, golem.position(), 20.0F, 0.15F, 0, 20);
-		sendRing(golem, 80.0f, 40, false, 0.4);   // state20 的 360° 环形粒子圈
-		int floorY = Mth.floor(golem.getY());
+	private static void spawnObliteratorSlam360(LivingEntity caster, LivingEntity anchor, int lv, float mult) {
+		Level level = anchor.level();
+		areaAttack(caster, anchor, 4.0f, 360.0f, bossDamage(caster, lv, 12.0f) * mult, 0.0f);
+		playAt(anchor, ModSounds.ENERGY_EXPLOSION.get(), 1.0f, 1.0f);
+		skillShake(anchor, anchor.position(), 20.0F, 0.15F, 0, 20);
+		sendRing(anchor, 80.0f, 40, false, 0.4);   // state20 的 360° 环形粒子圈
+		// 火焰高度同样锚到地面，不要用实体自身 Y：乘客释放时实体可能悬在半空。
+		Vec3 gnd = EarthquakeHelper.findFloor(level, anchor.position(), 8);
+		double baseY = gnd != null ? gnd.y : anchor.getY();
+		int floorY = Mth.floor(baseY);
 		int amountOfFlames = 10;
 		double multiplier = 8.0;
 		float size = 4.0f;
-		float flameDamage = bossDamage(golem, lv, 8.0f) * mult;
+		float flameDamage = bossDamage(caster, lv, 8.0f) * mult;
 		for (int k = 0; k < amountOfFlames; ++k) {
 			float f3 = (float) k * (float) Math.PI * size / (float) amountOfFlames + (float) Math.PI * size / 10.0f;
-			spawnObliteratorFlame(golem, golem.getX() + Mth.cos(f3) * multiplier, golem.getZ() + Mth.sin(f3) * multiplier,
-					floorY, golem.getY() + 1.0, f3, 2, flameDamage);
+			spawnObliteratorFlame(caster, anchor.getX() + Mth.cos(f3) * multiplier, anchor.getZ() + Mth.sin(f3) * multiplier,
+					floorY, baseY + 1.0, f3, 2, flameDamage);
 		}
 	}
 	/** Boss 的 spawnArmedClones：在傀儡侧前方召唤一只持械分身，冲向目标（animation 1/3，寿命 45）。 */
@@ -670,34 +758,34 @@ public class LMProxyImpl {
 	 * 后续的吸引、连环核爆、瞬移由 {@code ObliteratorJumpGroundChargeModifier#onAiStep} 的窗口按 tick 推进，
 	 * 与 Boss 的节奏一致（不再一次性全放）。
 	 */
-	public static void spawnObliteratorUltimateQuake(LivingEntity golem, int lv) {
-		Level level = golem.level();
-		float portalDamage = bossDamage(golem, lv, 20.0f);
-		float flameDamage = bossDamage(golem, lv, 17.0f);
-		skillShake(golem, golem.position(), 20.0F, 0.15F, 20, 6);
+	public static void spawnObliteratorUltimateQuake(LivingEntity caster, LivingEntity anchor, int lv) {
+		Level level = anchor.level();
+		float portalDamage = bossDamage(caster, lv, 20.0f);
+		float flameDamage = bossDamage(caster, lv, 17.0f);
+		skillShake(anchor, anchor.position(), 20.0F, 0.15F, 20, 6);
 		if (level instanceof ServerLevel sl) {
 			ParticleOptions ring = new Circle.RingData(0.0f, 1.5707964f, 20, 0.0f, 1.0f, 0.0f, 1.0f, 150.0f, false, Circle.EnumRingBehavior.SHRINK);
-			sl.sendParticles(ring, golem.getX(), golem.getY(), golem.getZ(), 3, 0, 0, 0, 0);
+			sl.sendParticles(ring, anchor.getX(), anchor.getY(), anchor.getZ(), 3, 0, 0, 0, 0);
 			for (int i = 0; i < 20; ++i) {
-				double sx = golem.getX() + (golem.getRandom().nextFloat() - 0.5) * 4.0;
-				double sy = golem.getY() + golem.getRandom().nextFloat() * 2.0;
-				double sz = golem.getZ() + (golem.getRandom().nextFloat() - 0.5) * 4.0;
+				double sx = anchor.getX() + (anchor.getRandom().nextFloat() - 0.5) * 4.0;
+				double sy = anchor.getY() + anchor.getRandom().nextFloat() * 2.0;
+				double sz = anchor.getZ() + (anchor.getRandom().nextFloat() - 0.5) * 4.0;
 				sl.sendParticles(ModParticles.SMALL_ANNIHILATION_FLAME.get(), sx, sy, sz, 1, 0, 0.05, 0, 0);
 			}
 			ParticleOptions ring2 = new Circle.RingData(0.0f, 0.0f, 30, 0.0f, 1.0f, 0.0f, 1.0f, 60.0f, true, Circle.EnumRingBehavior.GROW_THEN_SHRINK);
-			sl.sendParticles(ring2, golem.getX(), golem.getY(), golem.getZ(), 1, 0, 0, 0, 0);
+			sl.sendParticles(ring2, anchor.getX(), anchor.getY(), anchor.getZ(), 1, 0, 0, 0, 0);
 		}
-		playAt(golem, ModSounds.OBLITERATOR_ARM_SHOOT.get(), 3.0f, 1.0f);   // 浩劫起手手臂音（boss t30）
-		playAt(golem, ModSounds.FLAME_BURST.get(), 3.0f, 1.0f);
+		playAt(anchor, ModSounds.OBLITERATOR_ARM_SHOOT.get(), 3.0f, 1.0f);   // 浩劫起手手臂音（boss t30）
+		playAt(anchor, ModSounds.FLAME_BURST.get(), 3.0f, 1.0f);
 		if (level.isClientSide) return;
-		spawnObliteratorPortal(golem, golem.getX(), golem.getZ(), golem.getY() - 5.0, golem.getY() + 5.0, 50, 12, 6.0f, portalDamage);
-		doPortalEffect(golem, 15.0, 2.0f, 5, 7, 3.5f, 50, 15.0f);
-		doPortalEffect(golem, 8.0, 2.0f, 5, 7, 3.5f, 50, 15.0f);
-		int floorY = Mth.floor(golem.getY());
+		spawnObliteratorPortal(caster, anchor.getX(), anchor.getZ(), anchor.getY() - 5.0, anchor.getY() + 5.0, 50, 12, 6.0f, portalDamage);
+		doPortalEffect(caster, anchor, 15.0, 2.0f, 5, 7, 3.5f, 50, 15.0f);
+		doPortalEffect(caster, anchor, 8.0, 2.0f, 5, 7, 3.5f, 50, 15.0f);
+		int floorY = Mth.floor(anchor.getY());
 		for (int k = 0; k < 6; ++k) {
 			float f3 = (float) k * (float) Math.PI * 2.0f / 6.0f + (float) Math.PI * 2.0f / 10.0f;
-			spawnObliteratorFlame(golem, golem.getX() + Mth.cos(f3) * 5.0, golem.getZ() + Mth.sin(f3) * 5.0,
-					floorY, golem.getY() + 1.0, f3, 2, flameDamage);
+			spawnObliteratorFlame(caster, anchor.getX() + Mth.cos(f3) * 5.0, anchor.getZ() + Mth.sin(f3) * 5.0,
+					floorY, anchor.getY() + 1.0, f3, 2, flameDamage);
 		}
 	}
 
@@ -734,6 +822,14 @@ public class LMProxyImpl {
 	 * <b>多把齐射必须逐把传入不同目标</b>，否则每把都只拿到「首个目标」，
 	 * 表现就是所有匕首全追踪同一个主目标，而不是各自锁定。
 	 */
+	/** 计算从 (sx,sy,sz) 指向 target 中心的俯仰角（度，MC 约定：负=向上）。用于让弹体打到高低差目标。 */
+	private static float aimPitch(double sx, double sy, double sz, LivingEntity target) {
+		double dx = target.getX() - sx;
+		double dz = target.getZ() - sz;
+		double dy = target.getY(0.5) - sy;
+		double horiz = Math.sqrt(dx * dx + dz * dz);
+		return (float) -Math.toDegrees(Mth.atan2(dy, horiz));
+	}
 	public static void spawnSinglePhantomDagger(LivingEntity golem, LivingEntity target, int lv, float yawOffset,
 			@Nullable LivingEntity homingTarget) {
 		if (golem.level().isClientSide) return;
@@ -746,6 +842,8 @@ public class LMProxyImpl {
 		double spawnZ = golem.getZ();
 		float baseYaw = (float) Math.toDegrees(Mth.atan2(-(target.getX() - golem.getX()), target.getZ() - golem.getZ()));
 		float yaw = baseYaw + yawOffset;
+		// 俯仰：朝目标高低拉开，让匕首能打到高低差目标（原来 pitch 恒为 0 只会平飞）。
+		float pitch = aimPitch(spawnX, spawnY, spawnZ, target);
 		@SuppressWarnings("unchecked")
 		EntityType<ThrownPhantomDaggerEntity> type = (EntityType<ThrownPhantomDaggerEntity>) (EntityType<?>) ModEntities.THROWN_PHANTOM_DAGGER.get();
 		ThrownPhantomDaggerEntity dagger = new ThrownPhantomDaggerEntity(type, golem.level());
@@ -755,7 +853,7 @@ public class LMProxyImpl {
 		dagger.setReturnTick(10 + distance);
 		dagger.setYRot(yaw);
 		dagger.setPos(spawnX, spawnY, spawnZ);
-		dagger.shootFromRotation(golem, 0.0f, yaw, 0.0f, 1.0f, 0.0f);
+		dagger.shootFromRotation(golem, pitch, yaw, 0.0f, 1.0f, 0.0f);
 		dagger.setDamage(damage);
 		dagger.setRed(red);
 		golem.level().addFreshEntity(dagger);
@@ -782,6 +880,7 @@ public class LMProxyImpl {
 		double spawnY = golem.getY() + golem.getBbHeight() / 2.0;
 		double spawnZ = golem.getZ();
 		float baseYaw = (float) Math.toDegrees(Mth.atan2(-(target.getX() - golem.getX()), target.getZ() - golem.getZ()));
+		float pitch = aimPitch(spawnX, spawnY, spawnZ, target);
 		for (int i = 0; i < count; i++) {
 			float yaw = baseYaw + (i - 1) * 30.0f;
 			@SuppressWarnings("unchecked")
@@ -793,7 +892,7 @@ public class LMProxyImpl {
 			dagger.setReturnTick(10 + distance);
 			dagger.setYRot(yaw);
 			dagger.setPos(spawnX, spawnY, spawnZ);
-			dagger.shootFromRotation(golem, 0.0f, yaw, 0.0f, speed, 0.0f);
+			dagger.shootFromRotation(golem, pitch, yaw, 0.0f, speed, 0.0f);
 			dagger.setDamage(damage);
 			dagger.setRed(red);
 			golem.level().addFreshEntity(dagger);
@@ -925,7 +1024,7 @@ public class LMProxyImpl {
 		}
 		golem.level().addParticle(new Circle.RingData(0.0F, (float) (Math.PI / 2), 30,
 				1.0F, 1.0F, 1.0F, 1.0F, 85.0F, false, Circle.EnumRingBehavior.GROW),
-				x, y + 0.1, z, 0.0, 0.0, 0.0);
+				x, y, z, 0.0, 0.0, 0.0);
 	}
 
 	// Cloud Golem: tornado (state 23/21) - Tornado, one per direction, aimed along the golem's facing.
@@ -938,8 +1037,12 @@ public class LMProxyImpl {
 		double spawnX = golem.getX() + Math.cos(theta) * 1;
 		double spawnZ = golem.getZ() + Math.sin(theta) * 1;
 		Tornado tornado = new Tornado(golem, dx, 0, dz, golem.level(), damage, yaw, life);
+		// 气旋 tick 里只做水平移动、不会自动抬升，撞到 1 格方块的台阶就会卡住。
+		// 把 maxUpStep 设为 1，move() 就能像生物一样跨过一格高的方块，追到高低差目标。
+		// 1.21 的 Tornado 无 setMaxUpStep；改由 TornadoStepMixin 覆写 maxUpStep()=1.0F（让 move() 能跨 1 格台阶）。
 		tornado.setPos(spawnX, golem.getY(0.15D), spawnZ);
 		golem.level().addFreshEntity(tornado);
+		TRACKED_TORNADOES.add(tornado);
 	}
 
 	/**
@@ -950,14 +1053,19 @@ public class LMProxyImpl {
 	 * 注意它不是横向平移：改它只改变张开角，雷柱起点仍在傀儡身上。
 	 */
 	public static void spawnCloudGolemThunderRow(LivingEntity golem, LivingEntity target, float angleOffset, float dmg) {
+		spawnCloudGolemThunderRow(golem, target, angleOffset, dmg, golem.getX(), golem.getY(), golem.getZ());
+	}
+
+	public static void spawnCloudGolemThunderRow(LivingEntity golem, LivingEntity target, float angleOffset, float dmg,
+			double ox, double oy, double oz) {
 		if (golem.level().isClientSide || !(golem instanceof Mob mob)) return;
-		double minY = Math.min(target.getY(), golem.getY());
-		double maxY = Math.max(target.getY(), golem.getY()) + 2.0;
-		float dir = (float) Mth.atan2(target.getZ() - golem.getZ(), target.getX() - golem.getX()) + angleOffset;
+		double minY = Math.min(target.getY(), oy);
+		double maxY = Math.max(target.getY(), oy) + 2.0;
+		float dir = (float) Mth.atan2(target.getZ() - oz, target.getX() - ox) + angleOffset;
 		for (int l = 0; l < 16; l++) {
 			double len = 1.25 * (l + 1);
 			int delay = (int) (1.25F * l);
-			spawnSingleBolt(mob, golem.getX() + Mth.cos(dir) * len, golem.getZ() + Mth.sin(dir) * len, minY, maxY, dir, delay, dmg);
+			spawnSingleBolt(mob, ox + Mth.cos(dir) * len, oz + Mth.sin(dir) * len, minY, maxY, dir, delay, dmg);
 		}
 	}
 
@@ -1007,8 +1115,8 @@ public class LMProxyImpl {
 		level.addFreshEntity(cloud);
 	}
 
-	private static void spawnObliteratorFlame(LivingEntity golem, double x, double z, double minY, double maxY, float rotation, int delay, float damage) {
-		Level level = golem.level();
+	private static void spawnObliteratorFlame(LivingEntity caster, double x, double z, double minY, double maxY, float rotation, int delay, float damage) {
+		Level level = caster.level();
 		BlockPos pos = new BlockPos((int) x, (int) maxY, (int) z);
 		boolean flag = false;
 		double d0 = 0;
@@ -1027,12 +1135,12 @@ public class LMProxyImpl {
 			pos = pos.below();
 		} while (pos.getY() >= Mth.floor(minY) - 1);
 		if (flag) {
-			level.addFreshEntity(new AnnihilationFlameStrike(level, x, pos.getY() + d0, z, rotation, delay, golem, 20, damage + 2.0f));
+			level.addFreshEntity(new AnnihilationFlameStrike(level, x, pos.getY() + d0, z, rotation, delay, caster, 20, damage + 2.0f));
 		}
 	}
 
-	private static void spawnObliteratorPortal(LivingEntity golem, double x, double z, double minY, double maxY, int life, int warmup, float scale, float damage) {
-		Level level = golem.level();
+	private static void spawnObliteratorPortal(LivingEntity caster, double x, double z, double minY, double maxY, int life, int warmup, float scale, float damage) {
+		Level level = caster.level();
 		BlockPos pos = new BlockPos((int) x, (int) maxY, (int) z);
 		boolean flag = false;
 		double d0 = 0;
@@ -1051,14 +1159,14 @@ public class LMProxyImpl {
 			pos = pos.below();
 		} while (pos.getY() >= Mth.floor(minY) - 1);
 		if (flag) {
-			level.addFreshEntity(new AnnihilationPortalEntity(level, x, pos.getY() + d0, z, 0.0f, warmup, golem, life, damage, true, scale));
+			level.addFreshEntity(new AnnihilationPortalEntity(level, x, pos.getY() + d0, z, 0.0f, warmup, caster, life, damage, true, scale));
 		}
 	}
 
-	private static void doPortalEffect(LivingEntity golem, double multiplier, float size, int amount, int warmup, float scale, int life, float damage) {
+	private static void doPortalEffect(LivingEntity caster, LivingEntity anchor, double multiplier, float size, int amount, int warmup, float scale, int life, float damage) {
 		for (int k = 0; k < amount; ++k) {
 			float f3 = (float) k * (float) Math.PI * size / (float) amount + (float) Math.PI * size / 10.0f;
-			spawnObliteratorPortal(golem, golem.getX() + Mth.cos(f3) * multiplier, golem.getZ() + Mth.sin(f3) * multiplier, golem.getY() - 5.0, golem.getY() + 5.0, life, warmup, scale, damage);
+			spawnObliteratorPortal(caster, anchor.getX() + Mth.cos(f3) * multiplier, anchor.getZ() + Mth.sin(f3) * multiplier, anchor.getY() - 5.0, anchor.getY() + 5.0, life, warmup, scale, damage);
 		}
 	}
 
@@ -1070,11 +1178,16 @@ public class LMProxyImpl {
 	 * 这里同样用 {@code castYaw}（起手锁定的朝向），傀儡中途转身不会把球带到别的方向。
 	 */
 	/** 怒吼砸击落地后向**四周**扩散的大量等离子球（Boss state 11/12 的 shootPlasmaBall）：从傀儡中心环形散开。 */
-	private static void spawnPlasmaSpread(LivingEntity golem, int count, float angleStep, boolean turnLeft, float turnStrength, float damage, float castYaw) {
-		Level level = golem.level();
-		double cx = golem.getX();
-		double cy = golem.getEyeY() - 0.2;
-		double cz = golem.getZ();
+	private static void spawnPlasmaSpread(LivingEntity caster, LivingEntity anchor, int count, float angleStep, boolean turnLeft, float turnStrength, float damage, float castYaw) {
+		Level level = anchor.level();
+		double cx = anchor.getX();
+		double cz = anchor.getZ();
+		// 出生高度锚到地面 +1，而不是 getEyeY()：
+		// 傀儡体型的眼睛高度离地面有好几格，乘客又恰好坐在那个高度附近，
+		// 直接取眼睛高度会让等离子球看起来是「在乘客身上」而不是在落点。
+		// 与大跳其它部分（砸地圈/火焰）统一到同一个地面基准。
+		Vec3 ground = EarthquakeHelper.findFloor(level, new Vec3(cx, anchor.getY() + 1.0, cz), 8);
+		double cy = (ground != null ? ground.y : anchor.getY()) + 1.0;
 		// 出生点略微前移（Boss shootPlasmaBall：golem + 朝向*1.0）
 		double thetaF = Math.toRadians(castYaw) + 1.0;
 		double fwdX = Math.cos(thetaF);
@@ -1084,7 +1197,7 @@ public class LMProxyImpl {
 			float rad = (float) Math.toRadians(angle);
 			double dx = -Mth.sin(rad);
 			double dz = Mth.cos(rad);
-			PlasmaOrbEntity orb = new PlasmaOrbEntity(golem, dx, 0.0, dz, level, 6.0F, angle, 20.0F);
+			PlasmaOrbEntity orb = new PlasmaOrbEntity(caster, dx, 0.0, dz, level, 6.0F, angle, 20.0F);
 			orb.setTurnLeft(turnLeft);
 			orb.setTurnStrength(turnStrength);                 // 盘旋强度（Boss 用 3~6）
 			orb.setPos(cx + fwdX * 1.0, cy, cz + fwdZ * 1.0);
@@ -1163,15 +1276,15 @@ public class LMProxyImpl {
 		// 之前用 getBbWidth() 会让金属傀儡的刀光宽度翻倍，看着比 boss 大一圈。
 		float size = golem.getScale() * scale;
 		ParticleOptions data = paladinPhaseTwo(golem)
-				? new net.miauczel.legendary_monsters.Particle.custom.SoulSweepRedParticle.SweepData(size, yaw, pitch)
-				: new net.miauczel.legendary_monsters.Particle.custom.SoulSweepParticle.SweepData(size, yaw, pitch);
+				? new SoulSweepRedParticle.SweepData(size, yaw, pitch)
+				: new SoulSweepParticle.SweepData(size, yaw, pitch);
 		sl.sendParticles(data, golem.getX(), d1, golem.getZ(), 1, 0, 0, 0, 0);
 	}
 	/** 锯齿剑刃（Boss strikeZigzagXBlades）：12 条放射 × 每条 8 格，锯齿左右偏 2 格。红色版随阶段。 */
-	private static void paladinZigzagBlades(LivingEntity golem, int lv, boolean falling) {
-		Level level = golem.level();
-		float damage = bossDamage(golem, lv, 10.0f) * paladinLegsMult(golem);
-		boolean red = paladinPhaseTwo(golem);
+	private static void paladinZigzagBlades(LivingEntity caster, LivingEntity anchor, int lv, boolean falling) {
+		Level level = anchor.level();
+		float damage = bossDamage(caster, lv, 10.0f) * paladinLegsMult(caster);
+		boolean red = paladinPhaseTwo(caster);
 		int rune = 12;
 		double divider = 4.0;
 		double amplitude = 2.0;
@@ -1186,56 +1299,55 @@ public class LMProxyImpl {
 				double xOff = Mth.cos(throwAngle) * forward + (double) perpX * lateral;
 				double zOff = Mth.sin(throwAngle) * forward + (double) perpZ * lateral;
 				int delay = k + 1;
-				double sx = golem.getX() + xOff;
-				double sz = golem.getZ() + zOff;
-				Vec3 at = EarthquakeHelper.findFloor(level, new Vec3(sx, golem.getY() + 1.0, sz), 6);
-				double sy = at == null ? golem.getY() : at.y;
+				double sx = anchor.getX() + xOff;
+				double sz = anchor.getZ() + zOff;
+				Vec3 at = EarthquakeHelper.findFloor(level, new Vec3(sx, anchor.getY() + 1.0, sz), 6);
+				double sy = at == null ? anchor.getY() : at.y;
 				if (falling) {
-					level.addFreshEntity(new FallingSoulBladeEntity(level, sx, sy, sz, throwAngle, delay, golem, damage, red));
+					level.addFreshEntity(new FallingSoulBladeEntity(level, sx, sy, sz, throwAngle, delay, caster, damage, red));
 				} else {
-					level.addFreshEntity(new SoulBladeEntity(level, sx, sy, sz, throwAngle, delay, golem, damage, red));
+					level.addFreshEntity(new SoulBladeEntity(level, sx, sy, sz, throwAngle, delay, caster, damage, red));
 				}
 			}
 		}
 	}
 
 	/** 扑跃砸地落地（Boss state24）：180°/3格 24伤 + 锯齿剑刃 + 圣骑砸地特效；并附带灵魂盾。 */
-	public static void paladinSlamLanding(LivingEntity golem, int lv) {
-		if (golem.level().isClientSide) return;
-		Level level = golem.level();
-		float mult = paladinLegsMult(golem);
-		for (LivingEntity hit : areaAttack(golem, 3.0f, 180.0f, bossDamage(golem, lv, 24.0f) * mult, 1.0f)) {
+	public static void paladinSlamLanding(LivingEntity caster, LivingEntity anchor, int lv) {
+		if (caster.level().isClientSide) return;
+		float mult = paladinLegsMult(caster);
+		for (LivingEntity hit : areaAttack(caster, anchor, 3.0f, 180.0f, bossDamage(caster, lv, 24.0f) * mult, 1.0f)) {
 			paladinBreakArmor(hit, 1);
 		}
-		playAt(golem, SoundEvents.TOTEM_USE, 1.0f, 0.75f);   // Boss state24/32 的 f_12513_
-		skillShake(golem, golem.position(), 20.0F, 0.25F, 0, 20);
-		paladinZigzagBlades(golem, lv, false);
-		paladinSmashDust(golem, 1.0f, 0.0f, 0.0f, 7.5f, 3.0f);
+		playAt(anchor, SoundEvents.TOTEM_USE, 1.0f, 0.75f);   // Boss state24/32 的 f_12513_
+		skillShake(anchor, anchor.position(), 20.0F, 0.25F, 0, 20);
+		paladinZigzagBlades(caster, anchor, lv, false);
+		paladinSmashDust(anchor, 1.0f, 0.0f, 0.0f, 7.5f, 3.0f);
 		// 每次砸地都附带灵魂盾（Boss state25）
-		paladinSoulShieldWaves(golem, lv);
+		paladinSoulShieldWaves(caster, anchor, lv);
 	}
 
 	/** 扑跃砸地 phase2 的追加段（Boss state32）：从上方插下的剑刃 + 再斩。 */
-	public static void paladinSlamSecond(LivingEntity golem, int lv) {
-		if (golem.level().isClientSide) return;
-		for (LivingEntity hit : areaAttack(golem, 3.0f, 180.0f, bossDamage(golem, lv, 20.0f) * paladinLegsMult(golem), 1.0f)) {
+	public static void paladinSlamSecond(LivingEntity caster, LivingEntity anchor, int lv) {
+		if (caster.level().isClientSide) return;
+		for (LivingEntity hit : areaAttack(caster, anchor, 3.0f, 180.0f, bossDamage(caster, lv, 20.0f) * paladinLegsMult(caster), 1.0f)) {
 			paladinBreakArmor(hit, 1);
 		}
-		playAt(golem, SoundEvents.TOTEM_USE, 1.0f, 0.75f);   // Boss state24/32 的 f_12513_
-		skillShake(golem, golem.position(), 20.0F, 0.25F, 0, 20);
+		playAt(anchor, SoundEvents.TOTEM_USE, 1.0f, 0.75f);   // Boss state24/32 的 f_12513_
+		skillShake(anchor, anchor.position(), 20.0F, 0.25F, 0, 20);
 		// Boss state32：t67 先从地面冒出剑刃，t70 再从上方插下
-		paladinZigzagBlades(golem, lv, false);
-		paladinZigzagBlades(golem, lv, true);
-		paladinSmashDust(golem, 1.0f, 0.0f, 0.0f, 7.5f, 3.0f);
+		paladinZigzagBlades(caster, anchor, lv, false);
+		paladinZigzagBlades(caster, anchor, lv, true);
+		paladinSmashDust(anchor, 1.0f, 0.0f, 0.0f, 7.5f, 3.0f);
 	}
 
 	/** 灵魂盾两波（Boss state25 spawnSoulShieldRing）：外圈半径 12、内圈半径 2。 */
-	public static void paladinSoulShieldWaves(LivingEntity golem, int lv) {
-		if (golem.level().isClientSide) return;
-		Level level = golem.level();
-		float damage = bossDamage(golem, lv, 10.0f) * paladinLegsMult(golem);
-		boolean red = paladinPhaseTwo(golem);
-		skillShake(golem, golem.position(), 20.0F, 0.15F, 5, 5);
+	public static void paladinSoulShieldWaves(LivingEntity caster, LivingEntity anchor, int lv) {
+		if (caster.level().isClientSide) return;
+		Level level = anchor.level();
+		float damage = bossDamage(caster, lv, 10.0f) * paladinLegsMult(caster);
+		boolean red = paladinPhaseTwo(caster);
+		skillShake(anchor, anchor.position(), 20.0F, 0.15F, 5, 5);
 		double totalRadius = 12.0;
 		int totalPoints = 16;
 		int wavesTotal = 2;
@@ -1249,21 +1361,23 @@ public class LMProxyImpl {
 			boolean isOuter = wave != 0;
 			int delay = wave == 0 ? 4 : 28;
 			// Boss：起手音 GENERIC_ARM_SWING 在 t28/t32/t52/t56，命中音 t35=SOUL_SHIELD_SMASH / t59=STAB_HIT
-			if (wave == 0) playAt(golem, ModSounds.GENERIC_ARM_SWING.get(), 1.0f, 1.0f);
+			if (wave == 0) playAt(anchor, ModSounds.GENERIC_ARM_SWING.get(), 1.0f, 1.0f);
 			for (int i = 0; i < pointsThisWave; ++i) {
 				double angle = base + (double) wave * step + (double) i * (double) wavesTotal * step;
-				double spawnX = golem.getX() + Math.cos(angle) * radius;
-				double spawnZ = golem.getZ() + Math.sin(angle) * radius;
+				double spawnX = anchor.getX() + Math.cos(angle) * radius;
+				double spawnZ = anchor.getZ() + Math.sin(angle) * radius;
 				// 与 boss spawnSoulShields 一致：从 spawnY 向下扫到 minY-1 找地面
-				double spawnY = paladinFloorY(level, spawnX, golem.getY() + 1.0, spawnZ, Mth.floor(golem.getY()) - 1);
-				float yawRad = (float) Math.atan2(golem.getZ() - spawnZ, golem.getX() - spawnX);
+				// 起点用地面 +1，而不是实体自身 Y：傀儡悬空时从半空往下扫会找不到地面。
+				double baseY = groundY(anchor, 32);
+				double spawnY = paladinFloorY(level, spawnX, baseY + 1.0, spawnZ, Mth.floor(baseY) - 1);
+				float yawRad = (float) Math.atan2(anchor.getZ() - spawnZ, anchor.getX() - spawnX);
 				float rot = isOuter ? (float) i * ((float) Math.PI * 2F) / (float) pointsThisWave + (((float) Math.PI * 2F) / (float) pointsThisWave - 1.0F) : yawRad;
-				level.addFreshEntity(new SoulShieldEntity(level, spawnX, spawnY, spawnZ, rot, delay, golem, damage,
-						(float) golem.getX(), (float) golem.getY(), (float) golem.getZ(), isOuter, red));
+				level.addFreshEntity(new SoulShieldEntity(level, spawnX, spawnY, spawnZ, rot, delay, caster, damage,
+						(float) anchor.getX(), (float) anchor.getY(), (float) anchor.getZ(), isOuter, red));
 			}
-			areaAttack(golem, 3.25f, 180.0f, bossDamage(golem, lv, 20.0f) * paladinLegsMult(golem), 1.0f);
-			playAt(golem, wave == 0 ? ModSounds.SOUL_SHIELD_SMASH.get() : ModSounds.STAB_HIT.get(), 1.0f, 1.0f);
-			paladinRing(golem, wave == 0, 2.0f);
+			areaAttack(caster, anchor, 3.25f, 180.0f, bossDamage(caster, lv, 20.0f) * paladinLegsMult(caster), 1.0f);
+			playAt(anchor, wave == 0 ? ModSounds.SOUL_SHIELD_SMASH.get() : ModSounds.STAB_HIT.get(), 1.0f, 1.0f);
+			paladinRing(anchor, wave == 0, 2.0f);
 		}
 	}
 	/** 格挡反击（Boss state5）：横扫正面 180°/3.5格 20伤 + 投掷 6 把幻影匕首。 */
@@ -1340,17 +1454,17 @@ public class LMProxyImpl {
 	 * 原实现内部用 {@code level.addParticle}，在服务端是空实现 → 砸地看不到碎屑。
 	 * 这里改用 {@code sendParticles} 广播方块碎屑，服务端调用即可被附近玩家看到。
 	 */
-	private static void paladinSmashDust(LivingEntity golem, float vec, float offset, float additionalY, float power, float r) {
-		if (!(golem.level() instanceof ServerLevel sl)) return;
-		float yawDeg = golem.yBodyRot;
+	private static void paladinSmashDust(LivingEntity anchor, float vec, float offset, float additionalY, float power, float r) {
+		if (!(anchor.level() instanceof ServerLevel sl)) return;
+		float yawDeg = anchor.yBodyRot;
 		float f = Mth.cos(yawDeg * Mth.DEG_TO_RAD);
 		float f1 = Mth.sin(yawDeg * Mth.DEG_TO_RAD);
 		double theta = yawDeg * Mth.DEG_TO_RAD + 1.0;
 		double vecX = Math.cos(theta);
 		double vecZ = Math.sin(theta);
-		double cx = golem.getX() + (double) vec * vecX + (double) f * offset;
-		double cy = golem.getY();
-		double cz = golem.getZ() + (double) vec * vecZ + (double) f1 * offset;
+		double cx = anchor.getX() + (double) vec * vecX + (double) f * offset;
+		double cy = anchor.getY();
+		double cz = anchor.getZ() + (double) vec * vecZ + (double) f1 * offset;
 		BlockPos pos = BlockPos.containing(cx, cy - 0.5, cz);
 		BlockState state = sl.getBlockState(pos);
 		if (state.isAir()) return;
@@ -1434,7 +1548,7 @@ public class LMProxyImpl {
 		if (!(golem instanceof AbstractGolemEntity<?, ?> ag)) return null;
 		if (!LMArmorHelper.paladinHelmet(ag)) return null;
 		LivingEntity main = golem instanceof Mob mob ? mob.getTarget() : null;
-		var list = golem.level().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(LivingEntity.class),
+		var list = golem.level().getEntities(EntityTypeTest.forClass(LivingEntity.class),
 				golem.getBoundingBox().inflate(32),
 				e -> e != golem && GolemTargetUtil.canTarget(ag, e));
 		list.sort(Comparator.comparing((LivingEntity e) -> e == main ? 0 : 1));
@@ -1446,9 +1560,18 @@ public class LMProxyImpl {
 		return ans;
 	}
 
+	/**
+	 * 从 {@code y} 往下找真正的可站立面。
+	 * <p>
+	 * 搜索下限必须足够深：之前传的是 {@code floor(golem.getY()) - 1}，
+	 * 傀儡悬空（跳跃/被骑乘/落地前那几 tick）时整段搜索区间都在空中，
+	 * 一个实心面都碰不到，最后退回 {@code y} 本身 —— 灵魂柱就生成在半空了。
+	 * 现在统一给 32 格的纵深，与 {@link EarthquakeHelper#findFloor} 的基准一致。
+	 */
 	private static double paladinFloorY(Level level, double x, double y, double z, int lowestY) {
+		int bottom = Math.min(lowestY, Mth.floor(y) - 32);
 		BlockPos pos = BlockPos.containing(x, y, z);
-		while (pos.getY() >= lowestY) {
+		while (pos.getY() >= bottom) {
 			BlockPos below = pos.below();
 			if (level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) {
 				double d0 = 0.0;
@@ -1485,7 +1608,7 @@ public class LMProxyImpl {
 		double d2 = 1.25;
 		double sx = golem.getX() + (double) vec * vecX + (double) f * offset + (double) Mth.cos(yawRadians) * d2;
 		double sz = golem.getZ() + (double) vec * vecZ + (double) f1 * offset + (double) Mth.sin(yawRadians) * d2;
-		double sy = paladinFloorY(level, sx, headY, sz, standingOnY);
+		double sy = paladinFloorY(level, sx, groundY(golem, 32) + 1.0, sz, standingOnY);
 		level.addFreshEntity(new SoulPillarEntity(level, sx, sy, sz, yawRadians, 0, golem, 20, bossDamage(golem, lv, 8.0f) * paladinLegsMult(golem), paladinPhaseTwo(golem)));
 	}
 
@@ -1551,7 +1674,7 @@ public class LMProxyImpl {
 			double theta = ((double) i / ((double) arcLen - 1.0) - 0.5) * spread + facingAngle;
 			double px = x + Math.cos(theta) * (double) distance;
 			double pz = z + Math.sin(theta) * (double) distance;
-			double sy = paladinFloorY(level, px, golem.getY(), pz, standingOnY);
+			double sy = paladinFloorY(level, px, groundY(golem, 32), pz, standingOnY);
 			// Boss flameRadagonShockwave 用的是灵魂柱（不是剑刃）
 			// 照 Boss：落点对齐到方块中心（floor+0.5），warmupDelayTicks = 5
 			int hitX = Mth.floor(px);
@@ -1562,6 +1685,10 @@ public class LMProxyImpl {
 
 	/** 灵魂震波（Boss state31 的 SoulStrike）：15 道放射灵魂冲击，一次铺满一圈。 */
 	public static void paladinSoulShockwave(LivingEntity golem, int lv) {
+		paladinSoulShockwave(golem, lv, golem.getX(), golem.getY(), golem.getZ());
+	}
+
+	public static void paladinSoulShockwave(LivingEntity golem, int lv, double cx, double cy, double cz) {
 		if (golem.level().isClientSide) return;
 		Level level = golem.level();
 		float damage = bossDamage(golem, lv, 12.0f);
@@ -1572,10 +1699,10 @@ public class LMProxyImpl {
 			SoulStrike strike = new SoulStrike(level, golem, red);
 			strike.setDamage(damage);
 			strike.shootFromRotation(golem, 0.0f, angle * (float) i, 0.0f, 0.45f, 0.0f);
-			strike.setPos(golem.getX(), golem.getY() + 0.3, golem.getZ());
+			strike.setPos(cx, cy + 0.3, cz);
 			level.addFreshEntity(strike);
 		}
 		playAt(golem, SoundEvents.WITHER_SHOOT, 1.0f, 1.0f);   // Boss state31 原音效（f_12558）
-		skillShake(golem, golem.position(), 20.0F, 0.1F, 5, 5);
+		skillShake(golem, new Vec3(cx, cy, cz), 20.0F, 0.1F, 5, 5);
 	}
 }

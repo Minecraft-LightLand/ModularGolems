@@ -43,7 +43,7 @@ public class PoseidonRiptideChargeAttackGoal extends BaseChargeGoal {
 
 	@Override
 	protected boolean canStartCharge(AbstractGolemEntity<?, ?> golem) {
-		if (golem.isRidingGolemCombo() || !golem.getPassengers().isEmpty() || golem.isInRangedMode()) return false;
+		if (golem.isRidingGolemCombo() || !golem.getPassengers().isEmpty() || golem.shouldAvoidMelee()) return false;
 		return golem.isInWaterRainOrBubble();
 	}
 

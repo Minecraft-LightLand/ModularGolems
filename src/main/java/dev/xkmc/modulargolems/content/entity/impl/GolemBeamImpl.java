@@ -36,9 +36,41 @@ public interface GolemBeamImpl extends GolemImplBase, GolemBeamSource {
 		entityData().set(AbstractGolemEntity.BREATH_ATTACK, flag);
 	}
 
+	/** 冰火龙息状态：{@code -1} 未吐息，{@code 0/1/2} = 火/冰/雷。 */
+	default int getDragonBreathKind() {
+		return entityData().get(AbstractGolemEntity.DRAGON_BREATH);
+	}
+
+	default boolean isDragonBreath() {
+		return getDragonBreathKind() >= 0;
+	}
+
+	default void setDragonBreath(int kind) {
+		entityData().set(AbstractGolemEntity.DRAGON_BREATH, kind);
+	}
+
+	default void clearDragonBreath() {
+		entityData().set(AbstractGolemEntity.DRAGON_BREATH, -1);
+	}
+
 	@Override
 	default boolean isBeamActive() {
 		return isBreathAttack();
+	}
+
+	/**
+	 * 光束渐入 / 渐出进度，0~1。复刻原版 {@code TremorzillaEntity.getBeamProgress}：
+	 * {@code (prev + (cur - prev) * partialTicks) * 0.2F}，其中进度字段 0~5、每 tick 一步。
+	 * <p>
+	 * 渲染宽度 = 本值 × 1.5（外层再 +0.25），峰值与原版一致（{@code 5 * 0.2 = 1.0}）；
+	 * 区别只是有了 5 tick 的生长/收缩过程，而非一出现就满粗。
+	 */
+	@Override
+	default float getBeamProgress(float partialTicks) {
+		var self = asGolem();
+		float prev = self.getPrevBeamProgress();
+		float cur = self.getCurrentBeamProgress();
+		return (prev + (cur - prev) * partialTicks) * 0.2F;
 	}
 
 	@Override

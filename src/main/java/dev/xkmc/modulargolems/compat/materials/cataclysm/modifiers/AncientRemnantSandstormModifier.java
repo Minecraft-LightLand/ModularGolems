@@ -18,8 +18,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import java.util.function.BiConsumer;
 
 public class AncientRemnantSandstormModifier extends GolemModifier {
-
-	public static final int COOLDOWN = 400;
+	public static final int COOLDOWN = 200;
 	/** 施放距离上限（格）。 */
 	public static final int MAX_RANGE = 35;
 	/** 施放的最小距离（格）；0 表示不限制。 */

@@ -38,17 +38,25 @@ public class ObliteratorStompAttackGoal extends BaseRangedAttackGoal {
 		// 连铺冲击波期间不因目标短暂漂出射程而中断
 		return ring >= 0 || super.canContinueToUse();
 	}
+	/**
+	 * 踏地起手已锁定落点与朝向，之后每圈不再依赖目标。放出来就必定铺完全部圈数再进冷却。
+	 */
+	@Override
+	protected boolean finishEvenIfTargetGone() {
+		return true;
+	}
+
 	@Override
 	protected boolean performAttack(LivingEntity target) {
 		if (ring < 0) {
 			ring = 0;
 			lastRingTick = golem.tickCount;
-			// 锁定朝目标的朝向，冲击波每圈都从傀儡位置正对目标（否则会歪）
-			castYaw = (float) (Mth.atan2(-(target.getX() - golem.getX()), target.getZ() - golem.getZ()) * Mth.RAD_TO_DEG);
-			centerX = golem.getX();
-			centerZ = golem.getZ();
-			golem.setYRot(castYaw);
-			golem.yBodyRot = castYaw;
+			// 落点与朝向都取最底层坐骑：冲击波每圈从坐骑位置正对目标。
+			// 若朝向仍按 golem（乘客）位置算，乘客与坐骑错位时扇形会歪。
+			var anchor = anchor();
+			castYaw = (float) (Mth.atan2(-(target.getX() - anchor.getX()), target.getZ() - anchor.getZ()) * Mth.RAD_TO_DEG);
+			centerX = anchor.getX();
+			centerZ = anchor.getZ();
 			golem.yHeadRot = castYaw;
 			spawnRing(0);
 			return false;

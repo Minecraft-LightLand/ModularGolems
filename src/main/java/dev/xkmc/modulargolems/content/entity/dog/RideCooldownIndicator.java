@@ -1,59 +1,42 @@
 package dev.xkmc.modulargolems.content.entity.dog;
 
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.List;
-import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
-import java.util.function.Supplier;
 
+/**
+ * 骑乘技能的"就绪提示音"。冷却的具体数值改到左侧 HUD（RideSkillHud）显示，
+ * 这里只负责在技能从冷却回到就绪的那一刻播一次提示音。
+ */
 public class RideCooldownIndicator {
 
-	public record Entry(Supplier<MutableComponent> readyText, IntSupplier cooldown,
-						IntFunction<MutableComponent> cooldownText) {
-	}
-
-	public record Update(MutableComponent text, boolean ping) {
-	}
-
-	private final Entry entry;
+	private final IntSupplier cooldown;
 	private int prev = -2;
 
-	public RideCooldownIndicator(Entry entry) {
-		this.entry = entry;
+	public RideCooldownIndicator(IntSupplier cooldown) {
+		this.cooldown = cooldown;
 	}
 
-	public Update tick() {
-		int cd = entry.cooldown().getAsInt();
+	/** @return 本 tick 是否刚就绪（提示音只在这时播一次） */
+	public boolean tick() {
+		int cd = cooldown.getAsInt();
 		if (cd < 0) {
 			this.prev = -2;
-			return null;
+			return false;
 		}
-		if (cd == this.prev) return null;
 		boolean ready = cd == 0 && this.prev > 0;
 		this.prev = cd;
-		if (ready) return new Update(entry.readyText().get(), true);
-		if (cd > 0) return new Update(entry.cooldownText().apply((cd + 19) / 20), false);
-		return null;
+		return ready;
 	}
 
-	public static void render(Player player, List<RideCooldownIndicator> indicators) {
-		MutableComponent line = null;
+	public static void render(Player player, List<RideCooldownIndicator> indicators, SoundEvent pingSound) {
 		boolean ping = false;
 		for (var indicator : indicators) {
-			var update = indicator.tick();
-			if (update == null) continue;
-			if (line == null) line = Component.empty();
-			else line.append("    ");
-			line.append(update.text());
-			ping |= update.ping();
+			if (indicator.tick()) ping = true;
 		}
-		if (line == null) return;
-		player.displayClientMessage(line, true);
-		if (ping) player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 2.0F);
+		if (ping) player.playSound(pingSound, 1.0F, 1.0F);
 	}
 
 }

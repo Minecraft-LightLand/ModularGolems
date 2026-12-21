@@ -297,6 +297,14 @@ public class RecipeGen {
 					.save(pvd);
 		}
 
+		// shoulder saddle
+		{
+			unlock(pvd, ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, GolemItems.GOLEM_SADDLE.get())::unlockedBy, GolemItems.GOLEM_TEMPLATE.get())
+					.requires(GolemItems.GOLEM_TEMPLATE.get())
+					.requires(Items.SADDLE)
+					.save(pvd);
+		}
+
 		// armor
 		{
 			unlock(pvd, ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, GolemItems.GOLEMGUARD_HELMET.get())::unlockedBy, Items.IRON_INGOT)
@@ -418,7 +426,7 @@ public class RecipeGen {
 					.save(pvd);
 
 			unlock(pvd, ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, GolemItems.IRON_BOW.get())::unlockedBy, Items.BOW)
-					.pattern("CII").pattern("BCI").pattern("IBC")
+					.pattern("IIC").pattern("ICB").pattern("CBI")
 					.define('I', Items.IRON_INGOT)
 					.define('B', GolemItems.GOLEM_TEMPLATE)
 					.define('C', Items.CHAIN)
@@ -523,6 +531,14 @@ public class RecipeGen {
 
 			unlock(pvd, ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, GolemItems.ENCHANTED_GOLD.get())::unlockedBy, GolemItems.EMPTY_UPGRADE.get())
 					.requires(GolemItems.EMPTY_UPGRADE.get()).requires(Items.ENCHANTED_GOLDEN_APPLE)
+					.save(pvd);
+
+			unlock(pvd, ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, GolemItems.EMERGENCY_ESCAPE.get())::unlockedBy, GolemItems.EMPTY_UPGRADE.get())
+					.requires(GolemItems.EMPTY_UPGRADE.get()).requires(Items.COMPARATOR)
+					.save(pvd);
+
+			unlock(pvd, ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, GolemItems.GUARDIAN_RESCUE.get())::unlockedBy, GolemItems.EMPTY_UPGRADE.get())
+					.requires(GolemItems.EMPTY_UPGRADE.get()).requires(Items.RECOVERY_COMPASS)
 					.save(pvd);
 
 			unlock(pvd, ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, GolemItems.FLOAT.get())::unlockedBy, GolemItems.EMPTY_UPGRADE.get())

@@ -21,12 +21,20 @@ public class GolemModelPaths {
 			BOW_OFFHAND = ModularGolems.loc("bow_offhand");
 
 	public static final ResourceLocation
+			BRASS_CROSSBOW_MAINHAND = ModularGolems.loc("brass_crossbow_mainhand"),
+			BRASS_CROSSBOW_OFFHAND = ModularGolems.loc("brass_crossbow_offhand");
+
+	public static final ResourceLocation
 			BEACON_RIGHT = ModularGolems.loc("beacon_right"),
 			BEACON_LEFT = ModularGolems.loc("beacon_left");
 
 	public static final ResourceLocation
 			SONIC_MAINHAND = ModularGolems.loc("sonic_mainhand"),
 			SONIC_OFFHAND = ModularGolems.loc("sonic_offhand");
+
+	public static final ResourceLocation
+			SAW_MAINHAND = ModularGolems.loc("realm_saw_mainhand"),
+			SAW_OFFHAND = ModularGolems.loc("realm_saw_offhand");
 
 	public static final ResourceLocation
 			FLAME_RIGHT = ModularGolems.loc("flame_thrower_right"),

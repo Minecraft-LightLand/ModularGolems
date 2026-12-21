@@ -14,6 +14,7 @@ import dev.xkmc.modulargolems.content.item.golem.GolemFacade;
 import dev.xkmc.modulargolems.content.item.golem.GolemHolder;
 import dev.xkmc.modulargolems.content.item.golem.GolemPart;
 import dev.xkmc.modulargolems.content.item.upgrade.UpgradeItem;
+import dev.xkmc.modulargolems.content.network.DropPartDataToClient;
 import dev.xkmc.modulargolems.content.menu.config.ToggleGolemConfigScreen;
 import dev.xkmc.modulargolems.content.menu.equipment.EquipmentsScreen;
 import dev.xkmc.modulargolems.content.menu.filter.ItemConfigScreen;
@@ -64,6 +65,9 @@ import net.minecraft.world.item.crafting.Ingredient;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.Collection;
+import java.util.Map;
+import java.util.List;
 
 @JeiPlugin
 public class GolemJEIPlugin implements IModPlugin {
@@ -99,9 +103,10 @@ public class GolemJEIPlugin implements IModPlugin {
 
 	@Override
 	public void registerCategories(IRecipeCategoryRegistration registration) {
-		var helper = registration.getJeiHelpers().getGuiHelper();
-		registration.addRecipeCategories(new GolemAssemblyJeiCategory(helper, defaultGolemIcon()),
-				new GolemPartDropJeiCategory(helper));
+		var jeiHelpers = registration.getJeiHelpers();
+		registration.addRecipeCategories(
+				new GolemAssemblyJeiCategory(jeiHelpers.getGuiHelper(), defaultGolemIcon()),
+				new GolemPartDropJeiCategory(jeiHelpers.getGuiHelper(), jeiHelpers.getModIdHelper()));
 	}
 
 	@Override
@@ -211,42 +216,33 @@ public class GolemJEIPlugin implements IModPlugin {
 		return sb.toString();
 	}
 
-	/** 傀儡部件掉落数据：与各 compat 的 slicing_axe_drop_* 掉落修改器一致。{生物, 材料}。 */
-	private static final String[][] PART_DROPS = {
-			{"minecraft:iron_golem", "modulargolems:iron"},
-			{"minecraft:warden", "modulargolems:sculk"},
-			{"cataclysm:ignis", "cataclysm:ignitium"},
-			{"cataclysm:the_harbinger", "cataclysm:witherite"},
-			{"cataclysm:maledictus", "cataclysm:cursium"},
-			{"cataclysm:netherite_monstrosity", "modulargolems:netherite"},
-			{"cataclysm:ender_guardian", "cataclysm:ender_guardian"},
-			{"cataclysm:scylla", "cataclysm:storm"},
-			{"cataclysm:ancient_remnant", "cataclysm:ancient_metal"},
-			{"legendary_monsters:ancient_guardian", "legendary_monsters:molten_metal"},
-			{"legendary_monsters:cloud_golem", "legendary_monsters:cloud"},
-			{"legendary_monsters:the_obliterator", "legendary_monsters:obliterator"},
-			{"legendary_monsters:posessed_paladin", "legendary_monsters:paladin"},
-			{"mowziesmobs:ferrous_wroughtnaut", "mowziesmobs:wroughtnaut"},
-	};
-
+	/**
+	 * 傀儡部件掉落：读取服务端同步过来的斩铁巨斧掉落定义，解析 (entity, material)。
+	 * <p>
+	 * 数据由 {@code GolemEventListeners#onDatapackSync} 在数据包同步时发送：
+	 * 服务端的 {@code LootModifierManager} 已解析全部 {@code loot_modifiers/*.json}，
+	 * 直接筛出 {@code DropPartModifier} 的 (entity, material) 发过来。客户端不能自己扫资源包——
+	 * 客户端资源管理器只挂 {@code assets/}，读不到 {@code data/}。
+	 */
 	private static List<GolemPartDropJeiRecipe> partDropRecipes(GolemMaterialConfig config) {
 		List<GolemPartDropJeiRecipe> list = new ArrayList<>();
 		List<ResourceLocation> mats = config.getAllMaterials();
-		for (String[] e : PART_DROPS) {
-			ResourceLocation erl = ResourceLocation.tryParse(e[0]);
-			ResourceLocation mrl = ResourceLocation.tryParse(e[1]);
-			if (erl == null || mrl == null) continue;
-			if (!BuiltInRegistries.ENTITY_TYPE.containsKey(erl)) continue;
+		Set<String> seen = new HashSet<>();
+		for (var mod : DropPartDataToClient.CACHE) {
+			ResourceLocation mrl = mod.material();
 			if (!mats.contains(mrl)) continue;
+			ResourceLocation erl = mod.entity();
+			if (!BuiltInRegistries.ENTITY_TYPE.containsKey(erl)) continue;
+			if (!seen.add(erl + "|" + mrl)) continue;
 			EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(erl);
 			if (type == null) continue;
 			List<ItemStack> drops = new ArrayList<>();
-			Set<Item> seen = new HashSet<>();
+			Set<Item> di = new HashSet<>();
 			for (MetalGolemPartType t : MetalGolemPartType.values()) {
 				ItemStack stack = GolemPart.setMaterial(t.toItem().getDefaultInstance(), mrl);
-				if (seen.add(stack.getItem())) drops.add(stack);
+				if (di.add(stack.getItem())) drops.add(stack);
 			}
-			list.add(new GolemPartDropJeiRecipe(type, drops));
+			if (!drops.isEmpty()) list.add(new GolemPartDropJeiRecipe(type, drops));
 		}
 		return list;
 	}

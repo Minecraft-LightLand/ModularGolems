@@ -10,6 +10,7 @@ import dev.xkmc.modulargolems.content.entity.humanoid.sound.MobSoundManager;
 import dev.xkmc.modulargolems.content.entity.humanoid.sound.SoundManager;
 import dev.xkmc.modulargolems.content.entity.humanoid.weapon.GolemWeaponRegistry;
 import dev.xkmc.modulargolems.content.entity.impl.GolemBeamSource;
+import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
 import dev.xkmc.modulargolems.content.item.golem.GolemHolder;
 import dev.xkmc.modulargolems.events.event.*;
 import dev.xkmc.modulargolems.init.advancement.GolemTriggers;
@@ -167,6 +168,12 @@ public class HumanoidGolemEntity extends SweepGolemEntity<HumanoidGolemEntity, H
 	}
 
 	public boolean doHurtTarget(Entity target) {
+		// 与 MetalGolemEntity 一致：挥击期间置位标记，供武器命中音效区分
+		// 「挥击命中」与技能 / 爆炸 / 反伤。
+		return runAsMeleeSwing(() -> doHurtTargetInner(target));
+	}
+
+	private boolean doHurtTargetInner(Entity target) {
 		boolean can_sweep = getMainHandItem().canPerformAction(ItemAbilities.SWORD_SWEEP);
 		if (!can_sweep) {
 			if (super.doHurtTarget(target)) {
@@ -244,6 +251,37 @@ public class HumanoidGolemEntity extends SweepGolemEntity<HumanoidGolemEntity, H
 		return InteractionResult.FAIL;
 	}
 
+	// ride
+
+	@Override
+	public Vec3 getVehicleAttachmentPoint(Entity vehicle) {
+		var event = new GolemRidingOffsetEvent(this);
+		event.setOffset(new Vec3(0, getBbHeight() * 0.345, 0));
+		NeoForge.EVENT_BUS.post(event);
+		return event.getOffset();
+	}
+
+	@Override
+	public double getRidingSink() {
+		return -getBbHeight() * 0.34 + 0.25;
+	}
+
+	@Override
+	public void checkRide(LivingEntity target) {
+		if (target instanceof DogGolemEntity || target instanceof AbstractHorse
+				|| target instanceof MetalGolemEntity metal
+				&& metal.hasGolemSaddle()) {
+			startRiding(target);
+		}
+	}
+
+	@Override
+	public boolean canSweep() {
+		return getMainHandItem().canPerformAction(ItemAbilities.SWORD_SWEEP);
+	}
+
+	// shields
+
 	@Nullable
 	public InteractionHand shieldSlot() {
 		return getItemBySlot(EquipmentSlot.MAINHAND).canPerformAction(ItemAbilities.SHIELD_BLOCK) ? InteractionHand.MAIN_HAND :
@@ -301,21 +339,6 @@ public class HumanoidGolemEntity extends SweepGolemEntity<HumanoidGolemEntity, H
 	public void tick() {
 		super.tick();
 		shieldCooldown = Mth.clamp(shieldCooldown - 1, 0, 100);
-	}
-
-	@Override
-	public void checkRide(LivingEntity target) {
-		if (target instanceof DogGolemEntity || target instanceof AbstractHorse) {
-			startRiding(target);
-		}
-	}
-
-	@Override
-	public Vec3 getVehicleAttachmentPoint(Entity vehicle) {
-		var event = new GolemRidingOffsetEvent(this);
-		event.setOffset(new Vec3(0, getBbHeight() * 0.345, 0));
-		NeoForge.EVENT_BUS.post(event);
-		return event.getOffset();
 	}
 
 	private boolean useMaidSounds() {

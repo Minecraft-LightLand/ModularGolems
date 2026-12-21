@@ -1,6 +1,8 @@
 package dev.xkmc.modulargolems.init.registrate;
 
 import com.mojang.serialization.Codec;
+import net.neoforged.fml.ModList;
+import java.util.List;
 import com.tterrag.registrate.builders.ItemBuilder;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import com.tterrag.registrate.util.entry.ItemEntry;
@@ -91,7 +93,8 @@ public class GolemItems {
 
 	public static final ItemEntry<SimpleUpgradeItem> FIRE_IMMUNE, THUNDER_IMMUNE, RECYCLE, DIAMOND, NETHERITE, QUARTZ,
 			GOLD, ENCHANTED_GOLD, FLOAT, SPONGE, SWIM, PLAYER_IMMUNE, ENDER_SIGHT, BELL, SPEED, SLOW, WEAK, WITHER,
-			EMERALD, PICKUP, PICKUP_MENDING, PICKUP_NO_DESTROY, TALENTED, CAULDRON, MOUNT_UPGRADE, SIZE_UPGRADE;
+			EMERALD, PICKUP, PICKUP_MENDING, PICKUP_NO_DESTROY, TALENTED, CAULDRON, MOUNT_UPGRADE, SIZE_UPGRADE,
+			EMERGENCY_ESCAPE, GUARDIAN_RESCUE;
 
 	public static final ItemEntry<RetrievalWandItem> RETRIEVAL_WAND, OMNI_RETRIVAL;
 	public static final ItemEntry<CommandWandItem> COMMAND_WAND, OMNI_COMMAND;
@@ -112,6 +115,7 @@ public class GolemItems {
 	public static final ItemEntry<SonicCannonItem> SONIC_CANNON;
 	public static final ItemEntry<BeaconCannonItem> BEACON_CANNON;
 	public static final ItemEntry<FlameThrowerItem> FLAME_THROWER;
+	public static final ItemEntry<GolemSaddleItem> GOLEM_SADDLE;
 	public static final ItemEntry<SlicingAxe> SLICING_AXE;
 	public static final ItemEntry<HeavySpearItem> HEAVY_SPEAR;
 	public static final ItemEntry<MetalGolemBeaconItem> BEACON_BOOTS;
@@ -313,15 +317,23 @@ public class GolemItems {
 					.model((ctx, pvd) -> pvd.generated(ctx, pvd.modLoc("item/equipments/" + ctx.getName())))
 					.tag(ItemTags.BOW_ENCHANTABLE)
 					.tag(MGTagGen.TOUGH_ITEM).register();
+			if (ModList.get().isLoaded("l2complements") || ModList.get().isLoaded("golemdungeons")) {
 			SONIC_CANNON = REGISTRATE.item("sonic_cannon", p -> new SonicCannonItem(p.stacksTo(1)))
 					.model((ctx, pvd) -> pvd.generated(ctx, pvd.modLoc("item/equipments/" + ctx.getName())))
-					.tag(MGTagGen.TOUGH_ITEM).register();
+					.register();
+			} else {
+				SONIC_CANNON = null;
+			}
 			BEACON_CANNON = REGISTRATE.item("beacon_cannon", p -> new BeaconCannonItem(p.stacksTo(1)))
 					.model((ctx, pvd) -> pvd.generated(ctx, pvd.modLoc("item/equipments/" + ctx.getName())))
 					.tag(MGTagGen.TOUGH_ITEM).register();
 			FLAME_THROWER = REGISTRATE.item("flame_thrower", p -> new FlameThrowerItem(p.stacksTo(1)))
 					.model((ctx, pvd) -> pvd.generated(ctx, pvd.modLoc("item/equipments/" + ctx.getName())))
 					.tag(MGTagGen.TOUGH_ITEM).register();
+			GOLEM_SADDLE = REGISTRATE.item("golem_saddle", p -> new GolemSaddleItem(p.stacksTo(1)))
+					.model((ctx, pvd) -> pvd.generated(ctx, pvd.modLoc("item/equipments/" + ctx.getName())))
+					.tag(MGTagGen.TOUGH_ITEM)
+					.lang("Golem Saddle").register();
 		}
 
 		// cards
@@ -391,6 +403,8 @@ public class GolemItems {
 			CAULDRON = regUpgrade("cauldron", () -> GolemModifiers.CAULDRON).lang("Meta Upgrade: Cauldron").register();
 			MOUNT_UPGRADE = regUpgrade("mount_upgrade", () -> GolemModifiers.MOUNT_UPGRADE).lang("Mount Upgrade").register();
 			SIZE_UPGRADE = regUpgrade("size_upgrade", () -> GolemModifiers.SIZE_UPGRADE).lang("Size Upgrade").register();
+			EMERGENCY_ESCAPE = regUpgrade("comparator", () -> GolemModifiers.EMERGENCY_ESCAPE).lang("Comparator Upgrade").register();
+			GUARDIAN_RESCUE = regUpgrade("recovery_compass", () -> GolemModifiers.GUARDIAN_RESCUE).lang("Recovery Compass Upgrade").register();
 
 		}
 
@@ -585,6 +599,10 @@ public class GolemItems {
 	}
 
 	public static void register() {
+		// sonic_cannon 仅在 l2complements / golemdungeons 之一存在时注册；
+		// 用 optional 加入 tough_item，避免缺少该物品时整条标签加载失败
+		MGTagGen.OPTIONAL_ITEM.add(pvd -> pvd.addTag(MGTagGen.TOUGH_ITEM)
+				.addOptional(ModularGolems.loc("sonic_cannon")));
 	}
 
 }

@@ -1,7 +1,9 @@
 package dev.xkmc.modulargolems.compat.materials.cataclysm;
 
 import dev.xkmc.cataclysm_mux.GolemCataProxy;
+import dev.xkmc.cataclysm_mux.MWCataProxy;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.MaledictusArmorItem;
+import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.VortexField;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
 import dev.xkmc.modulargolems.events.event.GolemDeathEvent;
@@ -19,13 +21,28 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 
 public class CataEventHandler {
 
 	@SubscribeEvent
-	public static void onDeath(GolemDeathEvent event) {
+	public static void onLivingTick(EntityTickEvent.Pre event) {
+		if (event.getEntity() instanceof AbstractGolemEntity<?, ?> golem) {
+			VortexField.tick(golem);
+			// 壁垒护手冲刺后的撞击结算：傀儡不用灾变的 ChargeCapability
+			// （它的 tick 只要 horizontalCollision 就立刻取消，大型傀儡起步即碰撞），
+			// 所以冲出去之后由这里补上「真撞到才响」的判定。
+			if (!golem.level().isClientSide() && golem.getPersistentData().getInt("BulwarkDashStart") != 0) {
+				MWCataProxy.bulwarkImpactTick(golem);
+			}
+		}
+	}
+
+	@SubscribeEvent
+	public static void onDeath(LivingDeathEvent event) {
 		if (!(event.getEntity() instanceof MetalGolemEntity golem)) return;
 		if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
 		var stack = golem.getItemBySlot(EquipmentSlot.CHEST);

@@ -1,5 +1,6 @@
 package dev.xkmc.modulargolems.content.menu.table;
 
+import dev.xkmc.l2core.base.menu.base.PredSlot;
 import dev.xkmc.l2serial.network.SerialPacketBase;
 import dev.xkmc.modulargolems.init.data.MGLangData;
 import dev.xkmc.modulargolems.init.registrate.GolemMiscs;
@@ -10,7 +11,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 
 public record OpenTableMenuToServer(
-		TableTabType type
+		TableTabType type,
+		boolean simple
 ) implements SerialPacketBase<OpenTableMenuToServer> {
 
 	@Override
@@ -23,7 +25,7 @@ public record OpenTableMenuToServer(
 			golem = table.getMainSlot().getItem();
 			table.getMainSlot().set(ItemStack.EMPTY);
 		}
-		boolean simple = menu instanceof SimpleAssembleMenu
+		boolean simple = this.simple || menu instanceof SimpleAssembleMenu
 				|| menu instanceof SimpleDisintegrateMenu
 				|| menu instanceof SimpleUpgradeMenu;
 		if (simple && type.ordinal() < TableTabType.CRAFT.ordinal()) {
@@ -35,7 +37,12 @@ public record OpenTableMenuToServer(
 		menu.setCarried(stack);
 		if (!golem.isEmpty()) {
 			if (menu instanceof ITableMenu table) {
-				table.getMainSlot().set(golem);
+				var target = table.getMainSlot();
+				if (target instanceof PredSlot ps && !ps.mayPlace(golem)) {
+					player.getInventory().placeItemBackInInventory(golem);
+				} else {
+					table.getMainSlot().set(golem);
+				}
 			} else {
 				player.getInventory().placeItemBackInInventory(golem);
 			}

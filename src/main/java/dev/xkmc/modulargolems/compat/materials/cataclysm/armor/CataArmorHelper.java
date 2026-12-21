@@ -9,7 +9,10 @@ import dev.xkmc.modulargolems.init.data.MGLangData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -27,7 +30,7 @@ public class CataArmorHelper {
 	public static final float HALF_HEALTH = 0.5F;
 
 	private static boolean has(AbstractGolemEntity<?, ?> golem, EquipmentSlot slot, Object item) {
-		return golem.getItemBySlot(slot).is((net.minecraft.world.item.Item) item);
+		return golem.getItemBySlot(slot).is((Item) item);
 	}
 
 	/**
@@ -250,7 +253,7 @@ public class CataArmorHelper {
 	/**
 	 * Shared "+N% Skill Damage" line. The percentage is AQUA-highlighted like every other number.
 	 */
-	public static net.minecraft.network.chat.MutableComponent damageLine(double percent, Component skill) {
+	public static MutableComponent damageLine(double percent, Component skill) {
 		return MGLangData.SKILL_DAMAGE_BOOST.get(Math.round(percent * 100) + "%", skill);
 	}
 
@@ -276,12 +279,12 @@ public class CataArmorHelper {
 	 * 朝向目标的 yaw（度）。灾变那边的方向算法用的是 MC 的 yaw 约定：forward = (-sin yaw, cos yaw)。
 	 * 目标为空或几乎重合时退回傀儡自身朝向。
 	 */
-	public static float yawToTarget(AbstractGolemEntity<?, ?> golem, @Nullable net.minecraft.world.entity.LivingEntity target) {
+	public static float yawToTarget(AbstractGolemEntity<?, ?> golem, @Nullable LivingEntity target) {
 		if (target == null) return golem.yBodyRot;
 		double dx = target.getX() - golem.getX();
 		double dz = target.getZ() - golem.getZ();
 		if (dx * dx + dz * dz < 1.0E-4) return golem.yBodyRot;
-		return (float) (net.minecraft.util.Mth.atan2(-dx, dz) * (180.0 / Math.PI));
+		return (float) (Mth.atan2(-dx, dz) * (180.0 / Math.PI));
 	}
 
 	/** 该胸甲是否属于“有第二套外观”的套装（腾炎蓝色形态）。 */

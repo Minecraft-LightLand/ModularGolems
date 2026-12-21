@@ -27,5 +27,6 @@
       }
     }
   ],
+  "entity": "legendary_monsters:ancient_guardian",
   "material": "legendary_monsters:molten_metal"
 }

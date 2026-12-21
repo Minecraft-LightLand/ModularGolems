@@ -9,6 +9,7 @@ import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -42,7 +43,8 @@ public class MGGLMGen extends GlobalLootModifierProvider {
 
 
 	public void drop(EntityType<?> type, ResourceLocation material, ICondition... conditions) {
-		add("slicing_axe_drop_" + material.getPath(), new DropPartModifier(material,
+		add("slicing_axe_drop_" + material.getPath(), new DropPartModifier(
+				BuiltInRegistries.ENTITY_TYPE.getKey(type), material,
 				LootItemEntityPropertyCondition.hasProperties(
 						LootContext.EntityTarget.THIS,
 						EntityPredicate.Builder.entity().of(type)).build(),

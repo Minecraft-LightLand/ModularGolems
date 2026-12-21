@@ -3,7 +3,7 @@ package dev.xkmc.modulargolems.content.menu.equipment;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.menu.registry.IMenuPvd;
 import dev.xkmc.modulargolems.init.registrate.GolemMiscs;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -17,7 +17,7 @@ public record EquipmentsMenuPvd(AbstractGolemEntity<?, ?> e) implements IMenuPvd
 		return e.getDisplayName();
 	}
 
-	public void writeBuffer(FriendlyByteBuf buf) {
+	public void writeBuffer(RegistryFriendlyByteBuf buf) {
 		buf.writeInt(e.getId());
 	}
 

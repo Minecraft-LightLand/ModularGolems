@@ -9,6 +9,7 @@ import net.miauczel.legendary_monsters.LegendaryMonsters;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.DataGenerator;
 import java.util.concurrent.CompletableFuture;
+import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 public class LMDispatch extends ModDispatch {
@@ -20,6 +21,8 @@ public class LMDispatch extends ModDispatch {
 		LMCompatRegistry.register();
 		// 调试：记录传奇怪物 Boss 每次切换 attackState（用于识别招式）
 		net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(LMBossDebug::onLivingTick);
+		// 控制气旋贴地跟随地形（Tornado 自身无重力，只在水平方向移动）
+		net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(LMProxyImpl::tickTornadoes);
 	}
 
 	@Override

@@ -79,7 +79,10 @@
 		"flame_thrower": "炼狱火枪",
 		"add_1_slot": "升级槽+1",
 		"add_100_slot": "升级槽+100",
-		"heavy_golem_spear": "傀儡重戟"
+		"heavy_golem_spear": "傀儡重戟",
+		"comparator": "比较器升级",
+		"recovery_compass": "追溯指针升级",
+		"golem_saddle": "傀儡鞍具"
 	},
 	"golem_part_name": {
 		"metal_golem": {

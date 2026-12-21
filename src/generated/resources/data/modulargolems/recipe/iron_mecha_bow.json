@@ -13,9 +13,9 @@
     }
   },
   "pattern": [
-    "CII",
-    "BCI",
-    "IBC"
+    "IIC",
+    "ICB",
+    "CBI"
   ],
   "result": {
     "count": 1,

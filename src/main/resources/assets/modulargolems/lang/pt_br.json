@@ -239,7 +239,7 @@
   "item.modulargolems.wind_spirit_shinguard": "Caneleira do Espírito do Vento",
   "item.modulargolems.wither": "Aprimoramento de Poção: Wither",
   "item.modulargolems.yellow_config_card": "Cartão de Configuração Amarelo",
-  "itemGroup.l2library.golems": "Modular Golems",
+  "itemGroup.l2core.golems": "Modular Golems",
   "modifier.modulargolems.ancient_remnant_sandstorm": "Remanescente Antigo: Tempestade de Areia",
   "modifier.modulargolems.ancient_remnant_sandstorm.desc": "Quando o alvo estiver distante, invoque uma tempestade de areia na posição do alvo",
   "modifier.modulargolems.armor_up": "Armadura Reforçada",

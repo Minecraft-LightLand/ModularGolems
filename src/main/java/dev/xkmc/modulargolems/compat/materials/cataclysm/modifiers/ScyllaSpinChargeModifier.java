@@ -56,21 +56,23 @@ public class ScyllaSpinChargeModifier extends GolemModifier implements ChargeHel
 
 	@Override
 	public void performCharge(ChargeHelper.Instance ins) {
-		var golem = ins.owner();
-		GolemCataProxy.scyllaStormParticles(golem);
-		GolemCataProxy.scyllaSpinSound(golem);
+		// 乘客释放时特效跟 anchor，属性仍用 owner。
+		var anchor = ins.anchor();
+		GolemCataProxy.scyllaStormParticles(anchor);
+		GolemCataProxy.scyllaSpinSound(anchor);
 	}
 
 	@Override
 	public void tickCharge(ChargeHelper.Instance ins) {
-		var golem = ins.owner();
-		if (golem.tickCount % 2 == 0) {
-			GolemCataProxy.scyllaStormParticles(golem);
+		// 风暴粒子/旋转/屏幕震动跟 anchor（乘客释放时在坐骑身上）。
+		var anchor = ins.anchor();
+		if (anchor.tickCount % 2 == 0) {
+			GolemCataProxy.scyllaStormParticles(anchor);
 		}
-		if (golem.tickCount % 10 == 0) {
-			GolemCataProxy.scyllaSpin(golem);
-			GolemCataProxy.scyllaSpinSound(golem);
-			GolemCataProxy.screenShake(golem, 20.0F);
+		if (anchor.tickCount % 10 == 0) {
+			GolemCataProxy.scyllaSpin(anchor);
+			GolemCataProxy.scyllaSpinSound(anchor);
+			GolemCataProxy.screenShake(anchor, 20.0F);
 		}
 	}
 

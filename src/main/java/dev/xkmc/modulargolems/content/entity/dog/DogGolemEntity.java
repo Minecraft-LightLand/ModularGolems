@@ -9,12 +9,17 @@ import dev.xkmc.mob_weapon_api.api.ai.ItemWrapper;
 import dev.xkmc.modulargolems.content.entity.common.SweepGolemEntity;
 import dev.xkmc.modulargolems.content.entity.goals.GolemMeleeGoal;
 import dev.xkmc.modulargolems.content.entity.goals.GolemRiddenMeleeGoal;
+import dev.xkmc.modulargolems.content.entity.impl.DogSeatImpl;
+import dev.xkmc.modulargolems.content.entity.impl.GolemBeamSource;
+import dev.xkmc.modulargolems.content.entity.impl.GolemInvManager.ExtraSlot;
 import dev.xkmc.modulargolems.content.item.equipments.IGolemEquipmentItem;
 import dev.xkmc.modulargolems.content.item.ranged.IGenericShoulderWeapon;
 import dev.xkmc.modulargolems.content.item.ranged.CannonPoseUtil;
 import dev.xkmc.modulargolems.content.item.ranged.IDogBackWeapon;
 import dev.xkmc.modulargolems.content.modifier.special.ChargeHelper;
+import dev.xkmc.modulargolems.content.item.ranged.IGenericShoulderWeapon;
 import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
+import dev.xkmc.modulargolems.content.modifier.special.RideSkillPick;
 import dev.xkmc.modulargolems.init.ModularGolems;
 import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.init.data.MGTagGen;
@@ -53,17 +58,23 @@ import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.CommonHooks;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @SerialClass
-public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolemPartType> implements MountChargeManager.View, IShoulderWeaponSupportEntity {
-
+public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolemPartType>
+		implements MountChargeManager.View, IShoulderWeaponSupportEntity, DogSeatImpl {
 	public static final EntityDataAccessor<Integer> DATA_JUMP_CD = SynchedEntityData.defineId(DogGolemEntity.class, EntityDataSerializers.INT);
 	public static final EntityDataAccessor<Boolean> DATA_CHARGE_ACTIVE = SynchedEntityData.defineId(DogGolemEntity.class, EntityDataSerializers.BOOLEAN);
 	public static final EntityDataAccessor<Float> DATA_CHARGE_DIR_X = SynchedEntityData.defineId(DogGolemEntity.class, EntityDataSerializers.FLOAT);
 	public static final EntityDataAccessor<Float> DATA_CHARGE_DIR_Z = SynchedEntityData.defineId(DogGolemEntity.class, EntityDataSerializers.FLOAT);
 	public static final EntityDataAccessor<Integer> DATA_CHARGE_CD = SynchedEntityData.defineId(DogGolemEntity.class, EntityDataSerializers.INT);
+	/**
+	 * 「坐骑 + 背上乘客」里是否存在可用的跳跃技能，由服务端每 tick 计算后同步。
+	 * <p>
+	 * 客户端不能自己看 {@code getPersistentData()} 判断冷却：那份时间戳不会同步给客户端，
+	 * 客户端会永远认为可用，于是本地起跳、服务端却因真实冷却拒绝结算。
+	 */
+	public static final EntityDataAccessor<Boolean> DATA_JUMP_READY = SynchedEntityData.defineId(DogGolemEntity.class, EntityDataSerializers.BOOLEAN);
 
 	private static final EntityDataAccessor<ItemStack> SHOULDER_ITEM = SynchedEntityData.defineId(DogGolemEntity.class, EntityDataSerializers.ITEM_STACK);
 	private static final EntityDataAccessor<Vector3f> SHOULDER_TARGET = SynchedEntityData.defineId(DogGolemEntity.class, EntityDataSerializers.VECTOR3);
@@ -73,30 +84,102 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 
 	private final MountChargeManager chargeManager = new MountChargeManager(this);
 	public final TargetingAnimState shoulderAnimState = new TargetingAnimState();
+	private EarthquakeHelper.Instance jumpAttack;
+	private int jumpAttackDelay = 0;
+
+	public DogGolemEntity(EntityType<DogGolemEntity> type, Level level) {
+		super(type, level);
+		registerArrowSlot(true);
+	}
 
 	@Override
-	public MountChargeManager chargeManager() {
+	public MountChargeManager<?> chargeManager() {
 		return chargeManager;
 	}
 
 	@Override
-	public int getShoulderAnimStarting() {
-		return shoulderAnimState.getStartingAnim();
+	public void setChargeActive(boolean active) {
+		entityData.set(DATA_CHARGE_ACTIVE, active);
 	}
 
 	@Override
-	public int getShoulderAnimEnding() {
-		return shoulderAnimState.getEndingAnim();
+	public boolean isChargeActive() {
+		return entityData.get(DATA_CHARGE_ACTIVE);
 	}
 
 	@Override
-	public int[] shoulderSlotIndexes() {
-		return new int[]{0};
+	public void setChargeDir(float x, float z) {
+		entityData.set(DATA_CHARGE_DIR_X, x);
+		entityData.set(DATA_CHARGE_DIR_Z, z);
 	}
 
 	@Override
-	public dev.xkmc.modulargolems.content.entity.impl.GolemBeamSource.HeadMount getHeadMount() {
-		return dev.xkmc.modulargolems.content.entity.impl.GolemBeamSource.HeadMount.DOG;
+	public float getChargeDirX() {
+		return entityData.get(DATA_CHARGE_DIR_X);
+	}
+
+	@Override
+	public float getChargeDirZ() {
+		return entityData.get(DATA_CHARGE_DIR_Z);
+	}
+
+	@Override
+	public int getJumpCd() {
+		return entityData.get(DATA_JUMP_CD);
+	}
+
+	@Override
+	public void setJumpCd(int cd) {
+		entityData.set(DATA_JUMP_CD, cd);
+	}
+
+	@Override
+	public int getChargeCd() {
+		return entityData.get(DATA_CHARGE_CD);
+	}
+
+	@Override
+	public void setChargeCd(int cd) {
+		entityData.set(DATA_CHARGE_CD, cd);
+	}
+
+	@Override
+	public EarthquakeHelper.Instance getJumpAttack() {
+		return jumpAttack;
+	}
+
+	@Override
+	public void setJumpAttack(EarthquakeHelper.Instance ins) {
+		jumpAttack = ins;
+	}
+
+	@Override
+	public int getJumpDelay() {
+		return jumpAttackDelay;
+	}
+
+	@Override
+	public void setJumpDelay(int delay) {
+		jumpAttackDelay = delay;
+	}
+
+	@Override
+	public boolean isJumpReady() {
+		return entityData.get(DATA_JUMP_READY);
+	}
+
+	@Override
+	public void setJumpReady(boolean ready) {
+		entityData.set(DATA_JUMP_READY, ready);
+	}
+
+	public float getTailAngle() {
+		if (this.isAngry()) {
+			return 1.5393804F;
+		} else {
+			float percentage = 1 - this.getGuardedDataImpl() / this.getMaxHealth();
+			return (0.55F - percentage * 0.16F) * (float) Math.PI;
+		}
 	}
 
 	public ItemWrapper getShoulderSlot() {
@@ -124,18 +207,9 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 		return ans;
 	}
 
-	public DogGolemEntity(EntityType<DogGolemEntity> type, Level level) {
-		super(type, level);
-		registerArrowSlot(true);
-	}
-
-	public float getTailAngle() {
-		if (this.isAngry()) {
-			return 1.5393804F;
-		} else {
-			float percentage = 1 - this.getGuardedDataImpl() / this.getMaxHealth();
-			return (0.55F - percentage * 0.16F) * (float) Math.PI;
-		}
+	@Override
+	public int[] shoulderSlotIndexes() {
+		return new int[]{0};
 	}
 
 	// ride
@@ -175,10 +249,10 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 	}
 
 	public LivingEntity getControllingPassenger() {
+		// 只要车上有玩家就由玩家控制；否则交给骑上来的傀儡（组合骑乘）
+		Player player = getPlayerPassenger();
+		if (player != null) return player;
 		Entity entity = this.getFirstPassenger();
-		if (entity instanceof Player pl) {
-			return pl;
-		}
 		if (entity instanceof AbstractGolemEntity<?, ?> pl) {
 			return pl;
 		}
@@ -190,9 +264,6 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 				MGConfig.COMMON.riddenSpeedFactor.get());
 	}
 
-	EarthquakeHelper.Instance jumpAttack;
-	int jumpAttackDelay = 0;
-
 	@Override
 	protected void customServerAiStep() {
 		super.customServerAiStep();
@@ -201,14 +272,7 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 		else this.entityData.set(SHOULDER_TARGET, aimTarget.position().add(0, aimTarget.getBbHeight() / 2, 0).subtract(position()).toVector3f());
 		tickShoulderWeapon();
 		dismountRidersWithShoulderWeapon();
-		if (jumpAttackDelay > 0) jumpAttackDelay--;
-		if (jumpAttackDelay <= 0 && jumpAttack != null && onGround()) {
-			jumpAttack.modifier().performEarthQuake(this, jumpAttack.lv());
-			jumpAttack.modifier().onEarthQuakeLanded(this, jumpAttack.lv());
-			this.level().broadcastEntityEvent(this, (byte) 83);
-			jumpAttack = null;
-		}
-		tickCharge();
+		chargeManager.tickCharge();
 	}
 
 	@Override
@@ -241,7 +305,9 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 		Vec3 vec3 = this.getDeltaMovement();
 		float jump = getJumpStrength();
 		this.hasImpulse = true;
-		var ins = EarthquakeHelper.findMountInstance(this);
+		// 只在服务端确认过「存在可用技能」时才走技能路径：客户端判断不了真实冷却，
+		// 否则会出现本地起跳很高、服务端却因冷却拒绝结算的错位。
+		var ins = isJumpReady() ? RideSkillPick.jump(this) : null;
 		if (ins != null) {
 			ins.modifier().performJump(this, ins.lv());
 			ins.addCD();
@@ -250,25 +316,23 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 		}
 		this.setDeltaMovement(vec3.x, jump, vec3.z);
 		CommonHooks.onLivingJump(this);
-		if (action.z > 0.0D) {
-			float x0 = Mth.sin(this.getYRot() * ((float) Math.PI / 180F));
-			float z0 = Mth.cos(this.getYRot() * ((float) Math.PI / 180F));
-			this.setDeltaMovement(this.getDeltaMovement().add(-0.4F * x0 * jump, 0.0D, 0.4F * z0 * jump));
-		}
+		if (action.z <= 0.0D) return;
+		float x0 = Mth.sin(this.getYRot() * ((float) Math.PI / 180F));
+		float z0 = Mth.cos(this.getYRot() * ((float) Math.PI / 180F));
+		this.setDeltaMovement(this.getDeltaMovement().add(-0.4F * x0 * jump, 0.0D, 0.4F * z0 * jump));
 	}
+
+	public double getPassengersRidingOffset() {
+		return ridingOffset();	}
 
 	protected void positionRider(Entity rider, Entity.MoveFunction setPos) {
 		int index = this.getPassengers().indexOf(rider);
-		int total = this.getPassengers().size();
 		if (index < 0) return;
-		float width = getBbWidth();
-		float offset = index == 0 ? 0.7f : index + (getControllingPassenger() instanceof Player ? 1.7f : 1.2f);
-		float pos = width / 2 - width / total * offset;
-		Vec3 off = new Vec3(0, 0, pos).yRot(-this.yBodyRot * ((float) Math.PI / 180F));
-		Vec3 vec3 = this.getPassengerRidingPosition(rider).add(off);
-		Vec3 vec31 = rider.getVehicleAttachmentPoint(this);
-		setPos.accept(rider, vec3.x - vec31.x, vec3.y - vec31.y, vec3.z - vec31.z);
-		if (index > 0) {
+		positionRiderBySeat(rider, setPos);
+		// 控制乘客排除（与 onPassengerTurned 一致）：他的身体朝向由自己的视角决定，
+		// 不该被坐骑按着头摆。原来的 index > 0 只是碰巧把他排除了（控制乘客总在首位），
+		// 乘客顺序一变就会失效，所以显式判断。
+		if (index > 0 && this.getControllingPassenger() != rider) {
 			this.clampRotation(rider);
 		}
 	}
@@ -279,28 +343,21 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 		}
 	}
 
+	/**
+	 * 让乘客的<b>身体</b>对齐坐骑身体，不限制乘客自己的朝向。
+	 * <p>
+	 * 只改 {@code yBodyRot}：渲染时算的是 {@code yHeadRot - yBodyRot}，乘客往哪儿看
+	 * 都不会让模型把头拧到背后。不再动 {@code yRot} / {@code yHeadRot}——
+	 * 对玩家乘客来说那是他的视角，以前 clamp 到 ±160° 会强行扭视角。
+	 */
 	private void clampRotation(Entity rider) {
 		rider.setYBodyRot(this.getYRot());
-		float yr0 = rider.getYRot();
-		float dyr = Mth.wrapDegrees(yr0 - this.getYRot());
-		float yr1 = Mth.clamp(dyr, -160.0F, 160.0F);
-		rider.yRotO += yr1 - dyr;
-		float yr2 = yr0 + yr1 - dyr;
-		rider.setYRot(yr2);
-		rider.setYHeadRot(yr2);
 	}
 
 	protected boolean canAddPassenger(Entity entity) {
-		float total = 0;
-		int count = 0;
-		var list = new ArrayList<>(getPassengers());
-		list.add(entity);
-		for (var e : list) {
-			count++;
-			total += e.getBbWidth();
-		}
-		double size = getAttributeValue(GolemTypes.GOLEM_SIZE);
-		return count <= Math.min(size * 2 - 1, 3) && total <= getBbWidth() + 1e-3;
+		// a shoulder mounted weapon takes up the back, so it cannot be ridden
+		if (!getShoulderSlot().getItem().isEmpty()) return false;
+		return allocate(entity) != null;
 	}
 
 
@@ -322,6 +379,7 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 		builder.define(DATA_CHARGE_DIR_X, 0.0F);
 		builder.define(DATA_CHARGE_DIR_Z, 0.0F);
 		builder.define(DATA_CHARGE_CD, -1);
+		builder.define(DATA_JUMP_READY, false);
 		builder.define(SHOULDER_ITEM, ItemStack.EMPTY);
 		builder.define(SHOULDER_TARGET, new Vector3f(0, 0, 0));
 	}
@@ -490,6 +548,15 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 		}
 		return super.hasRangeAttack();
 	}
+	@Override
+	public boolean hasPureRangedWeapon() {
+		for (var e : getPassengers()) {
+			if (e instanceof SweepGolemEntity<?, ?> h) {
+				return h.hasPureRangedWeapon();
+			}
+		}
+		return super.hasPureRangedWeapon();
+	}
 
 	private boolean canArmorAbsorb(DamageSource source) {
 		if (source.is(DamageTypeTags.BYPASSES_WOLF_ARMOR) || source.is(DamageTypeTags.BYPASSES_ARMOR)) {
@@ -512,4 +579,3 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 	}
 
 }
-

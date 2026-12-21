@@ -2,7 +2,7 @@ package dev.xkmc.modulargolems.compat.curio;
 
 import dev.xkmc.l2tabs.compat.api.AccessoriesMultiplex;
 import dev.xkmc.modulargolems.content.menu.registry.IMenuPvd;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -16,7 +16,7 @@ public record GolemCuriosMenuPvd(LivingEntity e, int page) implements IMenuPvd {
 		return e.getDisplayName();
 	}
 
-	public void writeBuffer(FriendlyByteBuf buf) {
+	public void writeBuffer(RegistryFriendlyByteBuf buf) {
 		buf.writeInt(e.getId());
 		buf.writeInt(page);
 	}

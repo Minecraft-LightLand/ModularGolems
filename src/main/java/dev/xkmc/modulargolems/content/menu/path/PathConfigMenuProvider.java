@@ -4,7 +4,7 @@ import dev.xkmc.modulargolems.content.capability.GolemConfigEditor;
 import dev.xkmc.modulargolems.content.capability.GolemConfigEntry;
 import dev.xkmc.modulargolems.content.menu.registry.IMenuPvd;
 import dev.xkmc.modulargolems.init.registrate.GolemMiscs;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
@@ -19,7 +19,7 @@ public record PathConfigMenuProvider(UUID id, int color, GolemConfigEditor edito
 		return new PathConfigMenuProvider(entry.getID(), entry.getColor(), new GolemConfigEditor.Writable(level, entry));
 	}
 
-	public void writeBuffer(FriendlyByteBuf buf) {
+	public void writeBuffer(RegistryFriendlyByteBuf buf) {
 		buf.writeUUID(id);
 		buf.writeInt(color);
 	}

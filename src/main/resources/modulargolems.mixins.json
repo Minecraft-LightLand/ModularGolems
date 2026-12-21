@@ -5,22 +5,24 @@
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
 		"AbstractArrowMixin",
-		"compat.BeltDeployerCallbacksMixin",
-		"compat.EntityAxeAttackMixin",
 		"EntityMixin",
 		"ExperienceOrbAccessor",
-		"compat.FlameStrikeExplodeMixin",
-		"compat.GumballEntityMixin",
-		"compat.IgnisExplosionMixin",
+		"GolemPassengerPickMixin",
 		"LivingEntityMixin",
 		"PlayerMixin",
-		"ServerLevelMixin"
+		"ServerLevelMixin",
+		"compat.BeltDeployerCallbacksMixin",
+		"compat.EntityAxeAttackMixin",
+		"compat.cataclysm.FlameStrikeExplodeMixin",
+		"compat.cataclysm.IgnisExplosionMixin",
+		"compat.legendary.SoulTridentPillarExplosionMixin",
+		"compat.legendary.TornadoStepMixin",
+		"NeoForgeEventHandlerAccessor"
 	],
 	"client": [
 		"ScreenMixin",
-		"compat.SoulPillarExplosionEntityAppearanceMixin",
-		"compat.SoulTridentPillarExplosionMixin",
-		"compat.SoulTridentTextureMixin"
+		"compat.legendary.SoulPillarExplosionEntityAppearanceMixin",
+		"compat.legendary.SoulTridentTextureMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

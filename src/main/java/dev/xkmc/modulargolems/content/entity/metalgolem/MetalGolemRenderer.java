@@ -70,6 +70,7 @@ public class MetalGolemRenderer extends AbstractGolemRenderer<MetalGolemEntity, 
 		this.addLayer(new MetalGolemCrackinessLayer(this));
 		this.addLayer(new GolemEquipmentRenderer(this, ctx));
 		this.addLayer(new GolemBannerLayer<>(this, ctx.getItemInHandRenderer()));
+		this.addLayer(new MetalSaddleRiderLayer(this));
 	}
 
 	protected void setupRotations(MetalGolemEntity entity, PoseStack stack, float bob, float yr, float pt, float scale) {
@@ -80,6 +81,8 @@ public class MetalGolemRenderer extends AbstractGolemRenderer<MetalGolemEntity, 
 			float f2 = (Math.abs(f1 % f - 6.5F) - 3.25F) / 3.25F;
 			stack.mulPose(Axis.ZP.rotationDegrees(6.5F * f2));
 		}
+		// 被傀儡骑乘时的身体摆动
+		stack.mulPose(Axis.ZP.rotationDegrees(entity.getRideSwayRoll(pt)));
 	}
 
 	@Override

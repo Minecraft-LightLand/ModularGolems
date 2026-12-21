@@ -165,7 +165,7 @@ public class GolemUpgradeScreen extends BaseContainerScreen<GolemUpgradeMenu> im
 		var ups = GolemHolder.getUpgrades(golem);
 		var sorted = new ArrayList<IUpgradeItem>(ups.upgradeItems());
 		sorted.sort(UpgradeSort.upgradeComparator());
-		var holder = (GolemHolder<?, ?>) golem.getItem();
+		if (!(golem.getItem() instanceof GolemHolder<?, ?> holder)) return;
 		var map = GolemMaterial.collectModifiers(mats, ups);
 		var entries = new ArrayList<Map.Entry<GolemModifier, Integer>>(map.entrySet());
 		entries.sort(UpgradeSort.entryComparator(sorted));

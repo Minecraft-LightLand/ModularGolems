@@ -21,5 +21,6 @@
       }
     }
   ],
+  "entity": "minecraft:iron_golem",
   "material": "modulargolems:iron"
 }

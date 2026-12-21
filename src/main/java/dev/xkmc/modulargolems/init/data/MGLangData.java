@@ -35,10 +35,12 @@ public enum MGLangData {
 	BOW_PIERCE("tooltip.bow_pierce", "Arrow pierces %s targets", 1, ChatFormatting.GRAY),
 	MULTI_SHOT("tooltip.multi_shot", "Shoots %s targets at once", 1, ChatFormatting.GRAY),
 	SHOULDER_WEAPON("tooltip.shoulder_weapon", "Mounts on Metal Golem Shoulders", 0, ChatFormatting.YELLOW),
+	GOLEM_SADDLE("tooltip.golem_saddle", "Allows riding a large golem. The rider is less likely to be targeted by enemies.", 0, ChatFormatting.GRAY),
 	BEACON_CANNON("tooltip.beacon_cannon", "Shoots beacon beam to inflict magic damage", 0, ChatFormatting.GRAY),
 	SONIC_CANNON("tooltip.sonic_cannon", "Shoots 3 sonic booms to inflict abyss echo damage", 0, ChatFormatting.GRAY),
 	SONIC_CANNON_RESONANCE("tooltip.sonic_cannon_resonance", "Stronger when paired with Sculk golem material", 0, ChatFormatting.GRAY),
-	MECHANICAL_ARM("tooltip.mechanical_arm", "Repairs golem with materials automatically. Can be powered by Mechanical Engine modifier.", 0, ChatFormatting.GRAY),
+	MECHANICAL_ARM("tooltip.mechanical_arm", "Repairs golem with materials automatically", 0, ChatFormatting.GRAY),
+	MECHANICAL_ENGINE_BOOST("tooltip.mechanical_engine_boost", "Can be powered by %s", 1, ChatFormatting.GRAY),
 	FLAMETHROWER("tooltip.flamethrower", "Has 3 forms of attack depending on available ammunition:", 0, ChatFormatting.GRAY),
 	FLAMETHROWER_TNT("tooltip.flamethrower_tnt", "- Launches TNT toward target.", 0, ChatFormatting.GRAY),
 	FLAMETHROWER_FIRECHARGE("tooltip.flamethrower_firecharge", "- Shoots fire charge that causes explosion.", 0, ChatFormatting.GRAY),
@@ -69,7 +71,18 @@ public enum MGLangData {
 	SKILL_BYPASS("tooltip.skill_bypass", "%s damage bypasses enemy invulnerable frames", 1, ChatFormatting.GRAY),
 	LM_CLOUD_CHEST("tooltip.legendary_monsters.cloud_chest", "%s fully blocks damage, then summons fierce waves around; the summoned fierce waves keep tracking the target", 1, ChatFormatting.GRAY),
 	LM_PAL_HEAD("tooltip.legendary_monsters.paladin_helmet", "The launched %s keep tracking the target", 1, ChatFormatting.GRAY),
+	REALM_HEAD("tooltip.eeeab.realm_helmet", "+%s %s and %s damage, which bypasses enemy invulnerable frames, and %s tracks the target better", 4, ChatFormatting.GRAY),
 	SKILL_CD_REDUCTION("tooltip.skill_cd_reduction", "Casting %s shortens the cooldown by %s seconds", 2, ChatFormatting.GRAY),
+	SKILL_IGNORE_HEALTH("tooltip.skill_ignore_health", "Ignores health requirement: directly activates %s's final form", 1, ChatFormatting.GRAY),
+	FORM_APPEARANCE_TITLE("tooltip.form_appearance_title", "Switch Form Appearance", 0, ChatFormatting.WHITE),
+	FORM_APPEARANCE_DESC("tooltip.form_appearance_desc", "Click to switch the appearance shown once wearing equipment that unleashes full power", 0, ChatFormatting.GRAY),
+	FORM_APPEARANCE_CURRENT("tooltip.form_appearance_current", "Current appearance: %s", 1, ChatFormatting.GREEN),
+	FORM_APPEARANCE_DEFAULT("tooltip.form_appearance_default", "Default", 0, ChatFormatting.AQUA),
+	FORM_APPEARANCE_INITIAL("tooltip.form_appearance_initial", "Always Initial Form", 0, ChatFormatting.AQUA),
+	FORM_APPEARANCE_FINAL("tooltip.form_appearance_final", "Always Final Form", 0, ChatFormatting.AQUA),
+	FORM_APPEARANCE_FOLLOW("tooltip.form_appearance_follow", "Follow Health", 0, ChatFormatting.AQUA),
+	SKILL_CD("msg.skill_cd", "Skill Cooldowns:", 0, ChatFormatting.GRAY),
+	SKILL_CD_LINE("msg.skill_cd_line", "- %s: %ss", 2, ChatFormatting.GRAY),
 
 	TARGET_UUID_ADD("tooltip.target.uuid_add", "Right click entity to add entity UUID to the list", 0, ChatFormatting.GRAY),
 	TARGET_UUID_REMOVE("tooltip.target.uuid_remove", "Sneak right click entity to remove entity UUID from the list", 0, ChatFormatting.GRAY),
@@ -191,16 +204,6 @@ public enum MGLangData {
 	RECALL("msg.recall", "Recall Golem", 0, null),
 	OPEN_EQUIPMENT("tooltip.open_equipment", "Click to open golem equipment", 0, null),
 	RECALL_FAIL("msg.recall_fail", "Golem not found or cannot be recalled now", 0, ChatFormatting.RED),
-	SKILL_CD("msg.skill_cd", "Skill Cooldowns:", 0, ChatFormatting.GRAY),
-	SKILL_CD_LINE("msg.skill_cd_line", "- %s: %ss", 2, ChatFormatting.GRAY),
-	SKILL_IGNORE_HEALTH("tooltip.skill_ignore_health", "Ignores health requirement: directly activates %s's final form", 1, ChatFormatting.GRAY),
-	FORM_APPEARANCE_TITLE("tooltip.form_appearance_title", "Switch Form Appearance", 0, ChatFormatting.WHITE),
-	FORM_APPEARANCE_DESC("tooltip.form_appearance_desc", "Click to switch the appearance shown once wearing equipment that unleashes full power", 0, ChatFormatting.GRAY),
-	FORM_APPEARANCE_CURRENT("tooltip.form_appearance_current", "Current appearance: %s", 1, ChatFormatting.GREEN),
-	FORM_APPEARANCE_DEFAULT("tooltip.form_appearance_default", "Default", 0, ChatFormatting.AQUA),
-	FORM_APPEARANCE_INITIAL("tooltip.form_appearance_initial", "Always Initial Form", 0, ChatFormatting.AQUA),
-	FORM_APPEARANCE_FINAL("tooltip.form_appearance_final", "Always Final Form", 0, ChatFormatting.AQUA),
-	FORM_APPEARANCE_FOLLOW("tooltip.form_appearance_follow", "Follow Health", 0, ChatFormatting.AQUA),
 	RIDE_CHARGE_CD("msg.ride.charge_cd", "Charge Cooldown: %ss", 1, null),
 	RIDE_CHARGE_READY("msg.ride.charge_ready", "Charge Ready!", 0, ChatFormatting.GREEN),
 	RIDE_JUMP_CD("msg.ride.jump_cd", "Jump Cooldown: %ss", 1, null),
@@ -252,6 +255,9 @@ public enum MGLangData {
 	TRACKER_INVENTORY("tracker.inventory", "To Inventory", 0, null),
 	TRACKER_ENDER("tracker.ender", "To Ender Backpack", 0, null),
 	TRACKER_DIMENSIONAL("tracker.dimensional", "To Dimensional Backpack", 0, null),
+	TRACKER_DIST("tracker.dist", "Distance: %s blocks", 1, null),
+	TRACKER_RIDDEN_BY("tracker.ridden_by", "Ridden by:", 0, null),
+	TRACKER_RIDING("tracker.riding", "Riding: %s", 1, null),
 
 	MAID_SKIN_BUTTON("tooltip.maid_skin_button", "Change skin: Maid (Right-click to reset)", 0, null),
 	PLAYER_SKIN_BUTTON("tooltip.player_skin_button", "Change skin: Player/Texture (Right-click to reset)", 0, null),
@@ -310,6 +316,10 @@ public enum MGLangData {
 		pvd.add("attribute.name.golem_size", "Golem Size");
 		pvd.add("attribute.name.golem_jump", "Golem Jump Strength");
 		pvd.add("attribute.name.dynamic_reduction", "Dynamic Reduction Time");
+
+		// 音效字幕（英文本惯用半角 ": "）
+		pvd.add("subtitles.modulargolems.golem_summon", "Golem: Summon");
+		pvd.add("subtitles.modulargolems.golem_idle", "Golem: Idle");
 
 		pvd.add("golem_material." + ModularGolems.MODID + ".copper", "Copper");
 		pvd.add("golem_material." + ModularGolems.MODID + ".iron", "Iron");
