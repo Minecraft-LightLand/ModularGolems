@@ -74,6 +74,14 @@ public class CreateGolemRecipeGen {
 			genAssembly(pvd, part, loc("andesite_alloy"), AllItems.ANDESITE_ALLOY, AllBlocks.COGWHEEL);
 			genAssembly(pvd, part, loc("brass"), Ingredient.of(AllTags.commonItemTag("ingots/brass")), AllItems.PRECISION_MECHANISM);
 			genAssembly(pvd, part, loc("railway"), Ingredient.of(AllTags.commonItemTag("plates/brass")), AllItems.PRECISION_MECHANISM, AllItems.ELECTRON_TUBE, AllItems.STURDY_SHEET);
+			genAssembly(pvd, part, part.count / 3, loc("chocolate"), List.of(
+					Step.of(SizedFluidIngredient.of(AllFluids.CHOCOLATE.getSource(), 250)),
+					Step.of(AllItems.PRECISION_MECHANISM),
+					Step.of(SizedFluidIngredient.of(AllFluids.CHOCOLATE.getSource(), 250)),
+					Step.of(AllBlocks.COGWHEEL),
+					Step.of(SizedFluidIngredient.of(AllFluids.CHOCOLATE.getSource(), 250)),
+					Step.PRESS
+			));
 		}
 	}
 
