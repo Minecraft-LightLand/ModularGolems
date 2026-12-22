@@ -18,6 +18,7 @@ import net.miauczel.legendary_monsters.util.EntityUtil;
 import net.miauczel.legendary_monsters.util.ParticleUtils;
 import dev.xkmc.modulargolems.init.ModularGolems;
 import dev.xkmc.modulargolems.compat.materials.legendarymonsters.armor.LMArmorEffects;
+import dev.xkmc.modulargolems.compat.materials.legendarymonsters.obliterator.ObliteratorLargeBombModifier;
 import dev.xkmc.modulargolems.compat.materials.legendarymonsters.armor.LMArmorHelper;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.common.GolemFormAppearance;
@@ -534,6 +535,10 @@ public class LMProxyImpl {
 		bomb.shoot(d0, d1 + d3 * 0.2, d2, 1.0f, (float) (14 - golem.level().getDifficulty().getId() * 4));
 		bomb.setOwner(golem);
 		golem.level().addFreshEntity(bomb);
+		// 同波次绑定：把这枚大弹记成这一批的第一个成员；它之后炸出的小弹由
+		// ObliteratorLargeBombModifier#tickBombWave 在出现时收进同一批。
+		if (golem instanceof AbstractGolemEntity<?, ?> ag)
+			ObliteratorLargeBombModifier.startBombWave(ag, bomb);
 	}
 
 	/** Boss state6/7 t17 的 DIMENSIONAL_SHOOT_CHARGE 蓄力音。 */

@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableMultimap;
 import dev.xkmc.l2damagetracker.init.L2DamageTracker;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.CataCompatRegistry;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.CataDispatch;
+import dev.xkmc.modulargolems.compat.materials.cataclysm.modifiers.AncientRemnantLeapModifier;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.modifiers.AncientRemnantSandstormGroup;
 import dev.xkmc.modulargolems.content.item.equipments.MetalGolemArmorItem;
 import dev.xkmc.modulargolems.init.data.MGLangData;
@@ -46,7 +47,7 @@ public class AncientMetalArmorItem extends MetalGolemArmorItem {
 						.withStyle(ChatFormatting.GOLD));
 			}
 			case LEGS -> {
-				list.add(MGLangData.ANCIENT_SHOCKWAVE_BOOST.get().withStyle(ChatFormatting.GOLD));
+				list.add(MGLangData.ANCIENT_SHOCKWAVE_BOOST.get(AncientRemnantLeapModifier.shockwaveRepeatPct()).withStyle(ChatFormatting.GOLD));
 				String pct = Math.round(CataArmorHelper.ANCIENT_LEGS_DAMAGE_BONUS * 100) + "%";
 				list.add(MGLangData.SKILL_DAMAGE_BOOST.get(pct,
 						CataArmorHelper.skillList(CataCompatRegistry.ANCIENT_RENANT_LEAP.get(),

@@ -75,7 +75,7 @@
 	"modifier.modulargolems.paladin_soul_blade": "堕魂之刃",
 	"modifier.modulargolems.paladin_soul_blade.desc": "对攻击的目标叠加碎魂效果。生命值低于上限的%s时额外附带流血效果",
 
-	"modulargolems.tooltip.legendary_monsters.obliterator_helmet": "湮灭炸弹会持续追踪目标攻击",
+	"modulargolems.tooltip.legendary_monsters.obliterator_helmet": "湮灭炸弹会持续追踪目标攻击，且造成的伤害无视目标无敌帧。目标被同波次的多个湮灭炸弹命中时，后续湮灭炸弹造成的伤害降低至%s",
 	"modulargolems.tooltip.legendary_monsters.cloud_chest": "%s可完全格挡伤害，随后向周围召唤烈波，召唤的烈波会追踪目标攻击",
 	"modulargolems.tooltip.legendary_monsters.paladin_helmet": "发射的%s会持续追踪目标攻击"
 }
