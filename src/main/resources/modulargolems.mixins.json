@@ -21,8 +21,10 @@
 		"compat.cataclysm.FlameStrikeExplodeMixin",
 		"compat.alexcaves.GumballEntityMixin",
 		"compat.cataclysm.IgnisExplosionMixin",
+		"compat.cataclysm.EarthQuakeKnockbackMixin",
 		"compat.alexcaves.SeekingArrowAllyMixin",
-		"compat.legendary.SoulTridentPillarExplosionMixin"
+		"compat.legendary.SoulTridentPillarExplosionMixin",
+		"compat.legendary.BombSyncIntervalMixin"
 	],
 	"client": [
 		"ScreenMixin",

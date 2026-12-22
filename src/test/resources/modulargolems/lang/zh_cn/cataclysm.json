@@ -11,7 +11,7 @@
   "modulargolems.tooltip.cataclysm.scylla_armor_spark": "+%s 电火花伤害",
   "modulargolems.tooltip.cataclysm.scylla_armor_slam_range": "+%s %s攻击范围，且造成的伤害无视目标无敌帧",
   "modulargolems.tooltip.cataclysm.ancient_armor_sandstorm": "+%s %s移动速度，%s和%s造成的伤害无视目标无敌帧",
-  "modulargolems.tooltip.cataclysm.ancient_armor_shockwave": "地震冲击波会追踪目标攻击",
+  "modulargolems.tooltip.cataclysm.ancient_armor_shockwave": "地震冲击波会追踪目标攻击，且造成的伤害无视目标无敌帧。目标被同波次的多个地震冲击波命中时，后续地震冲击波造成的伤害降低至%s",
   "modulargolems.tooltip.cataclysm.guardian_armor_rune_bypass": "技能召唤的虚空符文造成的伤害无视目标无敌帧",
   "modulargolems.tooltip.cataclysm.ignis_armor_fireball": "+%s %s伤害，且爆炸范围增加%s，并会持续追踪目标攻击",
   "modulargolems.tooltip.cataclysm.ignis_armor_charge": "+%s %s和%s伤害，烈焰轰击的持续时间增加%s",

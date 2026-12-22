@@ -72,7 +72,7 @@ public class LMArmorItem extends MetalGolemArmorItem {
 		switch (material) {
 			case "obliterator" -> {
 				if (getSlot() == EquipmentSlot.HEAD) {
-					list.add(MGLangData.LM_OBL_HEAD.get().withStyle(ChatFormatting.GOLD));
+					list.add(MGLangData.LM_OBL_HEAD.get(LMArmorEffects.obliteratorRepeatPct()).withStyle(ChatFormatting.GOLD));
 				} else if (getSlot() == EquipmentSlot.LEGS) {
 					list.add(MGLangData.SKILL_DAMAGE_BOOST.get(pct,
 							LMArmorHelper.skillList(LMCompatRegistry.OBLITERATOR_JUMP.get(),
