@@ -404,6 +404,11 @@ public class HumanoidGolemEntity extends SweepGolemEntity<HumanoidGolemEntity, H
 	}
 
 	@Override
+	public SoundEvent getSummonSound() {
+		return getSoundManager().getSummonSound();
+	}
+
+	@Override
 	public void playSound(SoundEvent soundEvent, float volume, float pitch) {
 		if (getSoundManager().playSound(this, soundEvent, volume, pitch)) return;
 		super.playSound(soundEvent, volume, pitch);

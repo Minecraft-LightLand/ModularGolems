@@ -407,6 +407,10 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	}
 
 	@ServerOnly
+	public SoundEvent getSummonSound() {
+		return GolemMiscs.GOLEM_SUMMON.get();
+	}
+
 	public ItemStack toItem(LivingEntity player) {
 		// 收回傀儡（空手右键 / 手杖 / 紧急逃生等）时给个吹气音。
 		if (!level().isClientSide) playSound(SoundEvents.PUFFER_FISH_BLOW_OUT, 1.0F, 1.0F);
