@@ -12,6 +12,11 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -46,8 +51,17 @@ public record MobSkinDispatch(
 	public synchronized static void register(
 			EntityRendererProvider.Context ctx, EntityType<?> type, ModelPart part, ResourceLocation texture,
 			Function<RenderLayerParent<HumanoidGolemEntity, HumanoidGolemModel>, RenderLayer<HumanoidGolemEntity, HumanoidGolemModel>>... layers) {
+		register(ctx, type, part, texture,
+				ctx.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR), ctx.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR), layers);
+	}
+
+	@SafeVarargs
+	public synchronized static void register(
+			EntityRendererProvider.Context ctx, EntityType<?> type, ModelPart part, ResourceLocation texture,
+			ModelPart innerArmor, ModelPart outerArmor,
+			Function<RenderLayerParent<HumanoidGolemEntity, HumanoidGolemModel>, RenderLayer<HumanoidGolemEntity, HumanoidGolemModel>>... layers) {
 		validatePart(part);
-		PlayerSkinRenderer ans = new PlayerSkinRenderer(ctx, part, false);
+		PlayerSkinRenderer ans = new PlayerSkinRenderer(ctx, part, false, innerArmor, outerArmor);
 		var clothes = new ArrayList<IMobCloth>();
 		for (var e : layers) {
 			var layer = e.apply(ans);
@@ -67,6 +81,14 @@ public record MobSkinDispatch(
 	public static final ResourceLocation PIGLIN = new ResourceLocation("textures/entity/piglin/piglin.png");
 	public static final ResourceLocation PIGLIN_BRUTE = new ResourceLocation("textures/entity/piglin/piglin_brute.png");
 	public static final ResourceLocation ZOMBIFIED_PIGLIN = new ResourceLocation("textures/entity/piglin/zombified_piglin.png");
+	public static final ResourceLocation VILLAGER = new ResourceLocation("textures/entity/villager/villager.png");
+	public static final ResourceLocation WANDERING_TRADER = new ResourceLocation("textures/entity/wandering_trader.png");
+	public static final ResourceLocation ZOMBIE_VILLAGER = new ResourceLocation("textures/entity/zombie_villager/zombie_villager.png");
+	public static final ResourceLocation WITCH = new ResourceLocation("textures/entity/witch.png");
+	public static final ResourceLocation PILLAGER = new ResourceLocation("textures/entity/illager/pillager.png");
+	public static final ResourceLocation VINDICATOR = new ResourceLocation("textures/entity/illager/vindicator.png");
+	public static final ResourceLocation EVOKER = new ResourceLocation("textures/entity/illager/evoker.png");
+	public static final ResourceLocation ILLUSIONER = new ResourceLocation("textures/entity/illager/illusioner.png");
 
 	public static void setup(EntityRendererProvider.Context ctx) {
 		register(ctx, EntityType.ZOMBIE, ctx.bakeLayer(ModelLayers.ZOMBIE), ZOMBIE);
@@ -82,6 +104,27 @@ public record MobSkinDispatch(
 		register(ctx, EntityType.PIGLIN, ctx.bakeLayer(ModelLayers.PIGLIN), PIGLIN);
 		register(ctx, EntityType.PIGLIN_BRUTE, ctx.bakeLayer(ModelLayers.PIGLIN_BRUTE), PIGLIN_BRUTE);
 		register(ctx, EntityType.ZOMBIFIED_PIGLIN, ctx.bakeLayer(ModelLayers.ZOMBIFIED_PIGLIN), ZOMBIFIED_PIGLIN);
+
+		// 村民系：原版骨架的双臂是合在一起的「抱臂」部件（arms），没有 left_arm / right_arm，
+		// 既摆不了臂，也没有攻击动作。这里用村民自己的手臂方块（贴图 44,22 的 4x8x4 盒子）
+		// 补出玩家骨架的 left_arm / right_arm，让它们像僵尸村民、掠夺者那样双臂展开、能挥臂。
+		ModelPart villagerPart = ctx.bakeLayer(ModelLayers.VILLAGER);
+		addSpreadArms(villagerPart, 64);
+		registerVillagerSkin(ctx, EntityType.VILLAGER, villagerPart, VILLAGER);
+		ModelPart traderPart = ctx.bakeLayer(ModelLayers.WANDERING_TRADER);
+		addSpreadArms(traderPart, 64);
+		registerVillagerSkin(ctx, EntityType.WANDERING_TRADER, traderPart, WANDERING_TRADER);
+		ModelPart witchPart = ctx.bakeLayer(ModelLayers.WITCH);
+		addSpreadArms(witchPart, 128);
+		registerVillagerSkin(ctx, EntityType.WITCH, witchPart, WITCH);
+
+		// 僵尸村民与灾厄村民本来就是双臂分开的骨架，但头都是 8x10x8 的高头，
+		// 盔甲要用僵尸村民那套（头顶对齐 -10），否则玩家盔甲的头盔会穿模。
+		registerVillagerSkin(ctx, EntityType.ZOMBIE_VILLAGER, ctx.bakeLayer(ModelLayers.ZOMBIE_VILLAGER), ZOMBIE_VILLAGER);
+		registerVillagerSkin(ctx, EntityType.PILLAGER, ctx.bakeLayer(ModelLayers.PILLAGER), PILLAGER);
+		registerVillagerSkin(ctx, EntityType.VINDICATOR, ctx.bakeLayer(ModelLayers.VINDICATOR), VINDICATOR);
+		registerVillagerSkin(ctx, EntityType.EVOKER, ctx.bakeLayer(ModelLayers.EVOKER), EVOKER);
+		registerVillagerSkin(ctx, EntityType.ILLUSIONER, ctx.bakeLayer(ModelLayers.ILLUSIONER), ILLUSIONER);
 
 	}
 
@@ -103,10 +146,50 @@ public record MobSkinDispatch(
 
 	private static void validateChild(ModelPart part, String child) {
 		if (part.hasChild(child)) return;
+		childrenOf(part).put(child, new ModelPart(List.of(), Map.of()));
+	}
+
+	/** 8x10x8 高头模型（村民系 / 灾厄村民）的盔甲层：借用僵尸村民那套头盒对齐的盔甲模型。 */
+	private static void registerVillagerSkin(EntityRendererProvider.Context ctx, EntityType<?> type, ModelPart part, ResourceLocation texture) {
+		register(ctx, type, part, texture,
+				ctx.bakeLayer(ModelLayers.ZOMBIE_VILLAGER_INNER_ARMOR),
+				ctx.bakeLayer(ModelLayers.ZOMBIE_VILLAGER_OUTER_ARMOR));
+	}
+
+	/**
+	 * 村民系（villager / wandering trader / witch）原版的双臂合在一个 arms 部件里，没有 left_arm / right_arm，
+	 * 既没有走路的摆臂也没有攻击动作。这里用村民手臂自己的贴图拼出玩家骨架的左右臂：
+	 * pivot 与玩家一致（∓5, 2, 0），高度 12，这样它们和僵尸村民、掠夺者一样双臂展开、能正常挥臂。
+	 * <p>
+	 * 不能直接照搬僵尸村民的 4x12x4：村民贴图在 44,22 只画了 8 像素高的上臂（34..37 整行透明），
+	 * 用 12 高会让下半截透明，看起来像断臂。所以拆成 4x8x4 + 4x4x4 两段：
+	 * 上段用 44,22 的原版上臂贴图，下段用原版抱臂时画在身前的那块手部贴图（40,38），
+	 * 4x4x4 的展开面正好落在 40..55 x 38..45 的手部像素上，六个面均不透明，
+	 * 视觉上就是袖子下面接了一只手，而不是把上臂纹理重复一遍。
+	 */
+	private static void addSpreadArms(ModelPart root, int textureHeight) {
+		MeshDefinition mesh = new MeshDefinition();
+		PartDefinition def = mesh.getRoot();
+		def.addOrReplaceChild("right_arm", CubeListBuilder.create()
+				.texOffs(44, 22).addBox(-3, -2, -2, 4, 8, 4)
+				.texOffs(40, 38).addBox(-3, 6, -2, 4, 4, 4),
+				PartPose.offset(-5, 2, 0));
+		def.addOrReplaceChild("left_arm", CubeListBuilder.create().mirror()
+				.texOffs(44, 22).addBox(-1, -2, -2, 4, 8, 4)
+				.texOffs(40, 38).addBox(-1, 6, -2, 4, 4, 4),
+				PartPose.offset(5, 2, 0));
+		// UV 按贴图实际高度归一化：女巫贴图是 64x128，用 64 会把手臂贴到错误的行上。
+		ModelPart arms = LayerDefinition.create(mesh, 64, textureHeight).bakeRoot();
+		childrenOf(root).put("left_arm", arms.getChild("left_arm"));
+		childrenOf(root).put("right_arm", arms.getChild("right_arm"));
+	}
+
+	/** ModelPart 的子部件默认是不可变表，补部件前要换成可写副本。 */
+	private static Map<String, ModelPart> childrenOf(ModelPart part) {
 		if (!(part.children instanceof Object2ObjectArrayMap)) {
 			part.children = new Object2ObjectArrayMap<>(part.children);
 		}
-		part.children.put(child, new ModelPart(List.of(), Map.of()));
+		return part.children;
 	}
 
 	private static HumanoidGolemModel make(EntityRendererProvider.Context ctx, ModelLayerLocation layer) {
