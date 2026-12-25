@@ -207,6 +207,11 @@ public class LMProxyImpl {
 		return golem instanceof AbstractGolemEntity<?, ?> ag ? LMArmorHelper.legsMult(ag, legsItem) : 1f;
 	}
 
+	/** 冲锋伤害倍率（含可选兼容模块注册的护甲加成，未安装时恒为 1）。 */
+	private static float chargeMult(LivingEntity golem) {
+		return golem instanceof AbstractGolemEntity<?, ?> ag ? ChargeHelper.chargeDamageMult(ag) : 1f;
+	}
+
 	public static void playAt(LivingEntity golem, SoundEvent sound, float vol, float pitch) {
 		golem.level().playSound(null, BlockPos.containing(golem.getX(), golem.getY(), golem.getZ()),
 				sound, SoundSource.NEUTRAL, vol, pitch);
@@ -355,7 +360,7 @@ public class LMProxyImpl {
 			double sx = golem.getX() + vecX * 2.0;
 			double sz = golem.getZ() + vecZ * 2.0;
 			TheObliteratorCloneWithArmsEntity clone = new TheObliteratorCloneWithArmsEntity(level, sx, floor, sz,
-					0.0f, 0, golem, 16.0f * mult, (float) target.getX(), (float) target.getY(), (float) target.getZ(),
+					0.0f, 0, golem, 16.0f * mult * chargeMult(golem), (float) target.getX(), (float) target.getY(), (float) target.getZ(),
 					anims[i], i == 2 ? 50 : 45);
 			level.addFreshEntity(clone);
 		}
@@ -365,7 +370,7 @@ public class LMProxyImpl {
 	/** 克隆爆发的收尾：冲锋撞到目标后的一记臂刃范围斩（Boss state24 tick100）。 */
 	public static void cloneBurstFinish(LivingEntity golem, int lv) {
 		if (golem.level().isClientSide) return;
-		areaAttack(golem, 5.0f, 215.0f, bossDamage(golem, lv, 20.0f) * legsMult(golem, LMCompatRegistry.OBLITERATOR_SHINGUARD.get()), 1.5f);
+		areaAttack(golem, 5.0f, 215.0f, bossDamage(golem, lv, 20.0f) * legsMult(golem, LMCompatRegistry.OBLITERATOR_SHINGUARD.get()) * chargeMult(golem), 1.5f);
 		playAt(golem, ModSounds.WEAPON_IMPACT.get(), 1.0f, 0.5f);
 	}
 
@@ -373,7 +378,7 @@ public class LMProxyImpl {
 	public static boolean cloneBurstChargeHit(LivingEntity golem, int lv, Vec3 dir) {
 		if (golem.level().isClientSide) return false;
 		if (!(golem instanceof AbstractGolemEntity<?, ?> ag)) return false;
-		float damage = bossDamage(golem, lv, 8.0f) * legsMult(golem, LMCompatRegistry.OBLITERATOR_SHINGUARD.get());
+		float damage = bossDamage(golem, lv, 8.0f) * legsMult(golem, LMCompatRegistry.OBLITERATOR_SHINGUARD.get()) * chargeMult(golem);
 		var src = golem.damageSources().mobAttack(golem);
 		boolean hit = false;
 		for (LivingEntity e : golem.level().getEntitiesOfClass(LivingEntity.class, golem.getBoundingBox().inflate(0.6))) {
@@ -1614,7 +1619,7 @@ public class LMProxyImpl {
 		double sx = golem.getX() + (double) vec * vecX + (double) f * offset + (double) Mth.cos(yawRadians) * d2;
 		double sz = golem.getZ() + (double) vec * vecZ + (double) f1 * offset + (double) Mth.sin(yawRadians) * d2;
 		double sy = paladinFloorY(level, sx, groundY(golem, 32) + 1.0, sz, standingOnY);
-		level.addFreshEntity(new SoulPillarEntity(level, sx, sy, sz, yawRadians, 0, golem, 20, bossDamage(golem, lv, 8.0f) * paladinLegsMult(golem), paladinPhaseTwo(golem)));
+		level.addFreshEntity(new SoulPillarEntity(level, sx, sy, sz, yawRadians, 0, golem, 20, bossDamage(golem, lv, 8.0f) * paladinLegsMult(golem) * chargeMult(golem), paladinPhaseTwo(golem)));
 	}
 
 	/**
@@ -1631,7 +1636,7 @@ public class LMProxyImpl {
 	public static void paladinRollSlash(LivingEntity golem, int lv) {
 		if (golem.level().isClientSide) return;
 		paladinSweepFx(golem, true, 2.0f);
-		for (LivingEntity hit : areaAttack(golem, 5.0f, 360.0f, bossDamage(golem, lv, 17.0f) * paladinLegsMult(golem), 1.0f)) {
+		for (LivingEntity hit : areaAttack(golem, 5.0f, 360.0f, bossDamage(golem, lv, 17.0f) * paladinLegsMult(golem) * chargeMult(golem), 1.0f)) {
 			paladinSoulFracture(hit, SOUL_FRACTURE_MAX);
 			paladinBreakArmor(hit, 1);
 		}

@@ -138,7 +138,8 @@ public class PaladinRollSlashAttackGoal extends BaseChargeGoal {
 		AABB aabb = golem.getBoundingBox().inflate(0.5);
 		// 堕魂护腿：翻滚斩撞体伤害 +50%
 		float atk = (float) golem.getAttributeValue(Attributes.ATTACK_DAMAGE)
-				* LMArmorHelper.legsMult(golem, LMCompatRegistry.PALADIN_SHINGUARD.get());
+				* LMArmorHelper.legsMult(golem, LMCompatRegistry.PALADIN_SHINGUARD.get())
+				* chargeDamageMult(golem);
 		for (var e : golem.level().getEntitiesOfClass(LivingEntity.class, aabb)) {
 			if (!GolemTargetUtil.canTarget(golem, e)) continue;
 			if (e.hurt(golem.damageSources().mobAttack(golem), atk)) {

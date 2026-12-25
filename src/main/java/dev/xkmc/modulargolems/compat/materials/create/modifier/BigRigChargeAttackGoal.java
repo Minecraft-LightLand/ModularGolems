@@ -6,10 +6,8 @@ import dev.xkmc.modulargolems.content.modifier.special.ICooldownSkill;
 
 import dev.xkmc.modulargolems.util.GolemCombatHelper;
 import com.simibubi.create.AllSoundEvents;
-import dev.xkmc.modulargolems.compat.materials.cataclysm.CataCompatRegistry;
 import dev.xkmc.modulargolems.compat.materials.create.CreateCompatRegistry;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
-import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.content.modifier.special.ChargeHelper;
 import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
 import dev.xkmc.modulargolems.util.GolemTargetUtil;
@@ -17,7 +15,6 @@ import dev.xkmc.modulargolems.init.registrate.GolemTypes;
 import dev.xkmc.modulargolems.util.SkillSound;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -127,9 +124,7 @@ public class BigRigChargeAttackGoal extends BaseChargeGoal {
 		float size = (float) golem.getAttributeValue(GolemTypes.GOLEM_SIZE.get());
 		float speed = (float) golem.getAttributeValue(Attributes.MOVEMENT_SPEED);
 		float dmg = atk * size * speed;
-		float bonus = 1F;
-		if (golem.getItemBySlot(EquipmentSlot.CHEST).is(CataCompatRegistry.MONSTROSITY_CHESTPLATE.get()))
-			bonus += MGConfig.COMMON.monstrosityChargeBonus.get().floatValue();
+		float bonus = chargeDamageMult(golem);
 		AABB aabb = golem.getBoundingBox().inflate(0.5);
 		for (var e : golem.level().getEntitiesOfClass(LivingEntity.class, aabb)) {
 			if (!GolemTargetUtil.canTarget(golem, e)) continue;

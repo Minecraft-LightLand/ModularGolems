@@ -5,14 +5,11 @@ import dev.xkmc.modulargolems.content.modifier.special.BaseChargeGoal;
 
 import dev.xkmc.modulargolems.content.modifier.special.ICooldownSkill;
 
-import dev.xkmc.modulargolems.compat.materials.cataclysm.CataCompatRegistry;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
-import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.content.modifier.special.ChargeHelper;
 import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
 import dev.xkmc.modulargolems.util.GolemTargetUtil;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -128,9 +125,7 @@ public class PoseidonRiptideChargeAttackGoal extends BaseChargeGoal {
 			return;
 		}
 		float atk = (float) golem.getAttributeValue(Attributes.ATTACK_DAMAGE);
-		float bonus = 1F;
-		if (golem.getItemBySlot(EquipmentSlot.CHEST).is(CataCompatRegistry.MONSTROSITY_CHESTPLATE.get()))
-			bonus += MGConfig.COMMON.monstrosityChargeBonus.get().floatValue();
+		float bonus = chargeDamageMult(golem);
 		AABB aabb = golem.getBoundingBox().inflate(0.5);
 		for (var e : golem.level().getEntitiesOfClass(LivingEntity.class, aabb)) {
 			if (!GolemTargetUtil.canTarget(golem, e)) continue;

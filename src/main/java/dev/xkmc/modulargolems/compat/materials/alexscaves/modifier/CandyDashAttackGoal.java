@@ -4,14 +4,11 @@ import dev.xkmc.modulargolems.content.modifier.special.BaseChargeGoal;
 
 import dev.xkmc.modulargolems.util.GolemCombatHelper;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
-import dev.xkmc.modulargolems.compat.materials.cataclysm.CataCompatRegistry;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.special.ChargeHelper;
 import dev.xkmc.modulargolems.util.GolemTargetUtil;
 import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
-import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.util.SkillSound;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -108,9 +105,7 @@ public class CandyDashAttackGoal extends BaseChargeGoal {
 			this.blocked = true;
 			return;
 		}
-		float bonus = 1F;
-		if (golem.getItemBySlot(EquipmentSlot.CHEST).is(CataCompatRegistry.MONSTROSITY_CHESTPLATE.get()))
-			bonus += MGConfig.COMMON.monstrosityChargeBonus.get().floatValue();
+		float bonus = chargeDamageMult(golem);
 		Vec3 focal = CandyDashModifier.focalPoint(golem, dir);
 		AABB aabb = golem.getBoundingBox().inflate(3.5D);
 		var src = golem.damageSources().mobAttack(golem);

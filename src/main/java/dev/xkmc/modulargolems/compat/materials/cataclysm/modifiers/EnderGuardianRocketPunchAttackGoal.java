@@ -129,11 +129,9 @@ public class EnderGuardianRocketPunchAttackGoal extends BaseChargeGoal {
 		for (var e : golem.level().getEntitiesOfClass(LivingEntity.class, aabb)) {
 			if (!GolemTargetUtil.canTarget(golem, e)) continue;
 			float dmg = atk * 1.1f + Math.min(atk * 1.1f, e.getMaxHealth() * 0.05f);
-			float bonus = 1F;
+			float bonus = chargeDamageMult(golem);
 			if (CataArmorHelper.guardianLegs(golem))
 				bonus += MGConfig.COMMON.gravityChargeArmorBonus.get().floatValue();
-			if (CataArmorHelper.monstrosityChest(golem))
-				bonus += MGConfig.COMMON.monstrosityChargeBonus.get().floatValue();
 			boolean chargeHit = GolemCombatHelper.meleeHit(golem, e, golem.damageSources().mobAttack(golem), dmg * bonus);
 			if (chargeHit) {
 				ChargeHelper.pushChargeTarget(golem, e, dir);
