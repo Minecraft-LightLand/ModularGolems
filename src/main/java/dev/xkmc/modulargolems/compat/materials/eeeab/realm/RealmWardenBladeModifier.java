@@ -33,8 +33,8 @@ public class RealmWardenBladeModifier extends GolemModifier {
 	public static final float ELECTRIFIED_PER_LAYER = 0.05F;
 	public static final float ELECTRIFIED_CAP = 0.5F;
 
-	public RealmWardenBladeModifier() {
-		super(StatFilterType.ATTACK, 2);
+	public RealmWardenBladeModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

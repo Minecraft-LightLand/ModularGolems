@@ -18,8 +18,8 @@ public class FieryModifier extends GolemModifier {
 		return (float) (double) MGConfig.COMMON.fieryDamageFactor.get();
 	}
 
-	public FieryModifier() {
-		super(StatFilterType.ATTACK, MAX_LEVEL);
+	public FieryModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	public List<MutableComponent> getDetail(int v) {

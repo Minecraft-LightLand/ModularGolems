@@ -14,8 +14,8 @@ import java.util.List;
 
 public class FastBowModifier extends GolemModifier {
 
-	public FastBowModifier() {
-		super(StatFilterType.ATTACK, 4);
+	public FastBowModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

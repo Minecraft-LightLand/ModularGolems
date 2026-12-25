@@ -8,8 +8,8 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
 
 public class LightningDragonAttackModifier extends GolemModifier {
 
-	public LightningDragonAttackModifier() {
-		super(StatFilterType.ATTACK, 5);
+	public LightningDragonAttackModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

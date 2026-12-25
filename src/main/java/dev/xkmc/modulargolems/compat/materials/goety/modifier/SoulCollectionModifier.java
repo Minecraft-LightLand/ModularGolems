@@ -11,8 +11,8 @@ import net.minecraftforge.event.entity.living.LivingDeathEvent;
 
 public class SoulCollectionModifier extends GolemModifier {
 
-	public SoulCollectionModifier() {
-		super(StatFilterType.ATTACK, 4);
+	public SoulCollectionModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

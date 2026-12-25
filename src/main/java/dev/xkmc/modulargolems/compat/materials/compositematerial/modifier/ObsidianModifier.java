@@ -13,8 +13,8 @@ import java.util.List;
 
 public class ObsidianModifier extends GolemModifier {
 
-	public ObsidianModifier() {
-		super(StatFilterType.MASS, 5);
+	public ObsidianModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

@@ -77,8 +77,8 @@ public class AnnihilationMissileModifier extends GolemModifier {
 	private static final ResourceKey<DamageType> OVERLOAD_EXPLODE =
 			ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(EEEABDispatch.MODID, "overload_explode"));
 
-	public AnnihilationMissileModifier() {
-		super(StatFilterType.ATTACK, 3);
+	public AnnihilationMissileModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

@@ -18,8 +18,8 @@ import java.util.stream.IntStream;
 
 public class EtheriteModifier extends GolemModifier {
 
-	public EtheriteModifier() {
-		super(StatFilterType.MASS, 4);
+	public EtheriteModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

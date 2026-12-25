@@ -12,8 +12,8 @@ import java.util.List;
 
 public class TFHealingModifier extends GolemModifier {
 
-	public TFHealingModifier() {
-		super(StatFilterType.HEALTH, MAX_LEVEL);
+	public TFHealingModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

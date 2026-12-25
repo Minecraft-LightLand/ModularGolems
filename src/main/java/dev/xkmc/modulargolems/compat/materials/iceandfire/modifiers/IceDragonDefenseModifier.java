@@ -9,8 +9,8 @@ import net.minecraftforge.event.entity.living.LivingDamageEvent;
 
 public class IceDragonDefenseModifier extends GolemModifier {
 
-	public IceDragonDefenseModifier() {
-		super(StatFilterType.HEALTH, 5);
+	public IceDragonDefenseModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

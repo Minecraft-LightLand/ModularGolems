@@ -30,8 +30,8 @@ public class AnnihilatorLaserModifier extends GolemModifier {
 		return Math.max(1, COOLDOWN >> (lv - 1));
 	}
 
-	public AnnihilatorLaserModifier() {
-		super(StatFilterType.HEAD, 1);
+	public AnnihilatorLaserModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

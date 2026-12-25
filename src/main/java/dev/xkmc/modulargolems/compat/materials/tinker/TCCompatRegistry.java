@@ -16,6 +16,7 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraftforge.fml.ModList;
 
 import static dev.xkmc.modulargolems.init.registrate.GolemModifiers.reg;
+import dev.xkmc.modulargolems.content.core.StatFilterType;
 
 public class TCCompatRegistry {
 
@@ -27,9 +28,9 @@ public class TCCompatRegistry {
 	public static final RegistryEntry<HepatizonDefenseEffect> EFF_HEPATIZON;
 
 	static {
-		MANYULLYN_ATTACK = reg("manyullyn_attack", ManyullynAttackModifier::new, "Increase golem attack temporarily after inflicting damage");
-		MANYULLYN_DEFENSE = reg("manyullyn_defense", ManyullynDefenseModifier::new, "Increase golem attack temporarily after taking damage");
-		HEPATIZON_DEFENSE = reg("hepatizon_defense", HepatizonDefenseModifier::new, "Golem takes less damage temporarily after taking damage");
+		MANYULLYN_ATTACK = reg("manyullyn_attack", () -> new ManyullynAttackModifier(StatFilterType.ATTACK, 5), "Increase golem attack temporarily after inflicting damage");
+		MANYULLYN_DEFENSE = reg("manyullyn_defense", () -> new ManyullynDefenseModifier(StatFilterType.HEALTH, 5), "Increase golem attack temporarily after taking damage");
+		HEPATIZON_DEFENSE = reg("hepatizon_defense", () -> new HepatizonDefenseModifier(StatFilterType.HEALTH, 5), "Golem takes less damage temporarily after taking damage");
 
 		EFF_MANYULLYN = genEffect("manyullyn_effect", () -> new ManyullynEffect(MobEffectCategory.BENEFICIAL, 0xffffffff),
 				"Increase golem attack damage");

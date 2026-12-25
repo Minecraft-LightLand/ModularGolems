@@ -8,8 +8,8 @@ import java.util.function.Consumer;
 
 public class ChocoModifier extends GolemModifier {
 
-	public ChocoModifier() {
-		super(StatFilterType.HEAD, 1);
+	public ChocoModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

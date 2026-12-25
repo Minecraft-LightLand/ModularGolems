@@ -12,8 +12,8 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
 
 public class HepatizonDefenseModifier extends GolemModifier {
 
-	public HepatizonDefenseModifier() {
-		super(StatFilterType.HEALTH, 5);
+	public HepatizonDefenseModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

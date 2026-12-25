@@ -13,8 +13,8 @@ import java.util.List;
 
 public class ManaBoostModifier extends ManaModifier {
 
-	public ManaBoostModifier() {
-		super(StatFilterType.ATTACK, MAX_LEVEL);
+	public ManaBoostModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

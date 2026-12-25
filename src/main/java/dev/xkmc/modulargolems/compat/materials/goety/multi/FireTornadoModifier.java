@@ -12,8 +12,17 @@ import java.util.function.BiConsumer;
 
 public class FireTornadoModifier extends GolemModifier implements IApostleModifier {
 
-	public FireTornadoModifier() {
-		super(StatFilterType.MASS, 5);
+	/** 施放冷却（tick）。 */
+	public static final int COOLDOWN = 200;
+	/** 施放距离下限（格）；0 表示不限制。 */
+	public static final int MIN_RANGE = 0;
+	/** 施放距离上限（格），随等级增加。 */
+	public static int maxRange(int lv) {
+		return 16 + lv * 2;
+	}
+
+	public FireTornadoModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

@@ -11,8 +11,8 @@ import java.util.List;
 
 public class MechMobileModifier extends GolemModifier {
 
-	public MechMobileModifier() {
-		super(StatFilterType.MOVEMENT, 5);
+	public MechMobileModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	public List<MutableComponent> getDetail(int v) {

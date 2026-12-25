@@ -14,8 +14,8 @@ import java.util.List;
 
 public class CoatingModifier extends GolemModifier {
 
-	public CoatingModifier() {
-		super(StatFilterType.MASS, 5);
+	public CoatingModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	public List<MutableComponent> getDetail(int v) {

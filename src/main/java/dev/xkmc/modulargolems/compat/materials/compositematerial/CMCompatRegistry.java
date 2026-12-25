@@ -28,7 +28,7 @@ public class CMCompatRegistry {
 				"Dungeon Absorption", "Direct attacks heal for %s of damage dealt");
 		DUNGEON_LINK = reg("dungeon_link", () -> new DungeonHealModifier(StatFilterType.HEALTH, 5),
 				"Dungeon Link", "Non-repair healing effects also restore %s of the amount to the player");
-		OBSIDIAN = reg("obsidian", ObsidianModifier::new,
+		OBSIDIAN = reg("obsidian", () -> new ObsidianModifier(StatFilterType.MASS, 5),
 				"Obsidian", "Reduces final damage taken by %s");
 		PRIMITIVE_BLAST = reg("primitive_blast", () -> new PrimitiveBlastModifier(StatFilterType.ATTACK, 5),
 				"Primitive Blast", "Increases damage by %s of max health");
@@ -38,7 +38,7 @@ public class CMCompatRegistry {
 				"Resonant Attack", "Golem damage deals additional %2$s magic damage to all other targets of same type within %1$s blocks.");
 		RESONANT_HEAL = reg("resonant_heal", () -> new ResonantHealModifier(StatFilterType.HEALTH, 5),
 				"Resonant Heal", "Non-repair Therapy heals allies with the same trait within %2$s tiles for %1$s HP per target's trait level.");
-		ETHERTITE_PLATING = multilinereg("etherite_plating", EtheriteModifier::new,
+		ETHERTITE_PLATING = multilinereg("etherite_plating", () -> new EtheriteModifier(StatFilterType.MASS, 4),
 				"Etherite Plating", "According to the level, the following effects are provided:",
 				"- Immune to projectile damage",
 				"- Immune to conventional debuffs",

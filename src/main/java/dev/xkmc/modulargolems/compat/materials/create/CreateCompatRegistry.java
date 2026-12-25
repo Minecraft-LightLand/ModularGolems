@@ -51,14 +51,14 @@ public class CreateCompatRegistry {
 	public static final TagKey<Item> CARDBOARD = ItemTags.create(ModularGolems.loc("cardboard"));
 
 	static {
-		COATING = reg("coating", CoatingModifier::new, "Reduce damage taken by %s");
+		COATING = reg("coating", () -> new CoatingModifier(StatFilterType.MASS, 5), "Reduce damage taken by %s");
 		PUSH = reg("push", () -> new AttributeGolemModifier(1,
 				new AttributeGolemModifier.AttrEntry(GolemTypes.STAT_ATKKB, () -> 2)
 		)).register();
-		CHOCO = reg("choco_body", ChocoModifier::new, "Reforge: Consumes body material to repair itself at the cost of max health. Consumption be restored with ingot.");
-		BODY = reg("mechanical_engine", MechBodyModifier::new, "Consumes fuels to power the golem up.");
-		MOBILE = reg("mechanical_mobility", MechMobileModifier::new, "When burning fuels, increase speed by %s");
-		FORCE = reg("mechanical_force", MechForceModifier::new, "When burning fuels, increase attack damage by %s");
+		CHOCO = reg("choco_body", () -> new ChocoModifier(StatFilterType.HEAD, 1), "Reforge: Consumes body material to repair itself at the cost of max health. Consumption be restored with ingot.");
+		BODY = reg("mechanical_engine", () -> new MechBodyModifier(StatFilterType.HEAD, 1), "Consumes fuels to power the golem up.");
+		MOBILE = reg("mechanical_mobility", () -> new MechMobileModifier(StatFilterType.MOVEMENT, 5), "When burning fuels, increase speed by %s");
+		FORCE = reg("mechanical_force", () -> new MechForceModifier(StatFilterType.ATTACK, 5), "When burning fuels, increase attack damage by %s");
 		BIG_RIG_CHARGE = reg("big_rig_charge", () -> new BigRigChargeModifier(StatFilterType.HEAD, 1),
 				"Big Rig Rider", "Charge toward a distant target, damaging all targets in the path. Damage taken is reduced by %s while charging. Damage scales with the golem's attack, size and speed. When burning fuels, skill cooldown is halved.");
 		UP_COATING = regModUpgrade("coating", () -> COATING, CreateDispatch.MODID).lang("Zinc Upgrade").register();

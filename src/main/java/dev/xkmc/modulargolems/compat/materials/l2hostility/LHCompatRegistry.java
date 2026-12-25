@@ -61,9 +61,9 @@ public class LHCompatRegistry {
 		LH_REFLECTIVE = GolemModifiers.reg("hostility_reflect", () -> new ReflectiveModifier(StatFilterType.HEALTH, 5),
 				"Hostility Modifier: Reflective", null);
 
-		LH_ADAPTIVE = GolemModifiers.reg("hostility_adaptive", AdaptiveModifier::new,
+		LH_ADAPTIVE = GolemModifiers.reg("hostility_adaptive", () -> new AdaptiveModifier(StatFilterType.HEALTH, 4),
 				"Hostility Modifier: Adaptive", null);
-		LH_DISPELL = GolemModifiers.reg("hostility_dispell", DispellModifier::new,
+		LH_DISPELL = GolemModifiers.reg("hostility_dispell", () -> new DispellModifier(StatFilterType.ATTACK, 4),
 				"Hostility Modifier: Dispell", null);
 
 		CORE = GolemItems.regModUpgrade("hostility_core", () -> LH_CORE, L2Hostility.MODID).lang("Hostility Core").register();

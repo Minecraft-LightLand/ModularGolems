@@ -24,8 +24,8 @@ public class PoseidonRiptideModifier extends GolemModifier implements ChargeHelp
 	/** 单次冲锋最长持续 tick。 */
 	public static final int MAX_TICKS = 60;
 
-	public PoseidonRiptideModifier() {
-		super(StatFilterType.HEAD, 1);
+	public PoseidonRiptideModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

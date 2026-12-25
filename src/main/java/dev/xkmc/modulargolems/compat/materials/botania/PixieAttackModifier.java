@@ -17,8 +17,8 @@ import java.util.List;
 
 public class PixieAttackModifier extends GolemModifier {
 
-	public PixieAttackModifier() {
-		super(StatFilterType.ATTACK, MAX_LEVEL);
+	public PixieAttackModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

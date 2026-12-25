@@ -7,8 +7,8 @@ import net.minecraftforge.event.entity.living.LivingAttackEvent;
 
 public class CooldownBypassModifier extends GolemModifier {
 
-	public CooldownBypassModifier() {
-		super(StatFilterType.ATTACK, 4);
+	public CooldownBypassModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

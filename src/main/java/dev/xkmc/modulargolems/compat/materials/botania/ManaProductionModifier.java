@@ -11,8 +11,8 @@ import java.util.List;
 
 public class ManaProductionModifier extends ManaModifier {
 
-	public ManaProductionModifier() {
-		super(StatFilterType.HEALTH, MAX_LEVEL);
+	public ManaProductionModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

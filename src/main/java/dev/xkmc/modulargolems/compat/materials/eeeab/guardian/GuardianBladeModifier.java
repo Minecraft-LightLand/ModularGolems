@@ -20,8 +20,8 @@ public class GuardianBladeModifier extends GolemModifier {	public static final i
 	}
 
 
-	public GuardianBladeModifier() {
-		super(StatFilterType.ATTACK, 3);
+	public GuardianBladeModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

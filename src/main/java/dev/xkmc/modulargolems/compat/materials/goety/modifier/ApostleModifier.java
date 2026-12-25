@@ -8,8 +8,8 @@ import java.util.List;
 
 public class ApostleModifier extends GolemModifier {
 
-	public ApostleModifier() {
-		super(StatFilterType.HEAD, 1);
+	public ApostleModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

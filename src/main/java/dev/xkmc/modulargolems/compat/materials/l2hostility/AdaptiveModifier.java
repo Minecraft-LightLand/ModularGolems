@@ -24,8 +24,8 @@ public class AdaptiveModifier extends GolemModifier {
 
 	private static final String KEY = "LHGolemAdaptiveData";
 
-	public AdaptiveModifier() {
-		super(StatFilterType.HEALTH, 4);
+	public AdaptiveModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

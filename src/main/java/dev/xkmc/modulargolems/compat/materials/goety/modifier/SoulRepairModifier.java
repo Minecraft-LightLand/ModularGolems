@@ -13,8 +13,8 @@ import net.minecraft.world.item.ItemStack;
 
 public class SoulRepairModifier extends GolemModifier {
 
-	public SoulRepairModifier() {
-		super(StatFilterType.MASS, 10);
+	public SoulRepairModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

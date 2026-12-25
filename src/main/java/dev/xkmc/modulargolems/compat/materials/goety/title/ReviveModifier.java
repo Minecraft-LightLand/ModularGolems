@@ -12,8 +12,8 @@ import java.util.function.Consumer;
 
 public class ReviveModifier extends GolemModifier {
 
-	public ReviveModifier() {
-		super(StatFilterType.HEAD, 1);
+	public ReviveModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

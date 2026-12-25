@@ -13,7 +13,7 @@ import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
 public class HellBoltAttackGoal extends BurstRangedGoal implements IApostleGoal {
 
 	public HellBoltAttackGoal(AbstractGolemEntity<?, ?> golem, int lv) {
-		super(100, 0, 35, golem, lv);
+		super(HellBoltModifier.COOLDOWN, HellBoltModifier.MIN_RANGE, HellBoltModifier.MAX_RANGE, golem, lv);
 		useMultiTargetSemantics();
 	}
 
@@ -24,7 +24,7 @@ public class HellBoltAttackGoal extends BurstRangedGoal implements IApostleGoal 
 
 	@Override
 	protected double searchRange() {
-		return 35;
+		return HellBoltModifier.MAX_RANGE;
 	}
 
 	@Override

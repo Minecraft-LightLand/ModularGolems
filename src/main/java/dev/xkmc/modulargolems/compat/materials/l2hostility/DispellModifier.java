@@ -22,8 +22,8 @@ import java.util.List;
 
 public class DispellModifier extends GolemModifier {
 
-	public DispellModifier() {
-		super(StatFilterType.ATTACK, 4);
+	public DispellModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

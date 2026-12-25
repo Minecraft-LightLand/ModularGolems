@@ -18,8 +18,8 @@ public class ManaMendingModifier extends ManaModifier {
 	 */
 	public static final double HEAL_STEP = 1d;
 
-	public ManaMendingModifier() {
-		super(StatFilterType.HEALTH, MAX_LEVEL);
+	public ManaMendingModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override
