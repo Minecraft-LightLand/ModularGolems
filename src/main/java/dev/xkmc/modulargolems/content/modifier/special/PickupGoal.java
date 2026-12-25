@@ -2,6 +2,8 @@ package dev.xkmc.modulargolems.content.modifier.special;
 
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.common.GolemFlags;
+import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
+import dev.xkmc.modulargolems.content.entity.humanoid.sound.MaidSoundManager;
 import dev.xkmc.modulargolems.content.entity.mode.GolemModes;
 import dev.xkmc.modulargolems.events.event.GolemHandleExpEvent;
 import dev.xkmc.modulargolems.events.event.GolemHandleItemEvent;
@@ -40,6 +42,7 @@ public class PickupGoal extends Goal {
 
 	private int delay = 0;
 	private int destroyItemCount = 0, destroyExpCount = 0;
+	private int pickupSoundCount = 0;
 	private BlockEntity target;
 
 	public PickupGoal(AbstractGolemEntity<?, ?> golem, int lv) {
@@ -77,6 +80,12 @@ public class PickupGoal extends Goal {
 				}
 			}
 			handleLeftoverItem(item, player);
+			if (item.isRemoved()) pickupSoundCount++;
+		}
+		if (pickupSoundCount >= 5) {
+			pickupSoundCount = 0;
+			if (golem instanceof HumanoidGolemEntity human)
+				MaidSoundManager.playMaidSound(human, MaidSoundManager.MaidSound.ITEM_GET);
 		}
 		if (destroyItemCount > 0) {
 			if (player != null) {

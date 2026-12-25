@@ -1,6 +1,8 @@
 package dev.xkmc.modulargolems.content.modifier.special;
 
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
+import dev.xkmc.modulargolems.content.entity.humanoid.sound.MaidSoundManager;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 
@@ -22,6 +24,8 @@ public abstract class BaseRangedAttackGoal extends Goal implements ICooldownSkil
 	private boolean lock;
 	private BackstepHelper step;
 	private boolean backstepped;
+	/** 本次施放是否已经播过施放语音，避免多段施放期间每 tick 重复触发。 */
+	private boolean castSoundFired;
 	/**
 	 * 最后一次有效的目标。
 	 * <p>
@@ -87,6 +91,7 @@ public abstract class BaseRangedAttackGoal extends Goal implements ICooldownSkil
 		backstepped = false;
 		lock = false;
 		lastTarget = null;
+		castSoundFired = false;
 	}
 
 	/**
@@ -143,16 +148,25 @@ public abstract class BaseRangedAttackGoal extends Goal implements ICooldownSkil
 			if (!backstepped && (le != null && le.isAlive()) && beginBackstep(le)) {
 				backstepped = true;
 				lock = true;
-			} else if (performAttack(target)) {
-				// only a completed attack clears the mark. A goal that reports false is still part way
-				// through a burst, and letting it leap again would interrupt the shots it is sending.
-				backstepped = false;
-				this.attackTime = time + getWaitTime();
-				lock = false;
-				golem.specialAttackCoolDown = 20;
 			} else {
-				lock = true;
-				golem.specialAttackCoolDown = 20;
+				// 技能真正开始出手的那一 tick 播一次施放语音；多段施放（齐射、连踏、蓄力、
+				// 光束）期间 castSoundFired 不会重置，不会重复。节流仍在 playMaidSound 内部。
+				if (!castSoundFired) {
+					castSoundFired = true;
+					playCastSound();
+				}
+				if (performAttack(target)) {
+					// only a completed attack clears the mark. A goal that reports false is still part way
+					// through a burst, and letting it leap again would interrupt the shots it is sending.
+					backstepped = false;
+					castSoundFired = false;
+					this.attackTime = time + getWaitTime();
+					lock = false;
+					golem.specialAttackCoolDown = 20;
+				} else {
+					lock = true;
+					golem.specialAttackCoolDown = 20;
+				}
 			}
 		}
 		super.tick();
@@ -215,6 +229,19 @@ public abstract class BaseRangedAttackGoal extends Goal implements ICooldownSkil
 		if (name.endsWith("AttackGoal")) name = name.substring(0, name.length() - "AttackGoal".length());
 		else if (name.endsWith("Goal")) name = name.substring(0, name.length() - "Goal".length());
 		return name.replaceAll("([a-z])([A-Z])", "$1 $2");
+	}
+
+	/**
+	 * 技能出手时的语音：只在启用了女仆音效的人形傀儡上播，走「弹幕攻击」那一条。
+	 * <p>
+	 * 各类远程技能（激光 / 蓄力 / 齐射 / 踏地…）都派生自本类，统一在
+	 * {@link #tick()} 里真正进入施放的那一 tick 触发，不需要每个 Goal 各自挂钩。
+	 */
+	protected void playCastSound() {
+		if (golem instanceof HumanoidGolemEntity human) {
+			human.markCombatActivity();
+			MaidSoundManager.playMaidSound(human, MaidSoundManager.MaidSound.DANMAKU_ATTACK);
+		}
 	}
 
 	protected abstract boolean performAttack(LivingEntity target);

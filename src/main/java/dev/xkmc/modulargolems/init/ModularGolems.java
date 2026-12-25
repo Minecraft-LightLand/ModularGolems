@@ -10,6 +10,7 @@ import dev.xkmc.l2library.serial.config.PacketHandlerWithConfig;
 import dev.xkmc.l2screentracker.click.quickaccess.DefaultQuickAccessActions;
 import dev.xkmc.modulargolems.compat.curio.CurioCompatRegistry;
 import dev.xkmc.modulargolems.compat.curio.OpenItemCurioMenuToServer;
+import dev.xkmc.modulargolems.compat.maid.MaidSoundToClient;
 import dev.xkmc.modulargolems.compat.maid.SetMaidModelToServer;
 import dev.xkmc.modulargolems.compat.materials.common.CompatManager;
 import dev.xkmc.modulargolems.content.capability.*;
@@ -94,6 +95,7 @@ public class ModularGolems {
 			e -> e.create(DogSkillToServer.class, NetworkDirection.PLAY_TO_SERVER),
 			e -> e.create(GolemSetModeToServer.class, NetworkDirection.PLAY_TO_SERVER),
 			e -> e.create(SetMaidModelToServer.class, NetworkDirection.PLAY_TO_SERVER),
+			e -> e.create(MaidSoundToClient.class, NetworkDirection.PLAY_TO_CLIENT),
 			e -> e.create(SetPlayerSkinToServer.class, NetworkDirection.PLAY_TO_SERVER),
 			e -> e.create(GolemSkillCDToClient.class, NetworkDirection.PLAY_TO_CLIENT),
 			e -> e.create(GolemSkillCDRequest.class, NetworkDirection.PLAY_TO_SERVER),

@@ -3,6 +3,7 @@ package dev.xkmc.modulargolems.compat.maid;
 import com.github.tartaricacid.touhoulittlemaid.client.gui.entity.model.AbstractModelGui;
 import com.github.tartaricacid.touhoulittlemaid.client.resource.CustomPackLoader;
 import com.github.tartaricacid.touhoulittlemaid.client.resource.pojo.MaidModelInfo;
+import com.github.tartaricacid.touhoulittlemaid.entity.passive.DefaultMaidSoundPack;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import com.github.tartaricacid.touhoulittlemaid.util.EntityCacheUtil;
 import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
@@ -71,7 +72,11 @@ public class GolemMaidModelGui extends AbstractModelGui<HumanoidGolemEntity, Mai
 		if (info.getEasterEgg() == null) {
 			String modelId = info.getModelId().toString();
 			String soundPackId = info.getUseSoundPackId();
-			if (soundPackId == null) soundPackId = "";
+			if (soundPackId == null || soundPackId.isEmpty()) {
+				// 和女仆生成时一样：模型没指定音效包就随机挑一个默认的
+				soundPackId = golem.getSoundPackId().isEmpty()
+						? DefaultMaidSoundPack.getInitSoundPackId() : golem.getSoundPackId();
+			}
 			ModularGolems.HANDLER.toServer(SetMaidModelToServer.of(golem.getId(), modelId, soundPackId));
 			if (minecraft != null && minecraft.player != null) {
 				golem.setMaidModelId(modelId);

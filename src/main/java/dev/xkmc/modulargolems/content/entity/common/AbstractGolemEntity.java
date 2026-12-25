@@ -11,6 +11,7 @@ import dev.xkmc.modulargolems.content.config.GolemMaterial;
 import dev.xkmc.modulargolems.content.core.GolemType;
 import dev.xkmc.modulargolems.content.core.IGolemPart;
 import dev.xkmc.modulargolems.content.entity.goals.*;
+import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
 import dev.xkmc.modulargolems.content.entity.impl.GolemImpls;
 import dev.xkmc.modulargolems.content.entity.impl.GolemInvManager;
 import dev.xkmc.modulargolems.content.entity.impl.GolemUseItemHook;
@@ -462,8 +463,14 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	}
 
 	public ItemStack toItem(LivingEntity player) {
-		// 收回傀儡（空手右键 / 手杖 / 紧急逃生等）时给个吹气音。
-		if (!level().isClientSide) playSound(SoundEvents.PUFFER_FISH_BLOW_OUT, 1.0F, 1.0F);
+		// 收回傀儡（空手右键 / 手杖 / 紧急逃生等）时给个吹气音；女仆模型只播女仆的音。
+		if (!level().isClientSide) {
+			if (this instanceof HumanoidGolemEntity human && !human.getMaidModelId().isEmpty()) {
+				playSound(SoundEvents.PLAYER_SPLASH, 1.0F, 0.9F + level().getRandom().nextFloat() * 0.1F);
+			} else {
+				playSound(SoundEvents.PUFFER_FISH_BLOW_OUT, 1.0F, 1.0F);
+			}
+		}
 		recordedPosition = position();
 		recordedGuardPos = getGuardPos();
 		leader = null;

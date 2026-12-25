@@ -1006,6 +1006,7 @@
   "modulargolems.tooltip.legendary_monsters.obliterator_helmet": "Annihilation bombs keep tracking the target, and their damage bypasses enemy invulnerable frames. When a target is hit by multiple annihilation bombs of the same wave, subsequent bombs deal damage reduced to %s",
   "modulargolems.tooltip.legendary_monsters.paladin_helmet": "The launched %s keep tracking the target",
   "modulargolems.tooltip.maid_skin_button": "Change skin: Maid (Right-click to reset)",
+  "modulargolems.tooltip.maid_sound_button": "Change maid sound pack (Right-click to reset)",
   "modulargolems.tooltip.mechanical_arm": "Repairs golem with materials automatically",
   "modulargolems.tooltip.mechanical_engine_boost": "Can be powered by %s",
   "modulargolems.tooltip.meltdown": "Meltdown: %s",

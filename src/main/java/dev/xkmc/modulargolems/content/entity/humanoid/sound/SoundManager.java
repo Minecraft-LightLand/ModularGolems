@@ -19,6 +19,11 @@ public class SoundManager {
 		return GolemMiscs.GOLEM_IDLE.get();
 	}
 
+	@Nullable
+	public SoundEvent getAmbientSound(HumanoidGolemEntity e) {
+		return getAmbientSound();
+	}
+
 	public SoundEvent getHurtSound(DamageSource source) {
 		return SoundEvents.IRON_GOLEM_HURT;
 	}

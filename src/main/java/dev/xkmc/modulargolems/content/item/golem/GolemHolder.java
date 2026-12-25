@@ -13,6 +13,7 @@ import dev.xkmc.modulargolems.content.core.IGolemPart;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.common.GolemFlags;
 import dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity;
+import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
 import dev.xkmc.modulargolems.content.item.card.ConfigCard;
 import dev.xkmc.modulargolems.content.item.upgrade.IUpgradeItem;
@@ -33,6 +34,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -655,7 +657,11 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 				}
 				golem.applyCooldowns(getCooldowns(stack));
 				level.addFreshEntity(golem);
-				golem.playSound(golem.getSummonSound(), 1.0F, golem.getVoicePitch());
+				if (golem instanceof HumanoidGolemEntity human && !human.getMaidModelId().isEmpty()) {
+					golem.playSound(SoundEvents.PLAYER_SPLASH, 1.0F, 0.9F + level.getRandom().nextFloat() * 0.1F);
+				} else {
+					golem.playSound(golem.getSummonSound(), 1.0F, golem.getVoicePitch());
+				}
 				stack.removeTagKey(KEY_ENTITY);
 				stack.shrink(1);
 				if (callback != null) {
@@ -681,7 +687,11 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 				}
 				golem.applyCooldowns(getCooldowns(stack));
 				level.addFreshEntity(golem);
-				golem.playSound(golem.getSummonSound(), 1.0F, golem.getVoicePitch());
+				if (golem instanceof HumanoidGolemEntity human && !human.getMaidModelId().isEmpty()) {
+					golem.playSound(SoundEvents.PLAYER_SPLASH, 1.0F, 0.9F + level.getRandom().nextFloat() * 0.1F);
+				} else {
+					golem.playSound(golem.getSummonSound(), 1.0F, golem.getVoicePitch());
+				}
 				stack.shrink(1);
 				if (callback != null) {
 					callback.accept(golem);

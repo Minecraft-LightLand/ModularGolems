@@ -260,6 +260,7 @@ public enum MGLangData {
 	TRACKER_RIDING("tracker.riding", "Riding: %s", 1, null),
 
 	MAID_SKIN_BUTTON("tooltip.maid_skin_button", "Change skin: Maid (Right-click to reset)", 0, null),
+	MAID_SOUND_BUTTON("tooltip.maid_sound_button", "Change maid sound pack (Right-click to reset)", 0, null),
 	PLAYER_SKIN_BUTTON("tooltip.player_skin_button", "Change skin: Player/Texture (Right-click to reset)", 0, null),
 	PLAYER_SKIN_TITLE("gui.player_skin", "Player/Skin Texture", 0, null),
 	PLAYER_SKIN_CONFIRM("gui.player_skin.confirm", "Confirm", 0, null),
