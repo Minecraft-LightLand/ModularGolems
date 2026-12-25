@@ -20,8 +20,8 @@ import net.minecraftforge.event.entity.living.LivingDeathEvent;
 
 public class HauntedModifier extends GolemModifier {
 
-	public HauntedModifier() {
-		super(StatFilterType.ATTACK, 4);
+	public HauntedModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

@@ -20,8 +20,8 @@ import net.minecraftforge.common.ForgeHooks;
 
 public class MechBodyModifier extends GolemModifier {
 
-	public MechBodyModifier() {
-		super(StatFilterType.HEAD, 1);
+	public MechBodyModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

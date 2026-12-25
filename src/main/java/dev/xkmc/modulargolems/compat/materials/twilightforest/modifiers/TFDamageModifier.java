@@ -15,8 +15,8 @@ import java.util.List;
 
 public class TFDamageModifier extends GolemModifier {
 
-	public TFDamageModifier() {
-		super(StatFilterType.ATTACK, MAX_LEVEL);
+	public TFDamageModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

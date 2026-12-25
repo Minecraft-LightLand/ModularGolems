@@ -24,8 +24,8 @@ import java.util.function.Consumer;
 
 public class GuardianLeapModifier extends GolemModifier implements EarthquakeHelper.Modifier {
 
-	public GuardianLeapModifier() {
-		super(StatFilterType.ATTACK, 3);
+	public GuardianLeapModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

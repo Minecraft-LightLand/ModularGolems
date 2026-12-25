@@ -38,8 +38,8 @@ public class EnderTeleportModifier extends GolemModifier implements ICooldownSki
 
 	private static final String KEY = "modulargolems:teleport";
 
-	public EnderTeleportModifier() {
-		super(StatFilterType.HEALTH, 1);
+	public EnderTeleportModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

@@ -61,8 +61,8 @@ public class RealmWardenJumpSmashModifier extends GolemModifier implements Earth
 	private static final double IMPACT_RANGE = 10.0;
 	private static final double SUMMON_RANGE = 16.0;
 
-	public RealmWardenJumpSmashModifier() {
-		super(StatFilterType.MOVEMENT, 1);
+	public RealmWardenJumpSmashModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

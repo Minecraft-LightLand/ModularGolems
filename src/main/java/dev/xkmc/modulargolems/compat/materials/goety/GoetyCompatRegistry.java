@@ -47,24 +47,24 @@ public class GoetyCompatRegistry {
 	static {
 		BUSTED = reg("fallen_attack", () -> new PotionAttackModifier(StatFilterType.ATTACK, 2,
 				i -> new MobEffectInstance(GoetyEffects.BUSTED.get(), 100 * i, 0)), null);
-		HAUNTED = reg("haunted", HauntedModifier::new,
+		HAUNTED = reg("haunted", () -> new HauntedModifier(StatFilterType.ATTACK, 4),
 				"Might summon haunted armor servant when killing enemies. " +
 						"Higher chance to summon when killed target is armored");
-		SOUL = reg("soul_collection", SoulCollectionModifier::new, "Collect soul from entities killed and give it to owner");
-		SOUL_REPAIR = reg("soul_repair", SoulRepairModifier::new,
+		SOUL = reg("soul_collection", () -> new SoulCollectionModifier(StatFilterType.ATTACK, 4), "Collect soul from entities killed and give it to owner");
+		SOUL_REPAIR = reg("soul_repair", () -> new SoulRepairModifier(StatFilterType.MASS, 10),
 				"Repair golem equipments with player's soul energy. " +
 						"Also heal golem with soul energy when health is low");
-		FIRE_BLAST = reg("fire_blast", FireBlastModifier::new,
+		FIRE_BLAST = reg("fire_blast", () -> new FireBlastModifier(StatFilterType.MASS, 3),
 				"Summon Fire Blast Trap in the front");
-		FIRE_TORNADO = reg("fire_tornado", FireTornadoModifier::new,
+		FIRE_TORNADO = reg("fire_tornado", () -> new FireTornadoModifier(StatFilterType.MASS, 5),
 				"Summon Fire Tornado Trap toward target position");
-		HELL_CLOUD = reg("hell_cloud", HellCloudModifier::new,
+		HELL_CLOUD = reg("hell_cloud", () -> new HellCloudModifier(StatFilterType.MASS, 5),
 				"Summon Hell cloud on target position");
-		HELL_BOLT = reg("hell_bolt", HellBoltModifier::new,
+		HELL_BOLT = reg("hell_bolt", () -> new HellBoltModifier(StatFilterType.MASS, 3),
 				"Shoot Hell bolt toward targets");
-		HELL_BLAST = reg("hell_blast", HellBlastModifier::new,
+		HELL_BLAST = reg("hell_blast", () -> new HellBlastModifier(StatFilterType.MASS, 3),
 				"Shoot Hell blast toward targets");
-		APOSTLE = reg("apostle", ApostleModifier::new, "Apostle Upgrades will not consume slot");
+		APOSTLE = reg("apostle", () -> new ApostleModifier(StatFilterType.HEAD, 1), "Apostle Upgrades will not consume slot");
 
 		UPGRADE_SOUL = regModUpgrade("soul_collection", () -> SOUL, GoetyDispatch.MODID)
 				.lang("Soul Collection Upgrade").register();

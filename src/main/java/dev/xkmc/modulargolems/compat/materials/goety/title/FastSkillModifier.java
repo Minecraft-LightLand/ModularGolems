@@ -8,8 +8,8 @@ import dev.xkmc.modulargolems.content.modifier.special.BaseRangedAttackGoal;
 
 public class FastSkillModifier extends GolemModifier {
 
-	public FastSkillModifier() {
-		super(StatFilterType.MASS, 1);
+	public FastSkillModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

@@ -11,13 +11,13 @@ import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
 public class FireTornadoAttackGoal extends BurstRangedGoal implements IApostleGoal {
 
 	public FireTornadoAttackGoal(AbstractGolemEntity<?, ?> golem, int lv) {
-		super(200, 0, 16 + lv * 2, golem, lv);
+		super(FireTornadoModifier.COOLDOWN, FireTornadoModifier.MIN_RANGE, FireTornadoModifier.maxRange(lv), golem, lv);
 		useMultiTargetSemantics();
 	}
 
 	@Override
 	protected double searchRange() {
-		return 16 + lv * 2;
+		return FireTornadoModifier.maxRange(lv);
 	}
 
 	@Override

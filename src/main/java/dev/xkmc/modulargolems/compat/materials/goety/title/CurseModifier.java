@@ -14,8 +14,8 @@ import java.util.List;
 
 public class CurseModifier extends GolemModifier {
 
-	public CurseModifier() {
-		super(StatFilterType.ATTACK, 4);
+	public CurseModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

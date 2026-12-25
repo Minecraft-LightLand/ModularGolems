@@ -21,6 +21,7 @@ import static dev.xkmc.modulargolems.init.ModularGolems.REGISTRATE;
 import static dev.xkmc.modulargolems.init.registrate.GolemItems.regModUpgrade;
 import static dev.xkmc.modulargolems.init.registrate.GolemModifiers.THORN;
 import static dev.xkmc.modulargolems.init.registrate.GolemModifiers.reg;
+import dev.xkmc.modulargolems.content.core.StatFilterType;
 
 public class TFCompatRegistry {
 
@@ -108,10 +109,10 @@ public class TFCompatRegistry {
 
 		TF_GOLEM_WEAPON = GolemWeaponType.build(TFGolemWeaponMaterial.values());
 
-		FIERY = reg("fiery", FieryModifier::new, "Deal +%s damage to mobs not immune to fire");
-		TF_DAMAGE = reg("tf_damage", TFDamageModifier::new, "TF Damage Bonus", "Deal %s extra damage in twilight forest");
-		TF_HEALING = reg("tf_healing", TFHealingModifier::new, "TF Healing Bonus", "Healing becomes %s more in twilight forest");
-		CARMINITE = reg("carminite", CarminiteModifier::new, "After being hurt, turn invisible and invinsible for %s seconds");
+		FIERY = reg("fiery", () -> new FieryModifier(StatFilterType.ATTACK, FieryModifier.MAX_LEVEL), "Deal +%s damage to mobs not immune to fire");
+		TF_DAMAGE = reg("tf_damage", () -> new TFDamageModifier(StatFilterType.ATTACK, TFDamageModifier.MAX_LEVEL), "TF Damage Bonus", "Deal %s extra damage in twilight forest");
+		TF_HEALING = reg("tf_healing", () -> new TFHealingModifier(StatFilterType.HEALTH, TFHealingModifier.MAX_LEVEL), "TF Healing Bonus", "Healing becomes %s more in twilight forest");
+		CARMINITE = reg("carminite", () -> new CarminiteModifier(StatFilterType.MASS, CarminiteModifier.MAX_LEVEL), "After being hurt, turn invisible and invinsible for %s seconds");
 		NAGA = reg("naga", () -> new AttributeGolemModifier(2,
 				new AttributeGolemModifier.AttrEntry(GolemTypes.STAT_ARMOR, () -> 10),
 				new AttributeGolemModifier.AttrEntry(GolemTypes.STAT_SPEED, () -> 0.3),

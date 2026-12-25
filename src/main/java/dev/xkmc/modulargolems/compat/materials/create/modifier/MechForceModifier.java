@@ -11,8 +11,8 @@ import java.util.List;
 
 public class MechForceModifier extends GolemModifier {
 
-	public MechForceModifier() {
-		super(StatFilterType.ATTACK, 5);
+	public MechForceModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	public List<MutableComponent> getDetail(int v) {

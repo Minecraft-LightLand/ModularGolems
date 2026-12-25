@@ -12,6 +12,7 @@ import static dev.xkmc.modulargolems.compat.materials.goety.GoetyCompatRegistry.
 import static dev.xkmc.modulargolems.init.ModularGolems.REGISTRATE;
 import static dev.xkmc.modulargolems.init.registrate.GolemItems.regModUpgrade;
 import static dev.xkmc.modulargolems.init.registrate.GolemModifiers.reg;
+import dev.xkmc.modulargolems.content.core.StatFilterType;
 
 public class GRCompatRegistry {
 
@@ -45,15 +46,15 @@ public class GRCompatRegistry {
 
 		STELLAR_APOCALYPSE = ApollyonSword.buildItem("stellar_apocalypse");
 
-		CD_BYPASS = reg("the_abhorrent", CooldownBypassModifier::new, "The Abhorrent",
+		CD_BYPASS = reg("the_abhorrent", () -> new CooldownBypassModifier(StatFilterType.ATTACK, 4), "The Abhorrent",
 				"Reduce target invulnerability frames on hit");
-		BOW = reg("the_terrible", FastBowModifier::new, "The Terrible",
+		BOW = reg("the_terrible", () -> new FastBowModifier(StatFilterType.ATTACK, 4), "The Terrible",
 				"Golem draws bow faster. Shoots %s arrows each toward at most %s targets");
-		CURSE = reg("the_profane", CurseModifier::new, "The Profane",
+		CURSE = reg("the_profane", () -> new CurseModifier(StatFilterType.ATTACK, 4), "The Profane",
 				"Golem remove %s random positive effects from target on hit");
-		FAST = reg("the_atrocious", FastSkillModifier::new, "The Atrocious",
+		FAST = reg("the_atrocious", () -> new FastSkillModifier(StatFilterType.MASS, 1), "The Atrocious",
 				"Reduce Apostle modifier skill cooldown");
-		REVIVE = reg("the_risen", ReviveModifier::new, "The Risen",
+		REVIVE = reg("the_risen", () -> new ReviveModifier(StatFilterType.HEAD, 1), "The Risen",
 				"Golem drops holder item with %s health on death. Golem holder item can still heal when it has no health");
 
 		UPGRADE_CD = regModUpgrade("the_abhorrent", () -> CD_BYPASS, GRDispatch.MODID)

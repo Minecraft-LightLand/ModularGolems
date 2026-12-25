@@ -10,8 +10,15 @@ import java.util.function.BiConsumer;
 
 public class HellCloudModifier extends GolemModifier implements IApostleModifier {
 
-	public HellCloudModifier() {
-		super(StatFilterType.MASS, 5);
+	/** 施放冷却（tick）。 */
+	public static final int COOLDOWN = 200;
+	/** 施放距离下限（格）；0 表示不限制。 */
+	public static final int MIN_RANGE = 0;
+	/** 施放距离上限（格）。 */
+	public static final int MAX_RANGE = 35;
+
+	public HellCloudModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

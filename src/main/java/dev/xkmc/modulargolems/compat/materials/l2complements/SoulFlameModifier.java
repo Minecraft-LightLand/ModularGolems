@@ -10,8 +10,8 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
 
 public class SoulFlameModifier extends GolemModifier {
 
-	public SoulFlameModifier() {
-		super(StatFilterType.MASS, 3);
+	public SoulFlameModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

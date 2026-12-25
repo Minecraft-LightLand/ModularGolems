@@ -30,8 +30,8 @@ import java.util.function.Consumer;
  */
 public class AnnihilatorElectromagneticModifier extends GolemModifier implements EarthquakeHelper.Modifier {
 
-	public AnnihilatorElectromagneticModifier() {
-		super(StatFilterType.MOVEMENT, 3);
+	public AnnihilatorElectromagneticModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

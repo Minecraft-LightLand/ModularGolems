@@ -18,8 +18,8 @@ import java.util.List;
 
 public class CarminiteModifier extends GolemModifier {
 
-	public CarminiteModifier() {
-		super(StatFilterType.MASS, MAX_LEVEL);
+	public CarminiteModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

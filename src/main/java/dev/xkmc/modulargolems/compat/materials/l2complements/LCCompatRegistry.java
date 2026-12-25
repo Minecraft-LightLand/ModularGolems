@@ -31,12 +31,12 @@ public class LCCompatRegistry {
 			UPGRADE_CURSE, UPGRADE_INCARCERATE, UPGRADE_CLEANSE;
 
 	static {
-		CONDUIT = reg("conduit", ConduitModifier::new, "When in water: Reduce damage taken to %s. Every %s seconds, deal %s conduit damage to target in water/rain remotely. Boost following stats:");
-		RIPTIDE = reg("poseidon_riptide", PoseidonRiptideModifier::new, "Poseidon Riptide",
+		CONDUIT = reg("conduit", () -> new ConduitModifier(StatFilterType.MASS, 4), "When in water: Reduce damage taken to %s. Every %s seconds, deal %s conduit damage to target in water/rain remotely. Boost following stats:");
+		RIPTIDE = reg("poseidon_riptide", () -> new PoseidonRiptideModifier(StatFilterType.HEAD, 1), "Poseidon Riptide",
 				"When in water or in rain, charge toward a distant target, damaging all targets in the path. Damage taken is reduced by %s while charging.");
-		FREEZE = reg("freezing", FreezingModifier::new, "Potion Upgrade: Freezing", "Get Ice Blade and Ice Thorn enchantment effects. Immune to freezing damage.");
-		FLAME = reg("soul_flame", SoulFlameModifier::new, "Potion Upgrade: Soul Flame", "Get Soul Flame Blade and Soul Flame Thorn enchantment effects. Immune to soul flame damage.");
-		TELEPORT = reg("teleport", EnderTeleportModifier::new, "Teleport randomly to avoid physical damage. Teleport toward target when attacking. Teleport has %ss cool down.");
+		FREEZE = reg("freezing", () -> new FreezingModifier(StatFilterType.MASS, 3), "Potion Upgrade: Freezing", "Get Ice Blade and Ice Thorn enchantment effects. Immune to freezing damage.");
+		FLAME = reg("soul_flame", () -> new SoulFlameModifier(StatFilterType.MASS, 3), "Potion Upgrade: Soul Flame", "Get Soul Flame Blade and Soul Flame Thorn enchantment effects. Immune to soul flame damage.");
+		TELEPORT = reg("teleport", () -> new EnderTeleportModifier(StatFilterType.HEALTH, 1), "Teleport randomly to avoid physical damage. Teleport toward target when attacking. Teleport has %ss cool down.");
 
 		CURSE = reg("curse", () -> new PotionAttackModifier(StatFilterType.MASS, 3,
 				i -> new MobEffectInstance(LCEffects.CURSE.get(), 60 * i)), "Potion Upgrade: Curse", null);

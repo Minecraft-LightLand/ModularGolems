@@ -59,10 +59,10 @@ public class IAFCompatRegistry {
 				.properties(p -> p.noSave().noSummon().sized(0.9F, 0.9F))
 				.renderer(() -> DragonLightningRenderer::new)
 				.register();
-		FIRE_ATK = reg("fire_dragonsteel_attack", FireDragonAttackModifier::new, "Ignite and knockback target");
-		ICE_ATK = reg("ice_dragonsteel_attack", IceDragonAttackModifier::new, "Freeze, slow, and knockback target");
-		LIGHTNING_ATK = reg("lightning_dragonsteel_attack", LightningDragonAttackModifier::new, "Summon lightning bolt to attack target");
-		ICE_DEF = reg("ice_dragonsteel_armor", IceDragonDefenseModifier::new, "Freeze, slow, and knockback attacker when attacked");
+		FIRE_ATK = reg("fire_dragonsteel_attack", () -> new FireDragonAttackModifier(StatFilterType.ATTACK, 5), "Ignite and knockback target");
+		ICE_ATK = reg("ice_dragonsteel_attack", () -> new IceDragonAttackModifier(StatFilterType.ATTACK, 5), "Freeze, slow, and knockback target");
+		LIGHTNING_ATK = reg("lightning_dragonsteel_attack", () -> new LightningDragonAttackModifier(StatFilterType.ATTACK, 5), "Summon lightning bolt to attack target");
+		ICE_DEF = reg("ice_dragonsteel_armor", () -> new IceDragonDefenseModifier(StatFilterType.HEALTH, 5), "Freeze, slow, and knockback attacker when attacked");
 		FIRE_BREATH = reg("fire_dragon_breath",
 				() -> new DragonBreathModifier(StatFilterType.HEAD, 1, IAFProxy.DragonKind.FIRE),
 				"Breathe a continuous beam of fire, damaging every enemy along its path and setting them ablaze");

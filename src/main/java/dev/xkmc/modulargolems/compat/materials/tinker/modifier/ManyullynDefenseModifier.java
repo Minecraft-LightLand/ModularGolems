@@ -9,8 +9,8 @@ import net.minecraftforge.event.entity.living.LivingDamageEvent;
 
 public class ManyullynDefenseModifier extends GolemModifier {
 
-	public ManyullynDefenseModifier() {
-		super(StatFilterType.HEALTH, 5);
+	public ManyullynDefenseModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

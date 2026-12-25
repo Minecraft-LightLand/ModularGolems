@@ -32,8 +32,8 @@ public class ConduitModifier extends GolemModifier {
 	private static final UUID ID_ARMOR = MathHelper.getUUIDFromString(STR_ARMOR);
 	private static final UUID ID_TOUGH = MathHelper.getUUIDFromString(STR_TOUGH);
 
-	public ConduitModifier() {
-		super(StatFilterType.MASS, 4);
+	public ConduitModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

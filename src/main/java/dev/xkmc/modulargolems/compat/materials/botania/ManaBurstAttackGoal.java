@@ -13,7 +13,7 @@ import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
 public class ManaBurstAttackGoal extends BaseRangedAttackGoal {
 
 	public ManaBurstAttackGoal(AbstractGolemEntity<?, ?> golem, int lv) {
-		super(40, 0, 48, golem, lv);
+		super(ManaBurstModifier.COOLDOWN, ManaBurstModifier.MIN_RANGE, ManaBurstModifier.MAX_RANGE, golem, lv);
 	}
 
 	@Override

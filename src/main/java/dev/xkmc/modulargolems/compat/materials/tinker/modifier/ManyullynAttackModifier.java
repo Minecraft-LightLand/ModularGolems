@@ -9,8 +9,8 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
 
 public class ManyullynAttackModifier extends GolemModifier {
 
-	public ManyullynAttackModifier() {
-		super(StatFilterType.ATTACK, 5);
+	public ManyullynAttackModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

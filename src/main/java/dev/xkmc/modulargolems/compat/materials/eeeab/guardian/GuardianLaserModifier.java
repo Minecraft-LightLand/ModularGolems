@@ -24,8 +24,8 @@ public class GuardianLaserModifier extends GolemModifier {	public static final i
 	}
 
 
-	public GuardianLaserModifier() {
-		super(StatFilterType.ATTACK, 3);
+	public GuardianLaserModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

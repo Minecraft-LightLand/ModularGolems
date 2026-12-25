@@ -10,8 +10,15 @@ import java.util.function.BiConsumer;
 
 public class HellBoltModifier extends GolemModifier implements IApostleModifier {
 
-	public HellBoltModifier() {
-		super(StatFilterType.MASS, 3);
+	/** 施放冷却（tick）。 */
+	public static final int COOLDOWN = 100;
+	/** 施放距离下限（格）；0 表示不限制。 */
+	public static final int MIN_RANGE = 0;
+	/** 施放距离上限（格）。 */
+	public static final int MAX_RANGE = 35;
+
+	public HellBoltModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override

@@ -14,8 +14,8 @@ import java.util.function.Consumer;
 
 public class FreezingModifier extends GolemModifier {
 
-	public FreezingModifier() {
-		super(StatFilterType.MASS, 3);
+	public FreezingModifier(StatFilterType type, int maxLevel) {
+		super(type, maxLevel);
 	}
 
 	@Override
