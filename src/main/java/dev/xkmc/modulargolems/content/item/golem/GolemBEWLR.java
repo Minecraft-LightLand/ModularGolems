@@ -27,6 +27,7 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
@@ -139,6 +140,16 @@ public class GolemBEWLR extends BlockEntityWithoutLevelRenderer {
 
 		T golem = ClientHolderManager.getEntityForDisplay(item, handle.stack());
 		if (golem == null) return false;
+		// 物品形态的展示实体不走 tick（只设了 tickCount）：NBT 里残留的 UseTime/PrevUseTime 若不等，
+		// getLerpedUseTime 每帧在两者间插值 → 小模型手臂一直抖。展示用直接清零。
+		for (EquipmentSlot slot : EquipmentSlot.values()) {
+			ItemStack eq = golem.getItemBySlot(slot);
+			CompoundTag eqTag = eq.getTag();
+			if (eqTag != null && eqTag.contains("UseTime")) {
+				eqTag.putInt("UseTime", 0);
+				eqTag.putInt("PrevUseTime", 0);
+			}
+		}
 		// 实体渲染器可能尚未注册、或该实体类型没有注册渲染器（例如资源重载中途）。
 		// 必须在改动 PoseStack 之前判空返回，否则调用方回退到部件渲染时会在已变换的栈上二次变换。
 		var renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(golem);
