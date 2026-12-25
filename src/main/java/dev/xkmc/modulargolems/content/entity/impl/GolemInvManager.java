@@ -12,8 +12,10 @@ import dev.xkmc.modulargolems.content.item.equipments.TickEquipmentItem;
 import dev.xkmc.modulargolems.events.event.GolemCollectInventoryEvent;
 import dev.xkmc.modulargolems.init.ModularGolems;
 import dev.xkmc.modulargolems.init.data.MGTagGen;
+import dev.xkmc.mob_weapon_api.util.UseTimeAnimationHandler;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
@@ -181,9 +183,26 @@ public class GolemInvManager {
 	}
 
 	public void tickInventory() {
+		// 客户端「使用中」的那只手的物品已经由 GolemUseItemImpl#tickClientUseItem 单独 tick 过一次，
+		// 这里再 tick 一遍等于一 tick 走两步：靠 inventoryTick 累计蓄力进度的物品（灾变各弓的 UseTime NBT）
+		// 记账被写乱，模型动画卡在前几帧来回抖。与玩家一样，同一 tick 只 tick 一次。
+		EquipmentSlot useSlot = null;
+		if (owner.level().isClientSide && owner.isUsingItem()) {
+			// 标记了 SKIP_INVENTORY_TICK 的物品（射线枪 / 方铅护手）不由 tickClientUseItem 推进，
+			// 必须留在这里照常 tick，否则它们的充能与光束终点会彻底停摆。
+			ItemStack use = owner.getUseItem();
+			if (!use.isEmpty() && !use.is(MGTagGen.SKIP_INVENTORY_TICK)) {
+				useSlot = owner.getUsedItemHand() == InteractionHand.OFF_HAND ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
+			}
+		}
 		for (var slot : EquipmentSlot.values()) {
+			if (slot == useSlot) continue;
 			var stack = owner.getItemBySlot(slot);
 			if (stack.isEmpty()) continue;
+			// 由 MobWeaponAPI 的 UseTime 动画系统接管的物品（灾变弓、AC 恐惧之弓 / 射线枪 / 方铅护手）：
+			// 客户端一律不 tick（那套系统每 tick + 渲染帧都会对齐，这里再写就是第二个写入者 → 模型抖动）；
+			// 服务端只在「还有与动画无关的被动逻辑」时才照常 tick（射线枪的日光附魔）。
+			if (UseTimeAnimationHandler.skipInventoryTick(stack, owner.level().isClientSide)) continue;
 			if (stack.getItem() instanceof TickEquipmentItem tickItem) {
 				tickItem.tick(stack, owner.level(), owner);
 			} else try {
