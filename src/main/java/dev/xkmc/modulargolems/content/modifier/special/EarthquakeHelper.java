@@ -176,6 +176,8 @@ public class EarthquakeHelper {
 	public static boolean canJumpNow(AbstractGolemEntity<?, ?> golem, LivingEntity target) {
 		AbstractGolemEntity<?, ?> mover = golem.getVehicle() instanceof AbstractGolemEntity<?, ?> dog ? dog : golem;
 		if (!golem.hasFlag(GolemFlags.EARTH_QUAKE) && !mover.hasFlag(GolemFlags.EARTH_QUAKE)) return false;
+		// 纯远程模式（或手持纯远程武器）不放大跳：和冲锋共用同一条闸门（上一次修复 shouldAvoidMelee 时漏了这里）。
+		if (golem.shouldAvoidMelee()) return false;
 		if (mover.isInFluidType() || !mover.onGround()) return false;
 		if (golem.hasPlayerPassenger()) return false;
 		if (golem.getVehicle() instanceof AbstractGolemEntity<?, ?> mv && mv.hasPlayerPassenger()) return false;
