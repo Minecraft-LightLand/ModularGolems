@@ -29,9 +29,12 @@ public class RaygunGunOffsetMixin {
 		if (firstPerson) return;
 		if (!(entity instanceof AbstractGolemEntity<?, ?>)) return;
 		int i = left ? -1 : 1;
-		float yBodyRot = Mth.lerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
+		// 用头部（瞄准）朝向而不是躯干朝向：傀儡的瞄准是服务端每 tick 直接 setYRot/setYHeadRot 的，
+		// 而客户端躯干 yBodyRot 要靠 tickHeadTurn 以 0.3/tick 追 yHeadRot —— 换目标/转身的
+		// 头几 tick 躯干还停在旧朝向，横向偏移被转到旧方向 → 光束起点一偏，看起来「歪到另一个方向」。
+		float yaw = Mth.lerp(partialTicks, entity.yHeadRotO, entity.yHeadRot);
 		Vec3 offset = new Vec3(entity.getBbWidth() * -0.5F * i, entity.getBbHeight() * 1.05F, 0)
-				.yRot((float) Math.toRadians(-yBodyRot));
+				.yRot((float) Math.toRadians(-yaw));
 		Vec3 armViewExtra = entity.getViewVector(partialTicks).normalize().scale(1.5F);
 		ci.setReturnValue(offset.add(armViewExtra));
 	}
