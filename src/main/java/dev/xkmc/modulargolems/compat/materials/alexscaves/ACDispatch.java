@@ -8,7 +8,6 @@ import com.github.alexmodguy.alexscaves.server.entity.item.SeekingArrowEntity;
 import com.github.alexmodguy.alexscaves.server.enchantment.ACEnchantmentRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.item.DinosaurSpiritEntity;
 import com.github.alexmodguy.alexscaves.server.item.CandyCaneHookItem;
-import com.github.alexmodguy.alexscaves.server.item.GalenaGauntletItem;
 import com.github.alexmodguy.alexscaves.server.item.RaygunItem;
 import com.github.alexmodguy.alexscaves.server.item.ResistorShieldItem;
 import com.github.alexmodguy.alexscaves.server.message.UpdateItemTagMessage;
@@ -28,7 +27,6 @@ import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -88,65 +86,6 @@ public class ACDispatch extends ModDispatch {
 	/** 正在开火的傀儡 id，用来只播一次"开始使用"音效。 */
 	private static final Set<Integer> RAYGUN_ACTIVE = new HashSet<>();
 	/**
-	 * 让渲染用的 {@code UseTime} 与 {@code PrevUseTime} 始终相等。
-	 * <p>
-	 * 护手的展开动画（{@code ACItemstackRenderer} 第 132 行）和射线枪的枪身动画都读
-	 * {@code getLerpedUseTime(stack, partialTicks) = prev + partialTicks * (current - prev)}。
-	 * 只要 {@code prev != current}，这个值就会<b>随渲染帧率在两者之间来回摆</b>，
-	 * 表现为模型/手臂持续高频抖动——这不是模型问题，是 tag 里两个字段不同步。
-	 * <p>
-	 * 原版玩家每 tick 走 {@code inventoryTick}，{@code PrevUseTime} 会被自动对齐成上一 tick 的值，
-	 * 所以摆动幅度只有 1 且方向一致，看起来是平滑展开；傀儡的装备槽不走背包 tick，
-	 * 没人做这个对齐，两个值可能差很多（例如 5 与 0），摆幅就很大。
-	 * <p>
-	 * 这里在<b>使用中和空闲</b>两种状态下都把 {@code PrevUseTime} 写成与 {@code UseTime} 相同：
-	 * 插值恒等于当前值，彻底不摆；展开进度仍按"使用中 +1 / 松手 -1"推进，节奏不变。
-	 * 只改<b>客户端</b>那份 ItemStack 的 tag、不联网，服务端 tag 保持静止，
-	 * {@code detectEquipmentUpdates} 不会发包覆盖。
-	 */
-	/**
-	 * 射线枪空闲时把渲染用的 {@code UseTime}/{@code PrevUseTime} 一起收回。
-	 * <p>
-	 * 方铅护手<b>不</b>在这里处理：它的 {@code UseTime} 由服务端 {@code tickGauntletUseTime}
-	 * 单独推进，客户端只读同步下来的值。多个写入者会让 {@code UseTime} 在同步包与本地推进之间
-	 * 反复跳（实测出现 0↔2 的逐帧翻转），而 {@code GalenaGauntletModel} 的手指动画幅度
-	 * 正是 {@code openAmount = UseTime/5}，幅度乱跳 = 模型抖动。
-	 */
-	/**
-	 * 射线枪的蓄力进度 {@code UseTime}：<b>唯一写入者</b>，并且每次都把
-	 * {@code PrevUseTime} 对齐成同一个值。
-	 * <p>
-	 * 原版玩家靠 {@code RaygunItem#inventoryTick} 的客户端分支推进（使用中 +1、松手 -1），
-	 * 而 {@code setUseTime} 会把 {@code PrevUseTime} 写成<b>调用前</b>的值——于是两个字段
-	 * 始终差 1，渲染插值 {@code getLerpedUseTime = prev + partialTicks * (cur - prev)}
-	 * 每帧在两者之间摆一次。玩家看不出来是因为摆幅只有 1/5，且只在开火期间发生。
-	 * <p>
-	 * 傀儡这边如果同时保留 {@code inventoryTick} 的推进和本方法的对齐，两个写入者会互相
-	 * 覆盖：松手后 {@code UseTime} 被本方法递减到 0，但 {@code PrevUseTime} 停在
-	 * {@code inventoryTick} 最后写入的旧值，插值恒不为 0 →
-	 * {@code pulseAlpha = useAmount * (...)} 一直非零，枪身的发光贴图在<b>不使用时也在闪</b>。
-	 * <p>
-	 * 所以射线枪也走"单写入者 + 每 tick 两值对齐"：使用中推到 5、空闲收回 0，
-	 * {@code prev} 永远等于 {@code cur}，插值恒等，既不会闪也不会抖。
-	 * <p>
-	 * 方铅护手<b>不</b>在这里处理：它的 {@code UseTime} 由服务端 {@code tickGauntletUseTime}
-	 * 独占推进，客户端只读同步值（多个写入者会让它在同步包与本地推进之间 0↔2 翻转）。
-	 */
-	private static void settleRenderedUseTime(AbstractGolemEntity<?, ?> golem) {
-		if (!golem.level().isClientSide) return;
-		boolean using = golem.isUsingItem();
-		for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND}) {
-			ItemStack stack = golem.getItemBySlot(slot);
-			if (!(stack.getItem() instanceof RaygunItem)) continue;
-			CompoundTag tag = stack.getTag();
-			if (tag == null) continue;
-			int cur = tag.getInt("UseTime");
-			int next = using ? Math.min(5, cur + 1) : Math.max(0, cur - 1);
-			tag.putInt("UseTime", next);
-			tag.putInt("PrevUseTime", next);
-		}
-	}
-	/**
 	 * 射线枪的充能（{@code ChargeUsed}）、蓄力进度（{@code UseTime}）和光束终点（{@code RayX/Y/Z}）
 	 * 全部只写在<b>客户端</b>那份 ItemStack 的 tag 里（{@code RaygunItem} 的 {@code onUseTick} /
 	 * {@code inventoryTick} 客户端分支）。原版玩家靠松手时的 {@code releaseUsing} 把它们发回服务端。
@@ -160,7 +99,6 @@ public class ACDispatch extends ModDispatch {
 	 * 只在「正在使用 + 手里是射线枪」时发包，开销可忽略。
 	 */
 	private static void syncUsingRaygunTag(AbstractGolemEntity<?, ?> golem) {
-		settleRenderedUseTime(golem);
 		if (!golem.level().isClientSide || !golem.isUsingItem()) {
 			RAYGUN_ACTIVE.remove(golem.getId());
 			return;
@@ -179,9 +117,8 @@ public class ACDispatch extends ModDispatch {
 			golem.level().playLocalSound(golem.getX(), golem.getY(), golem.getZ(),
 					ACSoundRegistry.RAYGUN_START.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
 		}
-		// UseTime 的推进已统一交给开头的 {@code settleRenderedUseTime}（它同时把
-		// {@code PrevUseTime} 对齐）。这里不能再调 {@code setUseTime}：那会把
-		// {@code PrevUseTime} 写回旧值，两个字段重新拉开 → 枪身发光闪烁 + 模型抖动。
+		// UseTime 的推进与 PrevUseTime 对齐已由 MobWeaponAPI 的 UseTimeAnimation 系统接管；
+		// 这里只负责把客户端那份 tag（充能 / 光束终点 / 进度）推回服务端。
 		AlexsCaves.sendMSGToServer(new UpdateItemTagMessage(golem.getId(), use));
 	}
 
@@ -312,7 +249,6 @@ public class ACDispatch extends ModDispatch {
 		if (!golem.level().isClientSide) {
 			reloadRaygun(golem);
 			cleanupHookNbt(golem);
-			tickGauntletUseTime(golem);
 		}
 		// 主手、副手都算：主手举盾同样能格挡，没理由只认副手。
 		boolean holdingShield = golem.getItemBySlot(EquipmentSlot.MAINHAND).getItem() instanceof ResistorShieldItem
@@ -330,36 +266,6 @@ public class ACDispatch extends ModDispatch {
 		PolarizeModifier.runOnce(golem, 1);
 	}
 
-	/**
-	 * 服务端推进方铅护手的展开进度（{@code UseTime} 0→5 / 5→0）。
-	 * <p>
-	 * <b>为什么必须是服务端独占</b>：装备每 tick 参与 {@code Mob#detectEquipmentUpdates} 的比较，
-	 * 服务端那份 tag 才是"真值"。客户端若自己推进，服务端就会判定不一致并每 tick 发包覆盖，
-	 * 客户端 {@code UseTime} 于是在"本地推进值"和"服务端旧值"之间逐帧翻转
-	 * （实测 0↔2），手指动画幅度 {@code openAmount = UseTime/5} 跟着乱跳 → 模型抖动。
-	 * <p>
-	 * 用 {@code setUseTime} 而不是直接 {@code putInt}：它会把 {@code PrevUseTime} 写成调用前的值，
-	 * 展开过程因此只跨 1 个单位（平滑），到达端点后两值相等（插值恒等、不再摆）。
-	 */
-	private static void tickGauntletUseTime(AbstractGolemEntity<?, ?> golem) {
-		for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND}) {
-			ItemStack held = golem.getItemBySlot(slot);
-			if (!(held.getItem() instanceof GalenaGauntletItem)) continue;
-			int useTime = GalenaGauntletItem.getUseTime(held);
-			boolean inUse = golem.isUsingItem() && (slot == EquipmentSlot.MAINHAND
-					? golem.getUsedItemHand() == InteractionHand.MAIN_HAND
-					: golem.getUsedItemHand() == InteractionHand.OFF_HAND);
-			int next = inUse ? Math.min(5, useTime + 1) : Math.max(0, useTime - 1);
-			// <b>必须每 tick 无条件调用</b>，即使 {@code next} 与当前值相同。
-			// {@code setUseTime} 会把 {@code PrevUseTime} 写成调用前的值，所以
-			// "到 5 后不再调用"会让 {@code PrevUseTime} 永远停在 4，
-			// 而渲染插值 {@code getLerpedUseTime = prev + partialTicks * (cur - prev)}
-			// 于是每帧在 0.8~1.0 之间摆动；{@code GalenaGauntletModel} 的手指动画幅度
-			// 正是 {@code openAmount = UseTime/5}，幅度每帧变 → 手指/模型高频抖动。
-			// 每 tick 都调用时，到达端点后 prev 与 cur 相等，插值恒等，抖动消失。
-			GalenaGauntletItem.setUseTime(held, next);
-		}
-	}
 	public ACDispatch() {
 		ACCompatRegistry.register();
 		MinecraftForge.EVENT_BUS.register(ACDispatch.class);

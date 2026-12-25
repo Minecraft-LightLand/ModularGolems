@@ -2,6 +2,7 @@ package dev.xkmc.modulargolems.content.entity.impl;
 
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.init.data.MGTagGen;
+import dev.xkmc.mob_weapon_api.registry.UseTimeAnimationRegistry;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 
@@ -87,17 +88,16 @@ public interface GolemUseItemImpl extends TransientStateContainer.View {
 			// 有些物品的 onUseTick 会在客户端自己喷「固定颜色」的粒子（灾变献祭者的 masseffectParticle
 			// 就是普通 FLAME），会把兼容层按形态算出来的灵魂火焰粒子盖掉。这类物品由
 			// {@link GolemUseItemHook#SKIP_USE_TICK} 跳过，粒子统一由兼容层生成。
-			if (!stack.is(MGTagGen.SKIP_INVENTORY_TICK)) {
+			// 注意：onUseTick 的门用的是 SKIP_USE_TICK（专门为「客户端 onUseTick 会喷自己的粒子/重复逻辑」留的 tag，当前为空），
+			// 不能用 SKIP_INVENTORY_TICK —— 射线枪 / 方铅护手在那个 tag 里，会把客户端 onUseTick 一起跳过：
+			// 射线枪的 setRayPosition 只在 onUseTick 客户端分支里 → RayX/Y/Z 停在旧值/0 → 光束端点被「锚定」。
+			if (!stack.is(MGTagGen.SKIP_USE_TICK)) {
 				stack.getItem().onUseTick(golem.level(), golem, stack, stack.getUseDuration() - elapsed);
 			}
-			// 玩家手持物品时背包会 tick 它，但 AC 的射线枪 / 方铅护手除外——
-			// 它们的 {@code UseTime} 必须只有<b>一个</b>写入者，否则两处各写一次，
-			// {@code PrevUseTime} 与 {@code UseTime} 会被反复拉开：
-			//   · 射线枪：{@code pulseAlpha = useAmount * (...)} 一直非零 → 枪身发光在不使用时也闪；
-			//   · 方铅护手：手指动画幅度 {@code openAmount = UseTime/5} 乱跳 → 模型抖动。
-			// 射线枪由 {@code ACDispatch#settleRenderedUseTime} 独占推进（每 tick 对齐两值）；
-			// 方铅护手由服务端 {@code ACDispatch#tickGauntletUseTime} 独占推进，客户端只读。
-			if (!stack.is(MGTagGen.SKIP_INVENTORY_TICK)) {
+			// 由 MobWeaponAPI 的 UseTime 动画系统接管的物品（灾变弓、AC 恐惧之弓 / 射线枪 / 方铅护手）
+			// 除外：它们的 {@code UseTime} 由那套系统统一推进（服务端）+ 每 tick / 渲染帧对齐（客户端），
+			// 这里再 tick 一遍就是多个写入者，{@code PrevUseTime} 与 {@code UseTime} 会被反复拉开 → 模型高频抖动。
+			if (!stack.is(MGTagGen.SKIP_INVENTORY_TICK) && !UseTimeAnimationRegistry.isManaged(stack)) {
 				stack.getItem().inventoryTick(stack, golem.level(), golem, 0, true);
 			}
 		} else if (getClientWasUsing()) {
