@@ -61,6 +61,31 @@ public class ChargeHelper {
 	}
 
 	/**
+	 * 可选兼容：给冲锋伤害追加的护甲加成倍率。由装了对应模组的兼容层在初始化时注册
+	 * （例如灾变怪物胸甲）；未注册时 {@link #chargeDamageMult} 恒为 1。
+	 * <p>
+	 * 冲锋技能只调 {@link #chargeDamageMult}，不直接引用任何可选模组的类 ——
+	 * 这样没装那个模组时不会因为类加载失败而崩。
+	 */
+	public interface ChargeDamageBonus {
+		/** 额外倍率（0 表示无加成，0.5 表示 +50%）。 */
+		float bonus(AbstractGolemEntity<?, ?> golem);
+	}
+
+	private static final List<ChargeDamageBonus> CHARGE_DAMAGE_BONUS = new ArrayList<>();
+
+	public static void registerChargeDamageBonus(ChargeDamageBonus bonus) {
+		CHARGE_DAMAGE_BONUS.add(bonus);
+	}
+
+	/** 冲锋伤害倍率：1 + 所有已注册的护甲加成。 */
+	public static float chargeDamageMult(AbstractGolemEntity<?, ?> golem) {
+		float ans = 1F;
+		for (ChargeDamageBonus e : CHARGE_DAMAGE_BONUS) ans += e.bonus(golem);
+		return ans;
+	}
+
+	/**
 	 * 冲锋技能共用的彩蛋，避免每个技能各写一遍。在冲锋开始处调用一次；多段冲锋按段数调用。
 	 */
 	public static void playChargeEasterEgg(AbstractGolemEntity<?, ?> golem) {

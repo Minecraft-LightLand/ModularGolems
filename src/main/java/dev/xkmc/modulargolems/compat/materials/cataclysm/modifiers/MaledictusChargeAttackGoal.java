@@ -6,7 +6,6 @@ import dev.xkmc.modulargolems.content.modifier.special.BaseChargeGoal;
 
 import dev.xkmc.cataclysm_mux.GolemCataProxy;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
-import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.content.modifier.special.ChargeHelper;
 import dev.xkmc.modulargolems.init.GolemParticles;
 import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
@@ -165,9 +164,7 @@ public class MaledictusChargeAttackGoal extends BaseChargeGoal {
 			if (!GolemTargetUtil.canTarget(golem, e)) continue;
 			float atk = (float) golem.getAttributeValue(Attributes.ATTACK_DAMAGE);
 			float dmg = atk * 1.1F + Math.min(atk * 1.1F, e.getMaxHealth() * 0.05f);
-			float bonus = 1F;
-			if (CataArmorHelper.monstrosityChest(golem))
-				bonus += MGConfig.COMMON.monstrosityChargeBonus.get().floatValue();
+			float bonus = chargeDamageMult(golem);
 			boolean chargeHit = GolemCombatHelper.meleeHit(golem, e, golem.damageSources().mobAttack(golem), dmg * bonus);
 			if (chargeHit) {
 				ChargeHelper.pushChargeTarget(golem, e, dir);

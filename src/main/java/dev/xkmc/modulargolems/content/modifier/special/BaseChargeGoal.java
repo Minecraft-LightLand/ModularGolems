@@ -138,6 +138,14 @@ public abstract class BaseChargeGoal extends Goal implements ICooldownSkill {
 		golem.meleeGoal.clearDelay();
 	}
 
+	/**
+	 * 冲锋伤害倍率：含可选兼容模块注册的护甲加成（未安装对应模组时恒为 1）。
+	 * 各冲锋技能算伤害时统一乘这个，不再各自判断护甲。
+	 */
+	protected float chargeDamageMult(AbstractGolemEntity<?, ?> golem) {
+		return ChargeHelper.chargeDamageMult(golem);
+	}
+
 	protected BaseChargeGoal(ChargeHelper.Modifier mod, int lv) {
 		this.mod = mod;
 		this.lv = lv;
