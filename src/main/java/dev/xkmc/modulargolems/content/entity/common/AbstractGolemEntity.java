@@ -1025,6 +1025,29 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		return super.getUseItem();
 	}
 
+	/**
+	 * 客户端补上原版的「已使用 tick 数」。
+	 * <p>
+	 * vanilla 这两个方法读的是 {@code useItem} / {@code useItemRemaining} 字段，而傀儡这两项不在客户端同步，
+	 * 于是恒为 0。依赖它们计算蓄力进度的物品模型动画（拉弓、蓄力等）会永远停在第 0 帧，表现成「只播前几帧、
+	 * 来回抽搐」。客户端改用 {@link dev.xkmc.modulargolems.content.entity.impl.GolemUseItemImpl#getClientUseTick()}
+	 * 自算，语义与玩家一致。
+	 */
+	@Override
+	public int getTicksUsingItem() {
+		if (level().isClientSide) return isUsingItem() ? getClientUseTick() : 0;
+		return super.getTicksUsingItem();
+	}
+
+	@Override
+	public int getUseItemRemainingTicks() {
+		if (level().isClientSide) {
+			ItemStack stack = getUseItem();
+			return stack.isEmpty() ? 0 : Math.max(0, stack.getUseDuration() - getClientUseTick());
+		}
+		return super.getUseItemRemainingTicks();
+	}
+
 	public void setInRangeAttack(boolean flag) {
 		entityData().set(AbstractGolemEntity.IS_IN_RANGE_ATTACK, flag);
 	}
