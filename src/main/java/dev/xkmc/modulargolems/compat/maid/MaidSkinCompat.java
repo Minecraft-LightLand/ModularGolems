@@ -5,6 +5,7 @@ import com.github.tartaricacid.touhoulittlemaid.api.event.ConvertMaidEvent;
 import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.EntityMaidRenderer;
 import com.github.tartaricacid.touhoulittlemaid.init.InitItems;
 import com.github.tartaricacid.touhoulittlemaid.item.ItemGarageKit;
+import com.mojang.blaze3d.audio.SoundBuffer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.xkmc.modulargolems.content.entity.common.GolemBannerUtil;
 import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
@@ -25,6 +26,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.client.event.sound.PlaySoundSourceEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 public class MaidSkinCompat {
@@ -75,6 +77,23 @@ public class MaidSkinCompat {
 				mc.setScreen(new GolemMaidModelGui(golem, screen));
 			}
 		}));
+		screen.addSkinWidget(new MaidSoundButton(x - 10, y, golem, b -> {
+			var mc = Minecraft.getInstance();
+			if (mc.player != null) {
+				GolemMaidSoundGui.open(golem, screen);
+			}
+		}));
+	}
+
+	@SubscribeEvent
+	public static void onPlaySoundSource(PlaySoundSourceEvent event) {
+		if (event.getSound() instanceof GolemMaidSoundInstance inst) {
+			SoundBuffer buffer = inst.getSoundBuffer();
+			if (buffer != null) {
+				event.getChannel().attachStaticBuffer(buffer);
+				event.getChannel().play();
+			}
+		}
 	}
 
 	public static void addLayers(EntityRenderersEvent.AddLayers event) {
@@ -207,6 +226,31 @@ public class MaidSkinCompat {
 		@Override
 		public boolean isSwingingArms() {
 			return mob.isAggressive();
+		}
+
+	}
+
+	private static final class MaidSoundButton extends ImageButton {
+
+		private final HumanoidGolemEntity golem;
+
+		public MaidSoundButton(int x, int y, HumanoidGolemEntity golem, OnPress onPress) {
+			super(x, y, 9, 9, 144, 43, 10, MAID_BUTTON, onPress);
+			this.golem = golem;
+			setTooltip(Tooltip.create(Component.translatable(ModularGolems.MODID + ".tooltip.maid_sound_button")));
+		}
+
+		@Override
+		public boolean mouseClicked(double mouseX, double mouseY, int button) {
+			if (this.active && this.visible && this.clicked(mouseX, mouseY)) {
+				if (button == 1) {
+					this.playDownSound(Minecraft.getInstance().getSoundManager());
+					ModularGolems.HANDLER.toServer(SetMaidModelToServer.of(golem.getId(), golem.getMaidModelId(), ""));
+					golem.setSoundPackId("");
+					return true;
+				}
+			}
+			return super.mouseClicked(mouseX, mouseY, button);
 		}
 
 	}

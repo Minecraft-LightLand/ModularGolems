@@ -2,6 +2,7 @@ package dev.xkmc.modulargolems.events;
 
 import dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity;
 import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
+import dev.xkmc.modulargolems.content.entity.humanoid.sound.MaidSoundManager;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
 import dev.xkmc.modulargolems.content.item.equipments.IGolemEquipmentItem;
 import dev.xkmc.modulargolems.content.network.DropPartDataToClient;
@@ -13,11 +14,13 @@ import dev.xkmc.modulargolems.init.loot.DropPartModifier;
 import dev.xkmc.modulargolems.mixin.ForgeInternalHandlerAccessor;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraftforge.event.OnDatapackSyncEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -70,6 +73,21 @@ public class GolemEventListeners {
 			if (stack.getItem() instanceof IGolemEquipmentItem item && item.isFor(golem.getType())) {
 				event.setSlot(1, item.getSlot());
 			}
+		}
+	}
+
+	@SubscribeEvent
+	public static void onThrownWeaponJoin(EntityJoinLevelEvent event) {
+		// 投掷类武器（三叉戟等）与灾变弓出手时既不写 mob_weapon_api 的冷却时间戳，
+		// 也有一部分不走 createArrow，只能靠弹体本身判定「这一发确实打出去了」。
+		// 与冷却时间戳、弓箭钩子共用同一个节流窗口，重复触发会合并成一声。
+		if (event.loadedFromDisk() || event.getLevel().isClientSide()) return;
+		// 灾变的弓（沙漠之怒等）不走 createArrow，直接生成自己的弹体（Cursed_Sandstorm_Entity 等），
+		// 所以只能按「傀儡名下的弹体出现」判定这一发确实打出去了。
+		if (event.getEntity() instanceof Projectile proj
+				&& proj.getOwner() instanceof HumanoidGolemEntity golem) {
+			golem.markCombatActivity();
+			MaidSoundManager.playMaidSound(golem, MaidSoundManager.MaidSound.RANGE_ATTACK);
 		}
 	}
 
