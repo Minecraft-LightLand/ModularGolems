@@ -92,10 +92,24 @@ public class ChargeHelper {
 	public static void pushChargeTarget(AbstractGolemEntity<?, ?> golem, LivingEntity target, Vec3 dir, double push) {
 		if (golem.level().isClientSide()) return;
 		golem.applyAttackKnockback(target);
+		// 额外的前推走 Entity#push（直接加 deltaMovement），与 LivingEntity#knockback 不同，
+		// 它不会自己乘 (1 - KNOCKBACK_RESISTANCE)。不在这里补，抗性 100% 的目标照样被撞飞。
+		double factor = knockbackFactor(target);
+		if (factor <= 0) return;
 		Vec3 flat = new Vec3(dir.x, 0, dir.z);
 		if (flat.lengthSqr() < 1e-8) return;
-		flat = flat.normalize().scale(push);
+		flat = flat.normalize().scale(push * factor);
 		target.push(flat.x, 0, flat.z);
+	}
+
+	/**
+	 * 目标承受击退的比例 {@code 1 - KNOCKBACK_RESISTANCE}，钳到 {@code [0, 1]}。
+	 * <p>
+	 * 原版 {@code LivingEntity#knockback} 内部就乘了这一项；不经过它的推力（{@code Entity#push}、
+	 * 直接 {@code setDeltaMovement} 的「掀起」）必须自己乘，否则无视击退抗性。
+	 */
+	public static double knockbackFactor(LivingEntity target) {
+		return Mth.clamp(1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
 	}
 
 	@Nullable

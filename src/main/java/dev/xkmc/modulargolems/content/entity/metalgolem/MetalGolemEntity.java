@@ -136,7 +136,11 @@ public class MetalGolemEntity extends SweepGolemEntity<MetalGolemEntity, MetalGo
 	 */
 	@Override
 	public void applyAttackKnockback(LivingEntity target) {
-		launchKnockback(target, getAttributeValue(Attributes.ATTACK_KNOCKBACK));
+		// 与普攻击飞同一个算式：dokb - 目标的击退抗性（原版铁傀儡也是这么减的，见 performDamageTarget）。
+		// 不走 LivingEntity#knockback（它把抗性乘在最终强度上），这里沿用 launchKnockback 的
+		// sqrt 映射，所以抗性只能像普攻那样从输入里减掉。
+		launchKnockback(target, getAttributeValue(Attributes.ATTACK_KNOCKBACK)
+				- target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
 	}
 
 	private void launchKnockback(Entity target, double dokb) {
