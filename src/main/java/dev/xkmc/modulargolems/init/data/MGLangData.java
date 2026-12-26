@@ -308,6 +308,7 @@ public enum MGLangData {
 		pvd.add("attribute.name.golem_size", "Golem Size");
 		pvd.add("attribute.name.golem_jump", "Golem Jump Strength");
 		pvd.add("attribute.name.dynamic_reduction", "Dynamic Reduction Time");
+		pvd.add("attribute.name.charge_damage", "Charge Damage");
 
 		// 音效字幕（英文本惯用半角 ": "）
 		pvd.add("subtitles.modulargolems.golem_summon", "Golem: Summon");

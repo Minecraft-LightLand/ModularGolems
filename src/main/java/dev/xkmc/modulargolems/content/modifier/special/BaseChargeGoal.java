@@ -139,7 +139,7 @@ public abstract class BaseChargeGoal extends Goal implements ICooldownSkill {
 	}
 
 	/**
-	 * 冲锋伤害倍率：含可选兼容模块注册的护甲加成（未安装对应模组时恒为 1）。
+	 * 冲锋伤害倍率：直接取傀儡的冲锋伤害属性（基础值 1，护甲等以属性修饰符叠加）。
 	 * 各冲锋技能算伤害时统一乘这个，不再各自判断护甲。
 	 */
 	protected float chargeDamageMult(AbstractGolemEntity<?, ?> golem) {

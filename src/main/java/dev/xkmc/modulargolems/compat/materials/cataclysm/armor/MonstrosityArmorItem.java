@@ -63,8 +63,12 @@ public class MonstrosityArmorItem extends MetalGolemArmorItem {
 		switch (getSlot()) {
 			case HEAD -> builder.put(GolemTypes.GOLEM_REGEN.get(), new AttributeModifier(uuid,
 					"Monstrosity Armor", 1, AttributeModifier.Operation.ADDITION));
-			case CHEST -> builder.put(GolemTypes.GOLEM_SWEEP.get(), new AttributeModifier(uuid,
-					"Monstrosity Armor", 1, AttributeModifier.Operation.ADDITION));
+			case CHEST -> {
+				builder.put(GolemTypes.GOLEM_SWEEP.get(), new AttributeModifier(uuid,
+						"Monstrosity Armor", 1, AttributeModifier.Operation.ADDITION));
+				builder.put(GolemTypes.CHARGE_DAMAGE.get(), new AttributeModifier(uuid,
+						"Monstrosity Armor", MGConfig.COMMON.monstrosityChargeBonus.get(), AttributeModifier.Operation.ADDITION));
+			}
 			case LEGS -> builder.put(Attributes.MOVEMENT_SPEED, new AttributeModifier(uuid,
 					"Monstrosity Armor", 0.5, AttributeModifier.Operation.MULTIPLY_BASE));
 		}

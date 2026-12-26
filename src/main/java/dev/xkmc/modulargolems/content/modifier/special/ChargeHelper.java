@@ -4,6 +4,7 @@ import dev.xkmc.l2serial.util.Wrappers;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.common.GolemFlags;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
+import dev.xkmc.modulargolems.init.registrate.GolemTypes;
 import dev.xkmc.modulargolems.util.GolemCombatHelper;
 import dev.xkmc.modulargolems.util.GolemTargetUtil;
 import dev.xkmc.modulargolems.util.SkillSound;
@@ -61,28 +62,13 @@ public class ChargeHelper {
 	}
 
 	/**
-	 * 可选兼容：给冲锋伤害追加的护甲加成倍率。由装了对应模组的兼容层在初始化时注册
-	 * （例如灾变怪物胸甲）；未注册时 {@link #chargeDamageMult} 恒为 1。
+	 * 冲锋伤害倍率：直接取傀儡的冲锋伤害属性（基础值 1，护甲等以属性修饰符叠加）。
 	 * <p>
 	 * 冲锋技能只调 {@link #chargeDamageMult}，不直接引用任何可选模组的类 ——
 	 * 这样没装那个模组时不会因为类加载失败而崩。
 	 */
-	public interface ChargeDamageBonus {
-		/** 额外倍率（0 表示无加成，0.5 表示 +50%）。 */
-		float bonus(AbstractGolemEntity<?, ?> golem);
-	}
-
-	private static final List<ChargeDamageBonus> CHARGE_DAMAGE_BONUS = new ArrayList<>();
-
-	public static void registerChargeDamageBonus(ChargeDamageBonus bonus) {
-		CHARGE_DAMAGE_BONUS.add(bonus);
-	}
-
-	/** 冲锋伤害倍率：1 + 所有已注册的护甲加成。 */
 	public static float chargeDamageMult(AbstractGolemEntity<?, ?> golem) {
-		float ans = 1F;
-		for (ChargeDamageBonus e : CHARGE_DAMAGE_BONUS) ans += e.bonus(golem);
-		return ans;
+		return (float) golem.getAttributeValue(GolemTypes.CHARGE_DAMAGE.get());
 	}
 
 	/**

@@ -10,9 +10,7 @@ import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.CataArmorHelper;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.IgnisArmorItem;
 import dev.xkmc.modulargolems.compat.materials.common.ModDispatch;
 import dev.xkmc.modulargolems.content.entity.common.GolemFormAppearance;
-import dev.xkmc.modulargolems.content.modifier.special.ChargeHelper;
 import dev.xkmc.modulargolems.init.ModularGolems;
-import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.init.loot.MGGLMGen;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -26,10 +24,6 @@ public class CataDispatch extends ModDispatch {
 	public CataDispatch() {
 		super(() -> CataClient::new);
 		CataCompatRegistry.register();
-		// 冲锋伤害的灾变护甲加成（怪物胸甲）：注册到冲锋基类的可选钩子，
-		// 各冲锋技能只调 chargeDamageMult，不再直接引用 CataArmorHelper。
-		ChargeHelper.registerChargeDamageBonus(golem ->
-				CataArmorHelper.monstrosityChest(golem) ? MGConfig.COMMON.monstrosityChargeBonus.get().floatValue() : 0F);
 		MinecraftForge.EVENT_BUS.register(CataEventHandler.class);
 		// 把腾炎（ignis）状态判定交给 mob_weapon_api：炎葬法阵的蓝焰形态等需要它
 		// 注意用 visualFinal 而不是 ignisBlue：外观模式（初始/最终/跟随血量）会影响技能特效配色，

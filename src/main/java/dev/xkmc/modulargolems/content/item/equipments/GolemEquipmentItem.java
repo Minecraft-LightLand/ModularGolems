@@ -40,17 +40,29 @@ public abstract class GolemEquipmentItem extends Item implements IGolemEquipment
 
 	private final EquipmentSlot slot;
 	private final Supplier<EntityType<?>> type;
-	private final Multimap<Attribute, AttributeModifier> defaultModifiers;
+	private final Consumer<ImmutableMultimap.Builder<Attribute, AttributeModifier>> attr;
+	private @Nullable Multimap<Attribute, AttributeModifier> defaultModifiers;
 
 	public GolemEquipmentItem(Properties properties, EquipmentSlot slot, Supplier<EntityType<?>> type,
 							  Consumer<ImmutableMultimap.Builder<Attribute, AttributeModifier>> attr) {
 		super(properties);
 		this.slot = slot;
 		this.type = type;
-		ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
-		attr.accept(builder);
-		addExtraModifiers(builder);
-		this.defaultModifiers = builder.build();
+		this.attr = attr;
+	}
+
+	/**
+	 * 物品在 RegisterEvent 阶段构造，此时配置尚未加载；
+	 * 延迟到首次查询属性时构建，使 {@link #addExtraModifiers} 可以读取配置值。
+	 */
+	private Multimap<Attribute, AttributeModifier> getDefaultModifiers() {
+		if (defaultModifiers == null) {
+			ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
+			attr.accept(builder);
+			addExtraModifiers(builder);
+			defaultModifiers = builder.build();
+		}
+		return defaultModifiers;
 	}
 
 	protected void addExtraModifiers(ImmutableMultimap.Builder<Attribute, AttributeModifier> builder) {
@@ -83,7 +95,7 @@ public abstract class GolemEquipmentItem extends Item implements IGolemEquipment
 	@Deprecated
 	@Override
 	public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
-		return slot == this.slot ? defaultModifiers : super.getDefaultAttributeModifiers(slot);
+		return slot == this.slot ? getDefaultModifiers() : super.getDefaultAttributeModifiers(slot);
 	}
 
 	@Override

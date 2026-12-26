@@ -46,7 +46,8 @@ public class AttributeScreen extends BaseTextScreen implements ITabScreen {
 			new AttributeEntry(GolemTypes.GOLEM_REGEN.get(), false, 7, 0),
 			new AttributeEntry(GolemTypes.GOLEM_SWEEP.get(), false, 8, 0),
 			new AttributeEntry(GolemTypes.GOLEM_SIZE.get(), false, 9, 0),
-			new AttributeEntry(GolemTypes.GOLEM_JUMP.get(), false, 10, 0)
+			new AttributeEntry(GolemTypes.GOLEM_JUMP.get(), false, 10, 0),
+			new AttributeEntry(GolemTypes.CHARGE_DAMAGE.get(), true, 11, 0)
 	));
 
 	private final AbstractGolemEntity<?, ?> golem;
