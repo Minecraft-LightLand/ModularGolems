@@ -7,7 +7,9 @@ import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.common.GolemFlags;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
 import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
+import dev.xkmc.modulargolems.content.modifier.special.GolemJumpAttackGoal;
 import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.LivingEntity;
@@ -199,7 +201,7 @@ public class ObliteratorJumpGroundChargeModifier extends GolemModifier implement
 		if (nuke > 0) tickNuke(golem, level, data, nuke);
 	}
 
-	private void tickChain(AbstractGolemEntity<?, ?> golem, net.minecraft.nbt.CompoundTag data) {
+	private void tickChain(AbstractGolemEntity<?, ?> golem, CompoundTag data) {
 		int chain = data.getInt(KEY_CHAIN);
 		if (chain <= 0) return;
 		long gap = golem.level().getGameTime() - data.getLong(KEY_LAST);
@@ -215,7 +217,7 @@ public class ObliteratorJumpGroundChargeModifier extends GolemModifier implement
 		}
 	}
 
-	private void tickNuke(AbstractGolemEntity<?, ?> golem, int level, net.minecraft.nbt.CompoundTag data, int ticks) {
+	private void tickNuke(AbstractGolemEntity<?, ?> golem, int level, CompoundTag data, int ticks) {
 		var anchor = EarthquakeHelper.Modifier.anchorOf(golem);
 		float castYaw = data.getFloat(KEY_CAST_YAW);
 		if (ticks >= 2 && ticks <= 21) LMProxy.obliteratorPull(golem);
