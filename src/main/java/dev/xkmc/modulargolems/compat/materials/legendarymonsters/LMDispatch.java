@@ -35,7 +35,7 @@ public class LMDispatch extends ModDispatch {
 
 	@Override
 	public void genRecipe(RegistrateRecipeProvider pvd) {
-		LMProxy.genRecipe(pvd);
+		LMRecipeGen.genRecipe(pvd);
 	}
 
 	@Override
@@ -45,7 +45,7 @@ public class LMDispatch extends ModDispatch {
 
 	@Override
 	public void genLootModifier(MGGLMGen pvd) {
-		LMProxy.genLootModifier(pvd);
+		LMRecipeGen.genLootModifier(pvd);
 	}
 
 }

@@ -175,8 +175,11 @@ public abstract class SweepGolemEntity<T extends SweepGolemEntity<T, P>, P exten
 	 * 「有远程能力」，供需要远程补刀的地方使用。
 	 */
 	public boolean hasPureRangedWeapon() {
-		return weaponManager.isPureRangedModeAvailable(getMainHandItem()) ||
-				weaponManager.isPureRangedModeAvailable(getAltWeaponHand().getItem());
+		// 只看「持械手当前那把」，不看副手 / 备用槽。
+		// 同时带近战 + 纯远程时，目标近身会被 {@code checkSwitch} 换成近战武器；若仍按
+		// 「任意一只手（含备用槽）里有纯远程」判定，换完之后判定依然为真 —— 大跳 / 冲锋这些
+		// 「纯远程状态下禁用」的技能就永远放不出来，表现为「切到近战武器后依然不放大跳和冲锋」。
+		return weaponManager.isPureRangedModeAvailable(getItemInHand(getWeaponHand()));
 	}
 
 	@Override

@@ -1,12 +1,10 @@
 package dev.xkmc.modulargolems.compat.materials.cataclysm.modifiers;
 
-import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.CataArmorHelper;
 import dev.xkmc.modulargolems.util.SkillSound;
 import dev.xkmc.modulargolems.content.modifier.special.BaseChargeGoal;
 
 import dev.xkmc.cataclysm_mux.GolemCataProxy;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
-import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.content.modifier.special.ChargeHelper;
 import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
 import dev.xkmc.modulargolems.util.GolemTargetUtil;
@@ -143,9 +141,7 @@ public class ScyllaSpinChargeAttackGoal extends BaseChargeGoal {
 		for (var e : golem.level().getEntitiesOfClass(LivingEntity.class, aabb)) {
 			if (!GolemTargetUtil.canTarget(golem, e)) continue;
 			float dmg = atk + Math.min(atk, e.getMaxHealth() * 0.05f);
-			float bonus = 1F;
-			if (CataArmorHelper.monstrosityChest(golem))
-				bonus += MGConfig.COMMON.monstrosityChargeBonus.get().floatValue();
+			float bonus = chargeDamageMult(golem);
 			boolean chargeHit = GolemCombatHelper.meleeHit(golem, e, golem.damageSources().mobAttack(golem), dmg * bonus);
 			if (chargeHit) {
 				ChargeHelper.pushChargeTarget(golem, e, dir);

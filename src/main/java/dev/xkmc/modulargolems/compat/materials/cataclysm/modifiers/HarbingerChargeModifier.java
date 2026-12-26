@@ -75,7 +75,7 @@ public class HarbingerChargeModifier extends GolemModifier implements ChargeHelp
 
 	@Override
 	public int getCooldown(AbstractGolemEntity<?, ?> golem, int lv) {
-		return COOLDOWN;
+		return CataArmorHelper.harbingerFinalForm(golem) ? COOLDOWN / 2 : COOLDOWN;
 	}
 
 	@Override

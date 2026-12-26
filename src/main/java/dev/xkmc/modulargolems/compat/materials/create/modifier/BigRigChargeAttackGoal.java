@@ -112,10 +112,11 @@ public class BigRigChargeAttackGoal extends BaseChargeGoal {
 		float size = (float) golem.getAttributeValue(GolemTypes.GOLEM_SIZE.holder());
 		float speed = (float) golem.getAttributeValue(Attributes.MOVEMENT_SPEED);
 		float dmg = atk * size * speed;
+		float bonus = chargeDamageMult(golem);
 		AABB aabb = golem.getBoundingBox().inflate(0.5);
 		for (var e : golem.level().getEntitiesOfClass(LivingEntity.class, aabb)) {
 			if (!GolemTargetUtil.canTarget(golem, e)) continue;
-			boolean chargeHit = GolemCombatHelper.meleeHit(golem, e, golem.damageSources().mobAttack(golem), dmg);
+			boolean chargeHit = GolemCombatHelper.meleeHit(golem, e, golem.damageSources().mobAttack(golem), dmg * bonus);
 			if (chargeHit) ChargeHelper.pushChargeTarget(golem, e, dir);
 		}
 	}

@@ -36,6 +36,10 @@ public class SoundManager {
 		return 1.25f;
 	}
 
+	public SoundEvent getSummonSound() {
+		return GolemMiscs.GOLEM_SUMMON.get();
+	}
+
 	public boolean playSound(HumanoidGolemEntity e, SoundEvent soundEvent, float volume, float pitch) {
 		return false;
 	}

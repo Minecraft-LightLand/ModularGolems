@@ -153,7 +153,7 @@ public class CloudChargeAttackGoal extends BaseChargeGoal {
 		AABB aabb = golem.getBoundingBox().inflate(0.5);
 		var src = golem.damageSources().mobAttack(golem);
 		// 浮云护腿：浮云冲锋撞击伤害 +50%
-		float mult = LMArmorHelper.legsMult(golem, LMCompatRegistry.CLOUD_SHINGUARD.get());
+		float mult = LMArmorHelper.legsMult(golem, LMCompatRegistry.CLOUD_SHINGUARD.get()) * chargeDamageMult(golem);
 		for (var e : golem.level().getEntitiesOfClass(LivingEntity.class, aabb)) {
 			if (!GolemTargetUtil.canTarget(golem, e)) continue;
 			float dmg = (22.0F + e.getMaxHealth() * 0.03F) * mult;

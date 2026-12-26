@@ -60,6 +60,8 @@ public class MaledictusArmorItem extends MetalGolemArmorItem {
 							CataArmorHelper.skillName(CataCompatRegistry.EARTHQUAKE_SPEAR.get()))
 					.withStyle(ChatFormatting.GOLD));
 		} else if (getSlot() == EquipmentSlot.CHEST) {
+			list.add(MGLangData.SKILL_IGNORE_HEALTH.get(CataArmorHelper.materialName("cursium"))
+					.withStyle(ChatFormatting.GOLD));
 			int cd = MGConfig.COMMON.maledictusReviveCD.get();
 			int red = MGConfig.COMMON.maledictusReviveCDPartReduction.get();
 			double php = MGConfig.COMMON.maledictusRevivePHP.get();

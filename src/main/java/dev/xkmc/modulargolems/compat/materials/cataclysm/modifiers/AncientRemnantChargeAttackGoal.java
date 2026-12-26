@@ -116,9 +116,7 @@ public class AncientRemnantChargeAttackGoal extends BaseChargeGoal {
 		for (var e : golem.level().getEntitiesOfClass(LivingEntity.class, aabb)) {
 			if (!GolemTargetUtil.canTarget(golem, e)) continue;
 			float dmg = atk * 2 + Math.min(atk * 2, e.getMaxHealth() * 0.1f);
-			float bonus = 1F;
-			if (golem.getItemBySlot(EquipmentSlot.CHEST).is(CataCompatRegistry.MONSTROSITY_CHESTPLATE.get()))
-				bonus += MGConfig.COMMON.monstrosityChargeBonus.get().floatValue();
+			float bonus = chargeDamageMult(golem);
 			boolean chargeHit = GolemCombatHelper.meleeHit(golem, e, golem.damageSources().mobAttack(golem), dmg * bonus);
 			if (chargeHit) ChargeHelper.pushChargeTarget(golem, e, dir);
 		}

@@ -32,6 +32,7 @@ public class OpenItemCurioMenuToServer implements SimplePacketBase {
 	public void handle(IPayloadContext ctx) {
 		var player = ctx.player();
 		if (player == null) return;
+		if (CurioCompatRegistry.get() == null) return;
 		ItemStack found = slot.getItem(player);
 		if (!(found.getItem() instanceof GolemHolder<?, ?>)) return;
 		if (GolemItemCuriosMenuPvd.createDummy(found, player.level()) == null) return;

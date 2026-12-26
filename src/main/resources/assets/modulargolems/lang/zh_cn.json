@@ -864,6 +864,7 @@
   "attribute.name.golem_size": "傀儡体型",
   "attribute.name.golem_jump": "傀儡跳跃",
   "attribute.name.dynamic_reduction": "动态减伤时间",
+  "attribute.name.charge_damage": "冲锋伤害",
   "modulargolems.ui.golem_name": "命名",
   "modulargolems.tooltip.health": "生命值: %s/%s",
   "modulargolems.tooltip.form_appearance_title": "切换形态外观",

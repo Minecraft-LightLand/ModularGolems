@@ -40,6 +40,8 @@ public class GolemTypes {
 			() -> new RangedAttribute("attribute.name.golem_jump", 0.5, 0, 1000).setSyncable(true)));
 	public static SimpleEntry<Attribute> DYNAMIC_REDUCTION = new SimpleEntry<>(REGISTRATE.simple("dynamic_reduction", Registries.ATTRIBUTE,
 			() -> new RangedAttribute("attribute.name.dynamic_reduction", 0, 0, 10).setSyncable(true)));
+	public static SimpleEntry<Attribute> CHARGE_DAMAGE = new SimpleEntry<>(REGISTRATE.simple("charge_damage", Registries.ATTRIBUTE,
+			() -> new RangedAttribute("attribute.name.charge_damage", 1, 0, 1000).setSyncable(true)));
 
 	public static final SimpleEntry<GolemStatType> STAT_HEALTH = regStat("max_health", () -> Attributes.MAX_HEALTH, GolemStatType.Kind.BASE, StatFilterType.HEALTH);
 	public static final SimpleEntry<GolemStatType> STAT_ATTACK = regStat("attack", () -> Attributes.ATTACK_DAMAGE, GolemStatType.Kind.BASE, StatFilterType.ATTACK);
@@ -86,6 +88,7 @@ public class GolemTypes {
 						.add(GOLEM_SWEEP.holder())
 						.add(GOLEM_SIZE.holder(), 3)
 						.add(DYNAMIC_REDUCTION.holder())
+						.add(CHARGE_DAMAGE.holder())
 				).tag(MGTagGen.GOLEM_FRIENDLY).register();
 
 		ENTITY_HUMANOID = REGISTRATE.entity("humanoid_golem", HumanoidGolemEntity::new, MobCategory.MISC)
@@ -109,6 +112,7 @@ public class GolemTypes {
 						.add(GOLEM_SWEEP.holder(), 1)
 						.add(GOLEM_SIZE.holder(), 2.5)
 						.add(DYNAMIC_REDUCTION.holder())
+						.add(CHARGE_DAMAGE.holder())
 				).tag(MGTagGen.GOLEM_FRIENDLY).register();
 
 		ENTITY_DOG = REGISTRATE.entity("dog_golem", DogGolemEntity::new, MobCategory.MISC)
@@ -131,6 +135,7 @@ public class GolemTypes {
 						.add(GOLEM_REGEN.holder())
 						.add(GOLEM_SIZE.holder(), 1)
 						.add(DYNAMIC_REDUCTION.holder())
+						.add(CHARGE_DAMAGE.holder())
 				).tag(MGTagGen.GOLEM_FRIENDLY).register();
 
 		TYPE_GOLEM = new Val.Registrate<>(REGISTRATE.generic(TYPES, "metal_golem",

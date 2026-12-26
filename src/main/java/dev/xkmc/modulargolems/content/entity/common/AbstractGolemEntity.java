@@ -214,15 +214,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	private transient Component autoName;
 	private transient int autoNameTick = -1;
 
-	/**
-	 * 光束「渐入 / 渐出」进度，0~5 每 tick ±1，渲染时换算成宽度（× 0.2 × 1.5）。
-	 * <p>
-	 * 复刻原版 Tremorzilla 的 {@code beamProgress}：它是纯客户端推演的普通字段，不是同步数据 ——
-	 * 开火状态 {@code BREATH_ATTACK} 本身是同步的，两侧各自按它推演即可，无需再同步进度。
-	 * 之前这里固定返回 1.0，光束一出现就是满粗；补上这段才有 5 tick 的生长/收缩动画。
-	 */
-	private float beamProgress, prevBeamProgress;
-
 	@Override
 	public Component getName() {
 		if (getCustomName() != null) return super.getName();
@@ -351,19 +342,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		return InteractionResult.PASS;
 	}
 
-	/** 召唤时批量还原已装备物品会逐件触发 setItemSlot，用它把那一批装备音压掉。 */
-	private boolean suppressEquipSound = false;
-
-	public void runSuppressingEquipSound(Runnable action) {
-		boolean prev = suppressEquipSound;
-		suppressEquipSound = true;
-		try {
-			action.run();
-		} finally {
-			suppressEquipSound = prev;
-		}
-	}
-
 	/**
 	 * 空闲音效：金属 / 犬形傀儡用 golem_idle（音高由各自的 getVoicePitch 决定），
 	 * 人形傀儡覆写为 SoundManager 的音效，这里只是给没覆写的类型兜底。
@@ -383,27 +361,15 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	public void setItemSlot(EquipmentSlot slot, ItemStack stack) {
 		ItemStack old = getItemBySlot(slot);
 		super.setItemSlot(slot, stack);
-		if (suppressEquipSound || level().isClientSide() || stack.isEmpty() || ItemStack.matches(old, stack)) return;
-		SoundEvent sound = null;
-		// 傀儡专属护甲（IGolemEquipmentItem）按各自材质给音效（铁/金/钻石/下界合金）。
-		if (stack.getItem() instanceof IGolemEquipmentItem equip) {
-			sound = equip.getEquipSound();
-		}
-		if (sound == null && stack.getItem() instanceof ArmorItem armor) {
-			sound = armor.getEquipSound().value();
-		}
-		// 1.21 的 ARMOR_EQUIP_* 都是 Holder，取值要 .value()。
-		// 普通 ArmorItem 走上面的 getEquipSound()；傀儡专属护甲等取不到时用通用的兜底音。
-		if (sound == null) {
-			sound = switch (slot) {
-				case HEAD, CHEST, LEGS, FEET -> SoundEvents.ARMOR_EQUIP_GENERIC.value();
-				default -> null;
-			};
-		}
-		if (sound != null) playSound(sound, 1.0F, 1.0F);
+		if (!level().isClientSide && !stack.isEmpty() && !ItemStack.matches(old, stack))
+			playItemEquipSound(stack, slot);
 	}
 
 	@ServerOnly
+	public SoundEvent getSummonSound() {
+		return GolemMiscs.GOLEM_SUMMON.get();
+	}
+
 	public ItemStack toItem(LivingEntity player) {
 		// 收回傀儡（空手右键 / 手杖 / 紧急逃生等）时给个吹气音。
 		if (!level().isClientSide) playSound(SoundEvents.PUFFER_FISH_BLOW_OUT, 1.0F, 1.0F);
@@ -648,16 +614,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		return HostileGolemRegistry.isHostile(getOwnerUUID());
 	}
 
-	// ------ addition golem behavior
-
-	public int getFormAppearance() {
-		return this.entityData.get(FORM_APPEARANCE);
-	}
-
-	public void setFormAppearance(int mode) {
-		this.entityData.set(FORM_APPEARANCE, Math.floorMod(mode, 4));
-	}
-
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
 		this.addPersistentAngerSaveData(tag);
@@ -888,6 +844,29 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		return super.getUseItem();
 	}
 
+	/**
+	 * 客户端补上原版的「已使用 tick 数」。
+	 * <p>
+	 * vanilla 这两个方法读的是 {@code useItem} / {@code useItemRemaining} 字段，而傀儡这两项不在客户端同步，
+	 * 于是恒为 0。依赖它们计算蓄力进度的物品模型动画（拉弓、蓄力等）会永远停在第 0 帧，表现成「只播前几帧、
+	 * 来回抽搐」。客户端改用 {@link dev.xkmc.modulargolems.content.entity.impl.GolemUseItemImpl#getClientUseTick()}
+	 * 自算，语义与玩家一致。
+	 */
+	@Override
+	public int getTicksUsingItem() {
+		if (level().isClientSide) return isUsingItem() ? getClientUseTick() : 0;
+		return super.getTicksUsingItem();
+	}
+
+	@Override
+	public int getUseItemRemainingTicks() {
+		if (level().isClientSide) {
+			ItemStack stack = getUseItem();
+			return stack.isEmpty() ? 0 : Math.max(0, stack.getUseDuration(this) - getClientUseTick());
+		}
+		return super.getUseItemRemainingTicks();
+	}
+
 	public void speedUpUseItem(int tick) {
 		if (useItemRemaining > 0) {
 			useItemRemaining -= tick;
@@ -991,27 +970,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 			GolemTriggers.HOT_FIX.get().trigger((ServerPlayer) player);
 		}
 		return InteractionResult.sidedSuccess(level().isClientSide);
-	}
-
-	/**  照原版 {@code TremorzillaEntity} 推演光束渐入进度：开火时 0→5，停火时 5→0，每 tick 一步。 */
-	private void tickBeamProgress() {
-		prevBeamProgress = beamProgress;
-		boolean active = entityData().get(BREATH_ATTACK);
-		if (active) {
-			if (beamProgress < 5.0F) beamProgress += 1.0F;
-		} else if (beamProgress > 0.0F) {
-			beamProgress -= 1.0F;
-		}
-	}
-
-	/** 上一 tick 的光束进度（供渲染做 partialTicks 插值）。 */
-	public float getPrevBeamProgress() {
-		return prevBeamProgress;
-	}
-
-	/** 当前光束进度（0~5）。 */
-	public float getCurrentBeamProgress() {
-		return beamProgress;
 	}
 
 	@Override
@@ -1274,38 +1232,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 			return true;
 		}
 		return super.isAlliedTo(other);
-	}
-
-	/**
-	 * 当前这次伤害是否来自<b>武器挥击</b>（{@code doHurtTarget}）。
-	 * <p>
-	 * 武器命中音效（戍卫战斧、歼灭刃锯）只应在挥击命中时播放。但
-	 * {@code ModifierEventListeners#onWeaponMeleeHit} 挂在原生 {@code LivingHurtEvent} 上，
-	 * 只能看到「攻击者是傀儡 + 主手持这把武器」，分不清这一下是挥击还是技能/爆炸/反伤 ——
-	 * 于是拿着战斧放任何技能都会响战斧的命中声。
-	 * <p>
-	 * 由 {@code MetalGolemEntity#doHurtTarget} 在造成伤害的<b>前后</b>置位/复位（伤害是同步结算的），
-	 * 音效回调据此判断。
-	 */
-	private boolean meleeSwingActive = false;
-
-	public boolean isMeleeSwingActive() {
-		return meleeSwingActive;
-	}
-
-	/**
-	 * 在「挥击」期间执行，期间的伤害都算武器挥击。
-	 * <p>
-	 * 用 {@code try/finally} 保证即使中途抛异常也会复位，不会把后续所有伤害都误判成挥击。
-	 */
-	public boolean runAsMeleeSwing(Supplier<Boolean> action) {
-		boolean prev = meleeSwingActive;
-		meleeSwingActive = true;
-		try {
-			return action.get();
-		} finally {
-			meleeSwingActive = prev;
-		}
 	}
 
 	@Override

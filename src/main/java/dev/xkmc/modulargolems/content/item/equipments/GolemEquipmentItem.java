@@ -29,12 +29,36 @@ public abstract class GolemEquipmentItem extends Item implements IGolemEquipment
 
 	private final EquipmentSlot slot;
 	private final Supplier<EntityType<?>> type;
+	private final Consumer<ItemAttributeModifiers.Builder> attr;
+	private @Nullable ItemAttributeModifiers defaultModifiers;
 
 	public GolemEquipmentItem(Properties properties, EquipmentSlot slot, Supplier<EntityType<?>> type,
 							  Consumer<ItemAttributeModifiers.Builder> attr) {
-		super(properties.attributes(Util.make(ItemAttributeModifiers.builder(), attr).build()));
+		super(properties);
 		this.slot = slot;
 		this.type = type;
+		this.attr = attr;
+	}
+
+	/**
+	 * 物品在注册阶段构造，此时配置尚未加载；
+	 * 延迟到首次查询属性时构建，使属性构造器可以读取配置值。
+	 */
+	private ItemAttributeModifiers getDefaultModifiers() {
+		if (defaultModifiers == null) {
+			defaultModifiers = Util.make(ItemAttributeModifiers.builder(), attr).build();
+		}
+		return defaultModifiers;
+	}
+
+	@Override
+	public ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
+		return getDefaultModifiers();
+	}
+
+	@Override
+	public ItemAttributeModifiers getDefaultAttributeModifiers() {
+		return getDefaultModifiers();
 	}
 
 	public EquipmentSlot getSlot() {
