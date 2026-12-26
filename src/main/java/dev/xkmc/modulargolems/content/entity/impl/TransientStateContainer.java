@@ -52,6 +52,7 @@ public class TransientStateContainer {
 			}
 		}
 
+		@Nullable
 		@SuppressWarnings("unchecked")
 		default <T> T getTransientState(String key) {
 			return (T) container().transientState.get(key);

@@ -2,7 +2,7 @@ package dev.xkmc.modulargolems.content.modifier.special;
 
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.common.GolemFlags;
-import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
+import dev.xkmc.modulargolems.compat.maid.MaidSound;
 import dev.xkmc.modulargolems.content.entity.mode.GolemModes;
 import dev.xkmc.modulargolems.events.event.GolemHandleExpEvent;
 import dev.xkmc.modulargolems.events.event.GolemHandleItemEvent;
@@ -83,7 +83,7 @@ public class PickupGoal extends Goal {
 		}
 		if (pickupSoundCount >= 5) {
 			pickupSoundCount = 0;
-			MaidSoundManager.playMaidSound(golem, MaidSoundManager.MaidSound.ITEM_GET);
+			MaidSound.ITEM_GET.play(golem);
 		}
 		if (destroyItemCount > 0) {
 			if (player != null) {

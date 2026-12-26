@@ -6,6 +6,7 @@ import dev.xkmc.l2serial.serialization.SerialClass;
 import dev.xkmc.modulargolems.content.entity.common.SweepGolemEntity;
 import dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity;
 import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
+import dev.xkmc.modulargolems.compat.maid.MaidSound;
 import dev.xkmc.modulargolems.content.entity.humanoid.sound.MobSoundManager;
 import dev.xkmc.modulargolems.content.entity.humanoid.sound.SoundManager;
 import dev.xkmc.modulargolems.content.entity.humanoid.weapon.GolemWeaponRegistry;
@@ -198,7 +199,7 @@ public class HumanoidGolemEntity extends SweepGolemEntity<HumanoidGolemEntity, H
 		}
 		// 近战（含横扫）→ 近战攻击音效；远程武器 → 范围攻击音效；远程技能 → 弹幕攻击音效（见各有调用点）
 		markCombatActivity();
-		MaidSoundManager.playMaidSound(this, MaidSoundManager.MaidSound.ATTACK);
+		MaidSound.ATTACK.play(this);
 	}
 
 	@Override

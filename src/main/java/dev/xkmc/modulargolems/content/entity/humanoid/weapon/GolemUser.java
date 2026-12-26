@@ -3,7 +3,7 @@ package dev.xkmc.modulargolems.content.entity.humanoid.weapon;
 import dev.xkmc.mob_weapon_api.api.ai.ISmartUser;
 import dev.xkmc.mob_weapon_api.util.ShootUtils;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
-import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
+import dev.xkmc.modulargolems.compat.maid.MaidSound;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -34,9 +34,9 @@ public record GolemUser(
 		AbstractArrow arrow = ProjectileUtil.getMobArrow(user, ammo, power);
 		arrow.setCritArrow(true);
 		// 箭真正被创建出来，说明这一发确实开了火，播远程武器音效。
-		// 节流在 playMaidSound 里，连射不会刷屏。
+		// 节流在 MaidSound#play 里，连射不会刷屏。
 		user.markCombatActivity();
-		MaidSoundManager.playMaidSound(user, MaidSoundManager.MaidSound.RANGE_ATTACK);
+		MaidSound.RANGE_ATTACK.play(user);
 		return arrow;
 	}
 

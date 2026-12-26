@@ -7,6 +7,7 @@ import dev.xkmc.l2serial.serialization.codec.TagCodec;
 import dev.xkmc.l2serial.util.Wrappers;
 import dev.xkmc.mob_weapon_api.api.ai.ItemWrapper;
 import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
+import dev.xkmc.modulargolems.compat.maid.MaidSound;
 import dev.xkmc.modulargolems.content.capability.GolemTracker;
 import dev.xkmc.modulargolems.content.config.GolemMaterial;
 import dev.xkmc.modulargolems.content.core.GolemType;
@@ -840,7 +841,7 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		if (ans) {
 			// 近战（含横扫）→ 近战攻击音效；节流窗口与 HumanoidGolemEntity#onMeleeHit 共用
 			markCombatActivity();
-			MaidSoundManager.playMaidSound(this, MaidSoundManager.MaidSound.ATTACK);
+			MaidSound.ATTACK.play(this);
 		}
 		return ans;
 	}

@@ -3,6 +3,7 @@ package dev.xkmc.modulargolems.content.entity.impl;
 import com.github.tartaricacid.touhoulittlemaid.TouhouLittleMaid;
 import dev.xkmc.mob_weapon_api.api.simple.IWeaponWithCD;
 import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
+import dev.xkmc.modulargolems.compat.maid.MaidSound;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.humanoid.sound.SoundManager;
 import net.minecraftforge.fml.ModList;
@@ -82,7 +83,7 @@ public interface GolemMaidSoundImpl extends TransientStateContainer.View {
 	 * 把冷却时间戳写进物品 NBT，所以时间戳变化就等于「打出去了一发」。
 	 * <p>
 	 * 弓 / 弩不写冷却时间戳，改在 {@code GolemUser#createArrow} 里播；两边都走
-	 * {@link MaidSoundManager#playMaidSound} 的同一个节流窗口，不会叠加。
+	 * {@link MaidSound#play} 的同一个节流窗口，不会叠加。
 	 */
 	default void tickRangedAttackSound() {
 		var self = asGolem();
@@ -95,7 +96,7 @@ public interface GolemMaidSoundImpl extends TransientStateContainer.View {
 		var target = self.getTarget();
 		if (target == null || !target.isAlive()) return;
 		markCombatActivity();
-		MaidSoundManager.playMaidSound(self, MaidSoundManager.MaidSound.RANGE_ATTACK);
+		MaidSound.RANGE_ATTACK.play(self);
 	}
 
 }

@@ -1,12 +1,10 @@
 package dev.xkmc.modulargolems.compat.maid;
 
-import com.github.tartaricacid.touhoulittlemaid.TouhouLittleMaid;
 import com.github.tartaricacid.touhoulittlemaid.init.InitSounds;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.humanoid.sound.SoundManager;
 import dev.xkmc.modulargolems.init.ModularGolems;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraftforge.fml.ModList;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -80,40 +78,6 @@ public class MaidSoundManager extends SoundManager {
 			return true;
 		}
 		return false;
-	}
-
-	/**
-	 * 行为音效（攻击 / 弹幕 / 发现目标 / 拾取）的共用节流间隔（tick）。
-	 * 女仆同类语音走环境音通道，平均约 100~120 tick 一次，这里取 100 对齐。
-	 */
-	public static final int BEHAVIOR_SOUND_INTERVAL = 100;
-
-	/**
-	 * 行为音效的种类。{@code InitSounds} 是可选模组 TLM 的类，不能在调用处求值 ——
-	 * 没装 TLM 时 {@code InitSounds.MAID_XXX.get()} 会抛 NoClassDefFoundError。
-	 * 所以调用方只传枚举，真正的音效查找放在 {@link #playMaidSound} 里、isLoaded 之后。
-	 */
-	public enum MaidSound {
-		ATTACK, RANGE_ATTACK, DANMAKU_ATTACK, FIND_TARGET, ITEM_GET
-	}
-
-	/** 行为音效：只在启用了女仆音效（女仆模型或音效包）的傀儡上播，且共用同一个节流窗口。 */
-	public static void playMaidSound(AbstractGolemEntity<?, ?> e, MaidSound kind) {
-		if (!ModList.get().isLoaded(TouhouLittleMaid.MOD_ID)) return;
-		if (e.level().isClientSide) return;
-		if (!e.useMaidSounds()) return;
-		if (!e.tryPlayMaidSound(BEHAVIOR_SOUND_INTERVAL)) return;
-		e.playSound(getMaidSound(kind), 1.0F, 1.0F);
-	}
-
-	private static SoundEvent getMaidSound(MaidSound kind) {
-		return switch (kind) {
-			case ATTACK -> InitSounds.MAID_ATTACK.get();
-			case RANGE_ATTACK -> InitSounds.MAID_RANGE_ATTACK.get();
-			case DANMAKU_ATTACK -> InitSounds.MAID_DANMAKU_ATTACK.get();
-			case FIND_TARGET -> InitSounds.MAID_FIND_TARGET.get();
-			case ITEM_GET -> InitSounds.MAID_ITEM_GET.get();
-		};
 	}
 
 }

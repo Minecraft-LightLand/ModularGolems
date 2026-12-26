@@ -3,7 +3,7 @@ package dev.xkmc.modulargolems.events;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity;
 import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
-import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
+import dev.xkmc.modulargolems.compat.maid.MaidSound;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
 import dev.xkmc.modulargolems.content.item.equipments.IGolemEquipmentItem;
 import dev.xkmc.modulargolems.content.network.DropPartDataToClient;
@@ -88,7 +88,7 @@ public class GolemEventListeners {
 		if (event.getEntity() instanceof Projectile proj
 				&& proj.getOwner() instanceof AbstractGolemEntity<?, ?> golem) {
 			golem.markCombatActivity();
-			MaidSoundManager.playMaidSound(golem, MaidSoundManager.MaidSound.RANGE_ATTACK);
+			MaidSound.RANGE_ATTACK.play(golem);
 		}
 	}
 

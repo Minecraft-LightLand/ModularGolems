@@ -3,7 +3,7 @@ package dev.xkmc.modulargolems.compat.materials.cataclysm.modifiers;
 import dev.xkmc.modulargolems.content.modifier.special.ICooldownSkill;
 
 import dev.xkmc.cataclysm_mux.GolemCataProxy;
-import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
+import dev.xkmc.modulargolems.compat.maid.MaidSound;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
 import net.minecraft.core.particles.ParticleTypes;
@@ -151,7 +151,7 @@ public class EnderGuardianHugAttackGoal extends Goal implements ICooldownSkill {
 			GolemCataProxy.guardianHugFX(golem);
 			// 传送过去攻击的近战技能：命中这一 tick 播近战攻击语音
 			golem.markCombatActivity();
-			MaidSoundManager.playMaidSound(golem, MaidSoundManager.MaidSound.ATTACK);
+			MaidSound.ATTACK.play(golem);
 		}
 	}
 

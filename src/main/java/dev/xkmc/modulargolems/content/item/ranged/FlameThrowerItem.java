@@ -2,7 +2,7 @@ package dev.xkmc.modulargolems.content.item.ranged;
 
 import dev.xkmc.modulargolems.content.client.armor.GolemModelPaths;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
-import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
+import dev.xkmc.modulargolems.compat.maid.MaidSound;
 import dev.xkmc.modulargolems.init.data.MGLangData;
 import dev.xkmc.modulargolems.init.registrate.GolemTypes;
 import dev.xkmc.modulargolems.util.TNTLauncher;
@@ -98,7 +98,7 @@ public class FlameThrowerItem extends ProjectileWeaponItem implements IGenericSh
 	private static void playMaidCannonSound(AbstractGolemEntity<?, ?> e) {
 		// 肩炮开火 → 远程武器音效
 		e.markCombatActivity();
-		MaidSoundManager.playMaidSound(e, MaidSoundManager.MaidSound.RANGE_ATTACK);
+		MaidSound.RANGE_ATTACK.play(e);
 	}
 
 	@Override

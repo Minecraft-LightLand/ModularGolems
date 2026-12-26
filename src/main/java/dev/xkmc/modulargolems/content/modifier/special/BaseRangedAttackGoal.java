@@ -1,7 +1,7 @@
 package dev.xkmc.modulargolems.content.modifier.special;
 
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
-import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
+import dev.xkmc.modulargolems.compat.maid.MaidSound;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 
@@ -149,7 +149,7 @@ public abstract class BaseRangedAttackGoal extends Goal implements ICooldownSkil
 				lock = true;
 			} else {
 				// 技能真正开始出手的那一 tick 播一次施放语音；多段施放（齐射、连踏、蓄力、
-				// 光束）期间 castSoundFired 不会重置，不会重复。节流仍在 playMaidSound 内部。
+				// 光束）期间 castSoundFired 不会重置，不会重复。节流仍在 MaidSound#play 内部。
 				if (!castSoundFired) {
 					castSoundFired = true;
 					playCastSound();
@@ -238,7 +238,7 @@ public abstract class BaseRangedAttackGoal extends Goal implements ICooldownSkil
 	 */
 	protected void playCastSound() {
 		golem.markCombatActivity();
-		MaidSoundManager.playMaidSound(golem, MaidSoundManager.MaidSound.DANMAKU_ATTACK);
+		MaidSound.DANMAKU_ATTACK.play(golem);
 	}
 
 	protected abstract boolean performAttack(LivingEntity target);

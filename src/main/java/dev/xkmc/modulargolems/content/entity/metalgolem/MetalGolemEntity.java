@@ -10,7 +10,7 @@ import dev.xkmc.modulargolems.content.entity.dog.DogSkillToServer;
 import dev.xkmc.modulargolems.content.entity.dog.MountChargeManager;
 import dev.xkmc.modulargolems.content.entity.impl.GolemInvManager.ExtraSlot;
 import dev.xkmc.modulargolems.content.entity.impl.MetalSeatImpl;
-import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
+import dev.xkmc.modulargolems.compat.maid.MaidSound;
 import dev.xkmc.modulargolems.content.entity.humanoid.weapon.GolemWeaponRegistry;
 import dev.xkmc.modulargolems.content.item.equipments.CustomSweepBoxWeapon;
 import dev.xkmc.modulargolems.content.item.equipments.ExtraAttackGolemWeapon;
@@ -226,7 +226,7 @@ public class MetalGolemEntity extends SweepGolemEntity<MetalGolemEntity, MetalGo
 		if (flag) {
 			// 近战普攻（含横扫）→ 女仆音效的攻击音
 			markCombatActivity();
-			MaidSoundManager.playMaidSound(this, MaidSoundManager.MaidSound.ATTACK);
+			MaidSound.ATTACK.play(this);
 		}
 		if (flag && shouldHurtWeapon(getMainHandItem())) {
 			getMainHandItem().hurtAndBreak(1, this, self -> self.broadcastBreakEvent(EquipmentSlot.MAINHAND));
