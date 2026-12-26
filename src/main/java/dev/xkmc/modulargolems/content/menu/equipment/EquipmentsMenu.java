@@ -91,7 +91,7 @@ public class EquipmentsMenu extends BaseContainerMenu<EquipmentsMenu> {
 		AbstractGolemEntity<?, ?> dummy = stack.getItem() instanceof GolemHolder<?, ?> holder
 				? holder.createDummy(stack, inv.player.level()) : null;
 		// dummy 不在世界里，坐标还是回收时的旧位置；穿装备音效改从玩家处发出。
-		if (dummy != null) dummy.setEquipSoundAnchor(inv.player);
+		if (dummy != null) dummy.setPos(inv.player.position());
 		return new EquipmentsMenu(type, wid, inv, dummy, stack, slot);
 	}
 

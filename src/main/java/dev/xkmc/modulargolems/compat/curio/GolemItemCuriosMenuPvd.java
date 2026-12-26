@@ -39,6 +39,7 @@ public record GolemItemCuriosMenuPvd(ItemStack stack, PlayerSlot<?> slot, int pa
 		return stack.getItem() instanceof GolemHolder<?, ?> holder ? holder.createDummy(stack, level) : null;
 	}
 
+	@Nullable
 	@Override
 	public AbstractContainerMenu createMenu(int wid, Inventory inv, Player player) {
 		var compat = CurioCompatRegistry.get();
@@ -47,7 +48,7 @@ public record GolemItemCuriosMenuPvd(ItemStack stack, PlayerSlot<?> slot, int pa
 		if (!(found.getItem() instanceof GolemHolder<?, ?>)) return null;
 		AbstractGolemEntity<?, ?> dummy = createDummy(found, player.level());
 		if (dummy == null) return null;
-		dummy.setEquipSoundAnchor(player);
+		dummy.setPos(player.position());
 		return new GolemItemCuriosListMenu(compat.itemMenuType.get(), wid, inv, found, slot, new CuriosWrapper(dummy, page));
 	}
 

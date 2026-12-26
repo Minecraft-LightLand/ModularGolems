@@ -351,17 +351,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	}
 
 	/**
-	 * 物品形态装备界面里的 dummy 不在世界中，坐标还是回收时保存的旧位置。
-	 * 设了这个锚点（玩家）之后，穿装备音效改从它那儿发出。
-	 */
-	@Nullable
-	private LivingEntity equipSoundAnchor;
-
-	public void setEquipSoundAnchor(@Nullable LivingEntity anchor) {
-		this.equipSoundAnchor = anchor;
-	}
-
-	/**
 	 * 空闲音效：金属 / 犬形傀儡用 golem_idle（音高由各自的 getVoicePitch 决定），
 	 * 人形傀儡覆写为 SoundManager 的音效，这里只是给没覆写的类型兜底。
 	 */
