@@ -114,7 +114,9 @@ public class CurioCompatRegistry {
 		ins.onJEIRegistryImpl(consumer);
 	}
 
+	@Nullable
 	public static IMenuPvd create(AbstractGolemEntity<?, ?> entity) {
+		if (get() == null) return null;
 		return new GolemCuriosMenuPvd(entity, 0);
 	}
 

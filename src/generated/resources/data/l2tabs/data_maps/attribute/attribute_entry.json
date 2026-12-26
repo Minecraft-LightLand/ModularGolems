@@ -1,5 +1,10 @@
 {
   "values": {
+    "modulargolems:charge_damage": {
+      "intrinsic": 0.0,
+      "order": 7500,
+      "usePercent": true
+    },
     "modulargolems:golem_jump": {
       "intrinsic": 0.0,
       "order": 7400,

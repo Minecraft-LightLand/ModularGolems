@@ -215,11 +215,9 @@ public class HarbingerChargeAttackGoal extends BaseChargeGoal {
 			if (!GolemTargetUtil.canTarget(golem, e)) continue;
 			float atk = (float) golem.getAttributeValue(Attributes.ATTACK_DAMAGE);
 			float dmg = atk * 1.1F + Math.min(atk * 1.1F, e.getMaxHealth() * 0.05f);
-			float bonus = 1F;
+			float bonus = chargeDamageMult(golem);
 			if (golem.getItemBySlot(EquipmentSlot.LEGS).is(CataCompatRegistry.HARBINGER_SHINGUARD.get()))
 				bonus += MGConfig.COMMON.chargeArmorBonus.get().floatValue();
-			if (golem.getItemBySlot(EquipmentSlot.CHEST).is(CataCompatRegistry.MONSTROSITY_CHESTPLATE.get()))
-				bonus += MGConfig.COMMON.monstrosityChargeBonus.get().floatValue();
 			boolean chargeHit = GolemCombatHelper.meleeHit(golem, e, golem.damageSources().mobAttack(golem), dmg * bonus);
 			if (chargeHit) ChargeHelper.pushChargeTarget(golem, e, dir);
 		}

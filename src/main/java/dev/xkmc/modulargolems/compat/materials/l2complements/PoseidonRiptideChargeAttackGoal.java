@@ -119,10 +119,11 @@ public class PoseidonRiptideChargeAttackGoal extends BaseChargeGoal {
 			return;
 		}
 		float atk = (float) golem.getAttributeValue(Attributes.ATTACK_DAMAGE);
+		float bonus = chargeDamageMult(golem);
 		AABB aabb = golem.getBoundingBox().inflate(0.5);
 		for (var e : golem.level().getEntitiesOfClass(LivingEntity.class, aabb)) {
 			if (!GolemTargetUtil.canTarget(golem, e)) continue;
-			if (e.hurt(golem.damageSources().mobAttack(golem), atk)) {
+			if (e.hurt(golem.damageSources().mobAttack(golem), atk * bonus)) {
 				SkillSound.playChargeHit(golem);
 				ChargeHelper.pushChargeTarget(golem, e, dir);
 			}

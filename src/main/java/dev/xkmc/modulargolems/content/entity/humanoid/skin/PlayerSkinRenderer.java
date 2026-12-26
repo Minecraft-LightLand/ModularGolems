@@ -24,6 +24,11 @@ public class PlayerSkinRenderer extends HumanoidGolemRenderer {
 		super(ctx, part, slim);
 	}
 
+	public PlayerSkinRenderer(EntityRendererProvider.Context ctx, ModelPart part, boolean slim,
+			ModelPart innerArmor, ModelPart outerArmor) {
+		super(ctx, part, slim, innerArmor, outerArmor);
+	}
+
 	public void setModel(HumanoidGolemModel model) {
 		this.model = model;
 	}

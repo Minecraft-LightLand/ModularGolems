@@ -35,8 +35,12 @@ public class MonstrosityArmorItem extends MetalGolemArmorItem {
 			switch (type.getSlot()) {
 				case HEAD -> e.add(GolemTypes.GOLEM_REGEN, new AttributeModifier(
 						id, 1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.bySlot(type.getSlot()));
-				case CHEST -> e.add(GolemTypes.GOLEM_SWEEP, new AttributeModifier(
-						id, 1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.bySlot(type.getSlot()));
+				case CHEST -> {
+					e.add(GolemTypes.GOLEM_SWEEP, new AttributeModifier(
+							id, 1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.bySlot(type.getSlot()));
+					e.add(GolemTypes.CHARGE_DAMAGE, new AttributeModifier(
+							id, MGConfig.COMMON.monstrosityChargeBonus.get(), AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.bySlot(type.getSlot()));
+				}
 				case LEGS -> e.add(Attributes.MOVEMENT_SPEED, new AttributeModifier(
 						id, 0.5, AttributeModifier.Operation.ADD_MULTIPLIED_BASE), EquipmentSlotGroup.bySlot(type.getSlot()));
 			}

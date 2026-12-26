@@ -28,10 +28,21 @@ public class PlayerSkinInputScreen extends Screen {
 	private static final Component CONFIRM = Component.translatable(ModularGolems.MODID + ".gui.player_skin.confirm");
 	private static final Component CANCEL = Component.translatable(ModularGolems.MODID + ".gui.player_skin.cancel");
 
-	private static final List<List<EntityType<?>>> PRESET_GROUPS = List.of(
-			List.of(EntityType.ZOMBIE, EntityType.HUSK, EntityType.DROWNED),
-			List.of(EntityType.SKELETON, EntityType.WITHER_SKELETON, EntityType.STRAY, EntityType.BOGGED),
-			List.of(EntityType.PIGLIN, EntityType.PIGLIN_BRUTE, EntityType.ZOMBIFIED_PIGLIN)
+	/**
+	 * 预设皮肤：外层是「行」，中层是「组」，组内按钮紧挨、组间留一点间隔。
+	 * <p>
+	 * 分成两行是因为一行放不下；村民系与灾厄村民各占一组，和已有三组（亡灵 / 骷髅 / 猪灵）区分开。
+	 */
+	private static final List<List<List<EntityType<?>>>> PRESET_ROWS = List.of(
+			List.of(
+					List.of(EntityType.ZOMBIE, EntityType.HUSK, EntityType.DROWNED),
+					List.of(EntityType.SKELETON, EntityType.WITHER_SKELETON, EntityType.STRAY, EntityType.BOGGED),
+					List.of(EntityType.PIGLIN, EntityType.PIGLIN_BRUTE, EntityType.ZOMBIFIED_PIGLIN)
+			),
+			List.of(
+					List.of(EntityType.VILLAGER, EntityType.WANDERING_TRADER, EntityType.ZOMBIE_VILLAGER, EntityType.WITCH),
+					List.of(EntityType.PILLAGER, EntityType.VINDICATOR, EntityType.EVOKER, EntityType.ILLUSIONER)
+			)
 	);
 
 	private final HumanoidGolemEntity golem;
@@ -71,29 +82,32 @@ public class PlayerSkinInputScreen extends Screen {
 		addRenderableWidget(Button.builder(CANCEL, e -> cancel())
 				.bounds(cx + 4, cy + 10, 116, 20).build());
 
-		int presetY = cy + 65;
+		int presetY = cy + 56;
 		int btnSize = 22;
 		int gap = 4;
 		int groupGap = 6;
+		int rowGap = 6;
 
-		int groupCount = PRESET_GROUPS.size();
-		int tabCount = 0;
-		for (var e : PRESET_GROUPS) tabCount += e.size();
+		for (int row = 0; row < PRESET_ROWS.size(); row++) {
+			var groups = PRESET_ROWS.get(row);
+			int tabCount = 0;
+			for (var e : groups) tabCount += e.size();
 
-		int totalWidth = (btnSize + gap) * tabCount + groupCount * groupGap - groupGap - gap;
-		int x = cx - totalWidth / 2;
-		for (int g = 0; g < PRESET_GROUPS.size(); g++) {
-			var group = PRESET_GROUPS.get(g);
-			for (int i = 0; i < group.size(); i++) {
-				var type = group.get(i);
-				int bx = x;
-				addRenderableWidget(new PresetButton(bx, presetY, btnSize, btnSize, type, b -> {
-					input.setValue(BuiltInRegistries.ENTITY_TYPE.getKey(type).toString());
-					apply();
-				}));
-				x += btnSize;
-				if (i < group.size() - 1) x += gap;
-				else if (g < PRESET_GROUPS.size() - 1) x += groupGap;
+			int totalWidth = (btnSize + gap) * tabCount + groups.size() * groupGap - groupGap - gap;
+			int x = cx - totalWidth / 2;
+			int y = presetY + row * (btnSize + rowGap);
+			for (int g = 0; g < groups.size(); g++) {
+				var group = groups.get(g);
+				for (int i = 0; i < group.size(); i++) {
+					var type = group.get(i);
+					addRenderableWidget(new PresetButton(x, y, btnSize, btnSize, type, b -> {
+						input.setValue(BuiltInRegistries.ENTITY_TYPE.getKey(type).toString());
+						apply();
+					}));
+					x += btnSize;
+					if (i < group.size() - 1) x += gap;
+					else if (g < groups.size() - 1) x += groupGap;
+				}
 			}
 		}
 	}

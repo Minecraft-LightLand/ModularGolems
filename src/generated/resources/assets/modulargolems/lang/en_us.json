@@ -49,6 +49,7 @@
   "advancements.modulargolems.golems.thunder.title": "Walking Lightning Rod",
   "advancements.modulargolems.golems.upgrade.description": "Obtain an upgrade",
   "advancements.modulargolems.golems.upgrade.title": "Upgrade Your Golem",
+  "attribute.name.charge_damage": "Charge Damage",
   "attribute.name.dynamic_reduction": "Dynamic Reduction Time",
   "attribute.name.golem_jump": "Golem Jump Strength",
   "attribute.name.golem_regen": "Golem Regen",

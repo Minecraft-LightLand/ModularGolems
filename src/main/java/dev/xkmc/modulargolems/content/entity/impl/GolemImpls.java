@@ -25,6 +25,7 @@ public interface GolemImpls extends
 		GolemLeapImpl,
 		GolemCooldownImpl,
 		GolemMountImpl,
+		GolemSoundImpl,
 		GolemAttackModeImpl {
 
 	default void checkRide(LivingEntity target) {

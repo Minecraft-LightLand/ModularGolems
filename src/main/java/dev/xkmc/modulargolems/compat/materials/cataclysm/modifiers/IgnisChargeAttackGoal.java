@@ -124,9 +124,7 @@ public class IgnisChargeAttackGoal extends BaseChargeGoal {
 		for (var e : golem.level().getEntitiesOfClass(LivingEntity.class, aabb)) {
 			if (!GolemTargetUtil.canTarget(golem, e)) continue;
 			float dmg = atk * 1.1f + e.getMaxHealth() * 0.05f;
-			float bonus = 1F;
-			if (golem.getItemBySlot(EquipmentSlot.CHEST).is(CataCompatRegistry.MONSTROSITY_CHESTPLATE.get()))
-				bonus += MGConfig.COMMON.monstrosityChargeBonus.get().floatValue();
+			float bonus = chargeDamageMult(golem);
 			// 腾炎护腿：狂焰冲刺伤害提高
 			if (CataArmorHelper.ignisLegs(golem))
 				bonus += MGConfig.COMMON.flameStrikeArmorBonus.get().floatValue();

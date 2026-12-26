@@ -65,6 +65,7 @@ public class MGDataMapGen {
 				.add(GolemTypes.GOLEM_SWEEP.key(), new AttrDispEntry(false, 7200, 0), false)
 				.add(GolemTypes.GOLEM_SIZE.key(), new AttrDispEntry(false, 7300, 0), false)
 				.add(GolemTypes.GOLEM_JUMP.key(), new AttrDispEntry(false, 7400, 0), false)
+				.add(GolemTypes.CHARGE_DAMAGE.key(), new AttrDispEntry(true, 7500, 0), false)
 		;
 
 	}
