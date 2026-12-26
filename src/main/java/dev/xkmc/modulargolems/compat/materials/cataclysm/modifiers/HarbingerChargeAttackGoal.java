@@ -6,6 +6,7 @@ import dev.xkmc.modulargolems.content.modifier.special.ICooldownSkill;
 
 import dev.xkmc.cataclysm_mux.GolemCataProxy;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.CataCompatRegistry;
+import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.CataArmorHelper;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.special.ChargeHelper;
 import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
@@ -41,10 +42,10 @@ public class HarbingerChargeAttackGoal extends BaseChargeGoal {
 
 	/**
 	 * 按生命值决定本次连续冲锋段数：满血 1 段；50% 以下 75% 概率 2 段、25% 概率 3 段。
-	 * 佩戴先行者护腿时固定为上限。
+	 * 佩戴先行者胸甲时固定为上限。
 	 */
 	public static int maxDashFor(AbstractGolemEntity<?, ?> golem) {
-		if (golem.getItemBySlot(EquipmentSlot.LEGS).is(CataCompatRegistry.HARBINGER_SHINGUARD.get()))
+		if (CataArmorHelper.harbingerChest(golem))
 			return MAX_DASH;
 		float ratio = golem.getGuardedDataImpl() / golem.getMaxHealth();
 		if (ratio > 0.5F) return 1;
@@ -216,7 +217,7 @@ public class HarbingerChargeAttackGoal extends BaseChargeGoal {
 			float atk = (float) golem.getAttributeValue(Attributes.ATTACK_DAMAGE);
 			float dmg = atk * 1.1F + Math.min(atk * 1.1F, e.getMaxHealth() * 0.05f);
 			float bonus = chargeDamageMult(golem);
-			if (golem.getItemBySlot(EquipmentSlot.LEGS).is(CataCompatRegistry.HARBINGER_SHINGUARD.get()))
+			if (CataArmorHelper.harbingerChest(golem))
 				bonus += MGConfig.COMMON.chargeArmorBonus.get().floatValue();
 			boolean chargeHit = GolemCombatHelper.meleeHit(golem, e, golem.damageSources().mobAttack(golem), dmg * bonus);
 			if (chargeHit) ChargeHelper.pushChargeTarget(golem, e, dir);

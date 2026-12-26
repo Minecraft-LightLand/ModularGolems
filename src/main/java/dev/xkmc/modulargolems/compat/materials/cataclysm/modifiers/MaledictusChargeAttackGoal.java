@@ -1,6 +1,7 @@
 package dev.xkmc.modulargolems.compat.materials.cataclysm.modifiers;
 
 import dev.xkmc.modulargolems.content.modifier.special.BaseChargeGoal;
+import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.CataArmorHelper;
 
 import dev.xkmc.modulargolems.content.modifier.special.ICooldownSkill;
 
@@ -37,10 +38,10 @@ public class MaledictusChargeAttackGoal extends BaseChargeGoal {
 
 	/**
 	 * 按生命值比例决定本次连续冲锋段数：满血 1 段，50% 以下 2 段，25% 以下 3 段。
-	 * 佩戴咒魂护腿时固定为上限。
+	 * 佩戴咒魂胸甲时固定为上限。
 	 */
 	public static int maxDashFor(AbstractGolemEntity<?, ?> golem) {
-		if (golem.getItemBySlot(EquipmentSlot.LEGS).is(CataCompatRegistry.MALEDICTUS_SHINGUARD.get()))
+		if (CataArmorHelper.maledictusChest(golem))
 			return MAX_DASH;
 		float ratio = golem.getGuardedDataImpl() / golem.getMaxHealth();
 		if (ratio <= 0.25F) return MAX_DASH;
