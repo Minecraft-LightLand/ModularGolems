@@ -10,6 +10,7 @@ import dev.xkmc.modulargolems.content.entity.dog.DogSkillToServer;
 import dev.xkmc.modulargolems.content.entity.dog.MountChargeManager;
 import dev.xkmc.modulargolems.content.entity.impl.GolemInvManager.ExtraSlot;
 import dev.xkmc.modulargolems.content.entity.impl.MetalSeatImpl;
+import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
 import dev.xkmc.modulargolems.content.entity.humanoid.weapon.GolemWeaponRegistry;
 import dev.xkmc.modulargolems.content.item.equipments.CustomSweepBoxWeapon;
 import dev.xkmc.modulargolems.content.item.equipments.ExtraAttackGolemWeapon;
@@ -226,6 +227,11 @@ public class MetalGolemEntity extends SweepGolemEntity<MetalGolemEntity, MetalGo
 		// 区分「挥击命中」与技能 / 爆炸 / 反伤 —— 后者不该播武器命中声。
 		boolean flag = runAsMeleeSwing(() -> performRangedDamage(target, damage, kb));
 		this.playSound(SoundEvents.IRON_GOLEM_ATTACK, 1.0F, 1.0F);
+		if (flag) {
+			// 近战普攻（含横扫）→ 女仆音效的攻击音
+			markCombatActivity();
+			MaidSoundManager.playMaidSound(this, MaidSoundManager.MaidSound.ATTACK);
+		}
 		if (flag && shouldHurtWeapon(getMainHandItem())) {
 			getMainHandItem().hurtAndBreak(1, this, self -> self.broadcastBreakEvent(EquipmentSlot.MAINHAND));
 		}
@@ -257,14 +263,6 @@ public class MetalGolemEntity extends SweepGolemEntity<MetalGolemEntity, MetalGo
 
 	public int getAttackAnimationTick() {
 		return this.attackAnimationTick;
-	}
-
-	protected SoundEvent getHurtSound(DamageSource p_28872_) {
-		return SoundEvents.IRON_GOLEM_HURT;
-	}
-
-	protected SoundEvent getDeathSound() {
-		return SoundEvents.IRON_GOLEM_DEATH;
 	}
 
 	protected void playStepSound(BlockPos p_28864_, BlockState p_28865_) {

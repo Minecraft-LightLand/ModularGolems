@@ -1,9 +1,9 @@
-package dev.xkmc.modulargolems.content.entity.humanoid.sound;
+package dev.xkmc.modulargolems.compat.maid;
 
 import com.github.tartaricacid.touhoulittlemaid.TouhouLittleMaid;
 import com.github.tartaricacid.touhoulittlemaid.init.InitSounds;
-import dev.xkmc.modulargolems.compat.maid.MaidSoundToClient;
-import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
+import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import dev.xkmc.modulargolems.content.entity.humanoid.sound.SoundManager;
 import dev.xkmc.modulargolems.init.ModularGolems;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraftforge.fml.ModList;
@@ -25,7 +25,7 @@ public class MaidSoundManager extends SoundManager {
 
 	@Override
 	@Nullable
-	public SoundEvent getAmbientSound(HumanoidGolemEntity e) {
+	public SoundEvent getAmbientSound(AbstractGolemEntity<?, ?> e) {
 		// 空闲 / 环境语音只在脱战后播：战斗中喊「今天天气不错」很出戏。
 		// 战斗中的语音由攻击 / 弹幕 / 发现目标音负责，这里返回 null 表示静默。
 		// 客户端直接返回 null：声音统一由服务端经 MaidSoundToClient 广播给客户端播放，
@@ -35,7 +35,7 @@ public class MaidSoundManager extends SoundManager {
 	}
 
 	/** 照搬 TLM TaskIdle 的环境音逻辑：按时间 / 天气 / 生物群系随机给一句环境语音。 */
-	private static SoundEvent environmentSound(HumanoidGolemEntity e, SoundEvent def) {
+	private static SoundEvent environmentSound(AbstractGolemEntity<?, ?> e, SoundEvent def) {
 		var level = e.level();
 		var random = e.getRandom();
 		var pos = e.blockPosition();
@@ -71,7 +71,7 @@ public class MaidSoundManager extends SoundManager {
 		return 1;
 	}
 
-	public boolean playSound(HumanoidGolemEntity e, SoundEvent soundEvent, float volume, float pitch) {
+	public boolean playSound(AbstractGolemEntity<?, ?> e, SoundEvent soundEvent, float volume, float pitch) {
 		if (soundEvent.getLocation().getPath().startsWith("maid") && !e.level().isClientSide) {
 			// TLM 的 PlayMaidSoundMessage 客户端处理要求 entity instanceof EntityMaid，傀儡不满足，
 			// 所以改用自己的报文 + GolemMaidSoundInstance 来播（同样经过音效包缓冲）。
@@ -98,10 +98,10 @@ public class MaidSoundManager extends SoundManager {
 	}
 
 	/** 行为音效：只在启用了女仆音效（女仆模型或音效包）的傀儡上播，且共用同一个节流窗口。 */
-	public static void playMaidSound(HumanoidGolemEntity e, MaidSound kind) {
+	public static void playMaidSound(AbstractGolemEntity<?, ?> e, MaidSound kind) {
 		if (!ModList.get().isLoaded(TouhouLittleMaid.MOD_ID)) return;
 		if (e.level().isClientSide) return;
-		if (e.getSoundPackId().isEmpty() && e.getMaidModelId().isEmpty()) return;
+		if (!e.useMaidSounds()) return;
 		if (!e.tryPlayMaidSound(BEHAVIOR_SOUND_INTERVAL)) return;
 		e.playSound(getMaidSound(kind), 1.0F, 1.0F);
 	}

@@ -2,6 +2,7 @@ package dev.xkmc.modulargolems.content.item.ranged;
 
 import dev.xkmc.modulargolems.content.client.armor.GolemModelPaths;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
 import dev.xkmc.modulargolems.content.entity.misc.BeaconLaserEntity;
 import dev.xkmc.modulargolems.init.data.MGLangData;
 import dev.xkmc.modulargolems.init.registrate.GolemMiscEntities;
@@ -32,6 +33,9 @@ public class BeaconCannonItem extends ShouldWeaponItem implements IGenericShould
 			e.level().addFreshEntity(laser);
 			if (!e.isSilent())
 				e.level().playSound(null, e.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.NEUTRAL, 2, 1.5f);
+			// 肩炮开火 → 远程武器音效
+			e.markCombatActivity();
+			MaidSoundManager.playMaidSound(e, MaidSoundManager.MaidSound.RANGE_ATTACK);
 		}
 	}
 

@@ -2,6 +2,7 @@ package dev.xkmc.modulargolems.compat.maid;
 
 import dev.xkmc.l2serial.network.SerialPacketBase;
 import dev.xkmc.l2serial.serialization.SerialClass;
+import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
 import dev.xkmc.modulargolems.content.menu.equipment.EquipmentsMenu;
 import net.minecraftforge.network.NetworkEvent;
@@ -29,18 +30,23 @@ public class SetMaidModelToServer extends SerialPacketBase {
 		if (sp == null) return;
 		// 由背包物品打开的装备界面：改的是临时 dummy，直接写回物品
 		if (sp.containerMenu instanceof EquipmentsMenu menu && menu.isItemMode()) {
-			if (menu.golem instanceof HumanoidGolemEntity golem) {
-				if (modelId != null) golem.setMaidModelId(modelId);
-				if (soundPackId != null) golem.setSoundPackId(soundPackId);
+			var golem = menu.golem;
+			if (golem != null) {
+				apply(golem);
 				menu.saveSourceNow();
 			}
 			return;
 		}
 		var entity = sp.level().getEntity(id);
-		if (entity instanceof HumanoidGolemEntity golem && golem.canModify(sp)) {
-			if (modelId != null) golem.setMaidModelId(modelId);
-			if (soundPackId != null) golem.setSoundPackId(soundPackId);
+		if (entity instanceof AbstractGolemEntity<?, ?> golem && golem.canModify(sp)) {
+			apply(golem);
 		}
+	}
+
+	/** modelId 只有人形傀儡有；其它傀儡忽略。 */
+	private void apply(AbstractGolemEntity<?, ?> golem) {
+		if (modelId != null && golem instanceof HumanoidGolemEntity human) human.setMaidModelId(modelId);
+		if (soundPackId != null) golem.setSoundPackId(soundPackId);
 	}
 
 }

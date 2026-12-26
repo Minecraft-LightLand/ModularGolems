@@ -1,6 +1,7 @@
 package dev.xkmc.modulargolems.compat.materials.cataclysm.modifiers;
 
 import dev.xkmc.cataclysm_mux.GolemCataProxy;
+import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.CataDispatch;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.CataArmorHelper;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
@@ -120,6 +121,9 @@ public class IgnisCounterAttackGoal extends Goal {
 		CataArmorHelper.faceYaw(golem, yaw);
 		blue = GolemFormAppearance.visualFinal(golem, CataDispatch.ignisBlue(golem), CataArmorHelper.TWO_THIRDS);
 		GolemCataProxy.ignisCounterStrike(golem, blue);
+		// 烈焰反击的打击真正出手：播弹幕攻击语音（技能出手）
+		golem.markCombatActivity();
+		MaidSoundManager.playMaidSound(golem, MaidSoundManager.MaidSound.DANMAKU_ATTACK);
 	}
 
 	@Override

@@ -21,6 +21,7 @@ public class SyncedData {
 	public static final Serializer<Byte> BYTE;
 	public static final Serializer<Boolean> BOOL;
 	public static final Serializer<Float> FLOAT;
+	public static final Serializer<String> STRING;
 	public static final Serializer<BlockPos> BLOCK_POS;
 	public static final Serializer<Optional<UUID>> UUID;
 
@@ -29,6 +30,7 @@ public class SyncedData {
 		BYTE = new Serializer<>(EntityDataSerializers.BYTE, ByteTag::valueOf, tag -> tag instanceof NumericTag n ? n.getAsByte() : (byte) 0);
 		BOOL = new Serializer<>(EntityDataSerializers.BOOLEAN, ByteTag::valueOf, tag -> tag instanceof NumericTag n && n.getAsByte() != 0);
 		FLOAT = new Serializer<>(EntityDataSerializers.FLOAT, FloatTag::valueOf, tag -> tag instanceof NumericTag n ? n.getAsFloat() : 0f);
+		STRING = new Serializer<>(EntityDataSerializers.STRING, StringTag::valueOf, tag -> tag instanceof StringTag st ? st.getAsString() : "");
 		BLOCK_POS = new Serializer<>(EntityDataSerializers.BLOCK_POS, pos -> {
 			var ans = new NBTObj();
 			ans.fromBlockPos(pos);

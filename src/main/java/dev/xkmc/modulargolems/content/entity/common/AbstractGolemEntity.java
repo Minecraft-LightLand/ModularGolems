@@ -6,6 +6,7 @@ import dev.xkmc.l2serial.serialization.codec.PacketCodec;
 import dev.xkmc.l2serial.serialization.codec.TagCodec;
 import dev.xkmc.l2serial.util.Wrappers;
 import dev.xkmc.mob_weapon_api.api.ai.ItemWrapper;
+import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
 import dev.xkmc.modulargolems.content.capability.GolemTracker;
 import dev.xkmc.modulargolems.content.config.GolemMaterial;
 import dev.xkmc.modulargolems.content.core.GolemType;
@@ -133,6 +134,8 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	public static final EntityDataAccessor<ItemStack> ARROW_SLOT_2 = SynchedEntityData.defineId(AbstractGolemEntity.class, EntityDataSerializers.ITEM_STACK);
 	/** 形态外观：0 默认 / 1 始终初始 / 2 始终最终 / 3 跟随生命值。仅影响渲染，不影响实际效果。 */
 	public static final EntityDataAccessor<Integer> FORM_APPEARANCE = GOLEM_DATA.define(SyncedData.INT, 0, "form_appearance");
+	/** 女仆音效包 id（TLM 音效包）；空字符串表示未选用。 */
+	public static final EntityDataAccessor<String> DATA_SOUND_PACK_ID = GOLEM_DATA.define(SyncedData.STRING, "", "soundPackId");
 
 	/**
 	 * 光束「渐入 / 渐出」进度，0~5 每 tick ±1，渲染时换算成宽度（× 0.2 × 1.5）。
@@ -411,12 +414,28 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	}
 
 	/**
-	 * 空闲音效：金属 / 犬形傀儡用 golem_idle（音高由各自的 getVoicePitch 决定），
-	 * 人形傀儡覆写为 SoundManager 的音效，这里只是给没覆写的类型兜底。
+	 * 空闲音效。默认走 SoundManager（golem_idle）；启用了女仆音效的傀儡
+	 * 改由 {@link MaidSoundManager} 提供女仆音效包里的语音。
 	 */
 	@Override
 	protected SoundEvent getAmbientSound() {
-		return GolemMiscs.GOLEM_IDLE.get();
+		return getSoundManager().getAmbientSound(this);
+	}
+
+	@Override
+	protected SoundEvent getHurtSound(DamageSource source) {
+		return getSoundManager().getHurtSound(source);
+	}
+
+	@Override
+	protected SoundEvent getDeathSound() {
+		return getSoundManager().getDeathSound();
+	}
+
+	@Override
+	public void playSound(SoundEvent soundEvent, float volume, float pitch) {
+		if (getSoundManager().playSound(this, soundEvent, volume, pitch)) return;
+		super.playSound(soundEvent, volume, pitch);
 	}
 
 	/**
@@ -459,7 +478,7 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 
 	@ServerOnly
 	public SoundEvent getSummonSound() {
-		return GolemMiscs.GOLEM_SUMMON.get();
+		return getSoundManager().getSummonSound();
 	}
 
 	public ItemStack toItem(LivingEntity player) {
@@ -522,6 +541,8 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		if (source.getEntity() instanceof LivingEntity le) {
 			setTargetOnHurt(le);
 		}
+		// 受击同样算战斗活动
+		markCombatActivity();
 	}
 
 	public void setTargetOnHurt(LivingEntity le) {
@@ -808,6 +829,7 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		}
 		tickInventory();
 		tickTracker();
+		if (!this.level().isClientSide) tickRangedAttackSound();
 	}
 
 	/**  照原版 {@code TremorzillaEntity} 推演光束渐入进度：开火时 0→5，停火时 5→0，每 tick 一步。 */
@@ -973,7 +995,13 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		if (target instanceof LivingEntity le) {
 			le.setLastHurtByPlayer(getOwner());
 		}
-		return super.doHurtTarget(target);
+		boolean ans = super.doHurtTarget(target);
+		if (ans) {
+			// 近战（含横扫）→ 近战攻击音效；节流窗口与 HumanoidGolemEntity#onMeleeHit 共用
+			markCombatActivity();
+			MaidSoundManager.playMaidSound(this, MaidSoundManager.MaidSound.ATTACK);
+		}
+		return ans;
 	}
 
 	public int aiHurtTarget(Entity target) {

@@ -3,8 +3,7 @@ package dev.xkmc.modulargolems.compat.materials.cataclysm.modifiers;
 import dev.xkmc.cataclysm_mux.GolemCataProxy;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.CataArmorHelper;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
-import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
-import dev.xkmc.modulargolems.content.entity.humanoid.sound.MaidSoundManager;
+import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
 import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -98,10 +97,8 @@ public class ScyllaWaveAttackGoal extends Goal {
 		CataArmorHelper.faceYaw(golem, yaw);
 		GolemCataProxy.scyllaSummonWave(golem, center, yaw);
 		// 第一道浪真正放出的那一 tick 播一次弹幕语音
-		if (golem instanceof HumanoidGolemEntity human) {
-			human.markCombatActivity();
-			MaidSoundManager.playMaidSound(human, MaidSoundManager.MaidSound.DANMAKU_ATTACK);
-		}
+		golem.markCombatActivity();
+		MaidSoundManager.playMaidSound(golem, MaidSoundManager.MaidSound.DANMAKU_ATTACK);
 		timer = WAVE2_DELAY;
 	}
 

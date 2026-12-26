@@ -2,6 +2,7 @@ package dev.xkmc.modulargolems.content.item.ranged;
 
 import dev.xkmc.modulargolems.content.client.armor.GolemModelPaths;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
 import dev.xkmc.modulargolems.init.data.MGLangData;
 import dev.xkmc.modulargolems.init.registrate.GolemTypes;
 import dev.xkmc.modulargolems.util.TNTLauncher;
@@ -53,6 +54,7 @@ public class FlameThrowerItem extends ProjectileWeaponItem implements IGenericSh
 			var tnt = TNTLauncher.getTNTEntity(e, pos, target);
 			if (tnt == null) return;
 			e.level().addFreshEntity(tnt);
+			playMaidCannonSound(e);
 			if (!e.isSilent())
 				e.playSound(SoundEvents.BLAZE_SHOOT);
 			if (!e.isHostile())
@@ -66,6 +68,7 @@ public class FlameThrowerItem extends ProjectileWeaponItem implements IGenericSh
 			proj.setPos(pos);
 			proj.setDeltaMovement(dir);
 			e.level().addFreshEntity(proj);
+			playMaidCannonSound(e);
 			if (!e.isSilent())
 				e.playSound(SoundEvents.BLAZE_SHOOT);
 			if (!e.isHostile())
@@ -87,8 +90,15 @@ public class FlameThrowerItem extends ProjectileWeaponItem implements IGenericSh
 		proj.setPos(pos);
 		proj.setDeltaMovement(dir);
 		e.level().addFreshEntity(proj);
+		playMaidCannonSound(e);
 		if (!e.isSilent())
 			e.playSound(SoundEvents.BLAZE_SHOOT);
+	}
+
+	private static void playMaidCannonSound(AbstractGolemEntity<?, ?> e) {
+		// 肩炮开火 → 远程武器音效
+		e.markCombatActivity();
+		MaidSoundManager.playMaidSound(e, MaidSoundManager.MaidSound.RANGE_ATTACK);
 	}
 
 	@Override
