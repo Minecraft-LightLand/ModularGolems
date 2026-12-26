@@ -10,6 +10,7 @@ import dev.xkmc.modulargolems.util.GolemTargetUtil;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -166,9 +167,9 @@ public class DragonBreathAttackGoal extends BaseLaserAttackGoal {
 		Vec3 aim = target != null ? target.getEyePosition() : from.add(golem.getLookAngle().scale(DragonBreathModifier.MAX_RANGE));
 		Vec3 dir = aim.subtract(from).normalize();
 		Vec3 to = from.add(dir.scale(DragonBreathModifier.MAX_RANGE));
-		Vec3 hit = golem.level().clip(new net.minecraft.world.level.ClipContext(from, to,
-				net.minecraft.world.level.ClipContext.Block.COLLIDER,
-				net.minecraft.world.level.ClipContext.Fluid.NONE, golem)).getLocation();
+		Vec3 hit = golem.level().clip(new ClipContext(from, to,
+				ClipContext.Block.COLLIDER,
+				ClipContext.Fluid.NONE, golem)).getLocation();
 		// 沿整条射线逐点结算：原版 stimulateFire 每 tick 都在射线上循环，
 		// 每个位置都可能触发 destroyAreaBreath —— 所以龙息是「扫过一整片」，不是只打落点。
 		// 粒子由 DragonBreathModifier.onClientTick 在客户端画，这里只管伤害。

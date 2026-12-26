@@ -492,7 +492,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 				UUID id = player == null ? null : player.getUUID();
 				golem.onCreate(getMaterial(stack), getUpgrades(stack), id);
 				getGolemConfig(stack).ifPresent(e -> golem.setConfigCard(e.id(), e.color()));
-				golem.runSuppressingEquipSound(() -> GolemEquipUtil.addItemsToGolem(golem, stack, true));
+				GolemEquipUtil.addItemsToGolem(golem, stack, true);
 				Optional.ofNullable(stack.get(DataComponents.CUSTOM_NAME)).ifPresent(golem::setCustomName);				if (!golem.initMode(player)) {
 					return false;
 				}
@@ -528,10 +528,9 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 		var list = player.level().getEntitiesOfClass(AbstractGolemEntity.class,
 				player.getBoundingBox().inflate(48), e -> true);
 		for (var e : list) {
-			if (!(e instanceof AbstractGolemEntity<?, ?> golem)) continue;
-			if (!bondId.equals(golem.getBondId())) continue;
-			if (!rideOn.equals(golem.getBondItemId())) continue;
-			return golem;
+			if (!bondId.equals(e.getBondId())) continue;
+			if (!rideOn.equals(e.getBondItemId())) continue;
+			return e;
 		}
 		return null;
 	}

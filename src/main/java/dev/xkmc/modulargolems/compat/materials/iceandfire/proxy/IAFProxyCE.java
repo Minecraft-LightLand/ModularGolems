@@ -6,9 +6,12 @@ import com.iafenvoy.iceandfire.entity.FireDragonEntity;
 import com.iafenvoy.iceandfire.entity.IceDragonEntity;
 import com.iafenvoy.iceandfire.registry.IafDamageTypes;
 import com.iafenvoy.iceandfire.registry.IafItems;
-import dev.xkmc.modulargolems.init.ModularGolems;
 import com.iafenvoy.iceandfire.registry.IafSounds;
+import com.iafenvoy.iceandfire.render.misc.LightningBoltData;
+import com.iafenvoy.iceandfire.render.misc.LightningRenderer;
+import dev.xkmc.modulargolems.compat.materials.iceandfire.IAFParticles;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import dev.xkmc.modulargolems.init.ModularGolems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.sounds.SoundEvent;
@@ -151,14 +154,14 @@ public class IAFProxyCE implements IAFProxy {
 	public void chargeTrailParticle(Entity charge, DragonKind kind) {
 		var random = charge.level().random;
 		if (kind == DragonKind.ICE) {
-			charge.level().addParticle(dev.xkmc.modulargolems.compat.materials.iceandfire.IAFParticles.DRAGON_BREATH_ICE.get(),
+			charge.level().addParticle(IAFParticles.DRAGON_BREATH_ICE.get(),
 					charge.getX() + random.nextDouble() * (random.nextBoolean() ? -1.0D : 1.0D),
 					charge.getY() + random.nextDouble() * (random.nextBoolean() ? -1.0D : 1.0D),
 					charge.getZ() + random.nextDouble() * (random.nextBoolean() ? -1.0D : 1.0D),
 					0.0D, 0.0D, 0.0D);
 		} else {
 			double w = charge.getBbWidth();
-			charge.level().addParticle(dev.xkmc.modulargolems.compat.materials.iceandfire.IAFParticles.DRAGON_BREATH_FIRE.get(),
+			charge.level().addParticle(IAFParticles.DRAGON_BREATH_FIRE.get(),
 					charge.getX() + (random.nextDouble() - 0.5D) * w,
 					charge.getY() + (random.nextDouble() - 0.5D) * w,
 					charge.getZ() + (random.nextDouble() - 0.5D) * w,
@@ -166,18 +169,18 @@ public class IAFProxyCE implements IAFProxy {
 		}
 	}
 
-	private com.iafenvoy.iceandfire.render.misc.LightningRenderer lightningRender;
+	private LightningRenderer lightningRender;
 
 	@Override
 	public void renderLightning(Object owner, Vec3 from, Vec3 to, float size, float partialTick,
 			PoseStack stack, MultiBufferSource source) {
 		try {
 			if (lightningRender == null)
-				lightningRender = new com.iafenvoy.iceandfire.render.misc.LightningRenderer();
-			var data = new com.iafenvoy.iceandfire.render.misc.LightningBoltData(
-					com.iafenvoy.iceandfire.render.misc.LightningBoltData.BoltRenderInfo.ELECTRICITY, from, to, 15)
+				lightningRender = new LightningRenderer();
+			var data = new LightningBoltData(
+					LightningBoltData.BoltRenderInfo.ELECTRICITY, from, to, 15)
 					.size(size).lifespan(4)
-					.spawn(com.iafenvoy.iceandfire.render.misc.LightningBoltData.SpawnFunction.NO_DELAY);
+					.spawn(LightningBoltData.SpawnFunction.NO_DELAY);
 			lightningRender.update(owner, data, partialTick);
 			lightningRender.render(partialTick, stack, source);
 		} catch (Throwable ignored) {

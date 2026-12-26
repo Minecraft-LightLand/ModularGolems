@@ -1,5 +1,7 @@
 package dev.xkmc.modulargolems.compat.materials.iceandfire.modifiers;
 
+import com.iafenvoy.iceandfire.registry.IafBlocks;
+import com.iafenvoy.iceandfire.render.model.DreadLichSkullModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.xkmc.modulargolems.compat.materials.iceandfire.proxy.IAFProxy.DragonKind;
@@ -99,7 +101,7 @@ public class DragonChargeRenderer extends EntityRenderer<DragonChargeEntity> {
 		if (modelObj == null) return;
 		// instanceof 会解析 Alex 版专属类；CE 版没有它，用 try 兜住避免 NoClassDefFoundError。
 		if (!isDreadLichSkull(modelObj)) return;
-		var model = (com.iafenvoy.iceandfire.render.model.DreadLichSkullModel) modelObj;
+		var model = (DreadLichSkullModel) modelObj;
 		stack.pushPose();
 		stack.translate(0.0F, yOffset, 0.0F);
 		stack.translate(0.0F, -0.25F, 0.0F);
@@ -113,7 +115,7 @@ public class DragonChargeRenderer extends EntityRenderer<DragonChargeEntity> {
 
 	private static boolean isDreadLichSkull(Object model) {
 		try {
-			return model instanceof com.iafenvoy.iceandfire.render.model.DreadLichSkullModel;
+			return model instanceof DreadLichSkullModel;
 		} catch (Throwable ignore) {
 			return false;
 		}
@@ -122,7 +124,7 @@ public class DragonChargeRenderer extends EntityRenderer<DragonChargeEntity> {
 	/** 取冰火的龙冰方块；取不到退回蓝冰。 */
 	private static BlockState iceBlock() {
 		try {
-			return com.iafenvoy.iceandfire.registry.IafBlocks.DRAGON_ICE.get().defaultBlockState();
+			return IafBlocks.DRAGON_ICE.get().defaultBlockState();
 		} catch (Throwable ignore) {
 			return Blocks.BLUE_ICE.defaultBlockState();
 		}
@@ -135,14 +137,14 @@ public class DragonChargeRenderer extends EntityRenderer<DragonChargeEntity> {
 
 	/** 懒加载骷髅模型（构造它需要 Citadel 的模型注册，放到首次渲染时再建）。 */
 	private static final class LightningModelHolder {
-		private static com.iafenvoy.iceandfire.render.model.DreadLichSkullModel CACHE;
+		private static DreadLichSkullModel CACHE;
 		private static boolean tried;
 
-		static com.iafenvoy.iceandfire.render.model.DreadLichSkullModel get() {
+		static DreadLichSkullModel get() {
 			if (!tried) {
 				tried = true;
 				try {
-					CACHE = new com.iafenvoy.iceandfire.render.model.DreadLichSkullModel();
+					CACHE = new DreadLichSkullModel();
 				} catch (Throwable ignore) {
 					CACHE = null;
 				}
