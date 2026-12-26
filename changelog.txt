@@ -1,3 +1,8 @@
+3.2.5
+- fix crash on some compat golems when cataclysm is not present
+- add villager / illager skins for humanoid golem default skin template
+- fix golem displayed as broken when opening its inventory before summoning for the first time
+
 3.2.4
 - Fix lag caused by golem cataclysm compat
 
