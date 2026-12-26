@@ -1,8 +1,7 @@
 package dev.xkmc.modulargolems.content.entity.impl;
 
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
-import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
-import dev.xkmc.modulargolems.content.entity.humanoid.sound.MaidSoundManager;
+import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
 import dev.xkmc.modulargolems.content.entity.hostile.HostileGolemRegistry;
 import dev.xkmc.modulargolems.content.entity.targeting.TargetManager;
 import dev.xkmc.modulargolems.init.data.MGTagGen;
@@ -27,9 +26,9 @@ public interface GolemTargetImpl extends GolemImplBase, NeutralMob {
 		if (target != null) {
 			TargetManager.get(self).onSetTarget(self, target);
 		}
-		if (target != null && target != prev && self instanceof HumanoidGolemEntity human) {
-			human.markCombatActivity();
-			MaidSoundManager.playMaidSound(human, MaidSoundManager.MaidSound.FIND_TARGET);
+		if (target != null && target != prev) {
+			self.markCombatActivity();
+			MaidSoundManager.playMaidSound(self, MaidSoundManager.MaidSound.FIND_TARGET);
 		}
 		if (target != prev && target instanceof Mob mob) {
 			// 目标反击：走 TauntUtil，{@code Warden} / {@code AbstractPiglin} 的 getTarget() 只读 Brain

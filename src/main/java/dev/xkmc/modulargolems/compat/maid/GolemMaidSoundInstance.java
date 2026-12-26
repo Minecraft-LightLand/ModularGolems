@@ -3,7 +3,7 @@ package dev.xkmc.modulargolems.compat.maid;
 import com.github.tartaricacid.touhoulittlemaid.client.sound.CustomSoundLoader;
 import com.github.tartaricacid.touhoulittlemaid.client.sound.data.SoundCache;
 import com.mojang.blaze3d.audio.SoundBuffer;
-import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
+import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -21,9 +21,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 public class GolemMaidSoundInstance extends AbstractTickableSoundInstance {
 
 	private final String id;
-	private final HumanoidGolemEntity golem;
+	private final AbstractGolemEntity<?, ?> golem;
 
-	public GolemMaidSoundInstance(SoundEvent soundEvent, String id, HumanoidGolemEntity golem) {
+	public GolemMaidSoundInstance(SoundEvent soundEvent, String id, AbstractGolemEntity<?, ?> golem) {
 		super(soundEvent, SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
 		this.id = id;
 		this.golem = golem;
@@ -57,7 +57,7 @@ public class GolemMaidSoundInstance extends AbstractTickableSoundInstance {
 	public static void play(MaidSoundToClient msg) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null) return;
-		if (!(mc.level.getEntity(msg.entityId) instanceof HumanoidGolemEntity golem)) return;
+		if (!(mc.level.getEntity(msg.entityId) instanceof AbstractGolemEntity<?, ?> golem)) return;
 		SoundEvent event = ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation(msg.soundEvent));
 		if (event == null) return;
 		mc.getSoundManager().play(new GolemMaidSoundInstance(event, msg.soundPackId, golem));

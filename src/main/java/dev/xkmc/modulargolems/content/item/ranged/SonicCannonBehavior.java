@@ -4,6 +4,7 @@ import dev.xkmc.mob_weapon_api.api.projectile.ProjectileWeaponUser;
 import dev.xkmc.mob_weapon_api.api.simple.IHoldWeaponBehavior;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemPartType;
+import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
 import dev.xkmc.modulargolems.init.ModularGolems;
 import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.init.data.MGDamageTypes;
@@ -80,6 +81,9 @@ public class SonicCannonBehavior implements IHoldWeaponBehavior {
 			Vec3 src = BowPoseUtil.getOrigin(golem).add(0, offset, 0);
 			Vec3 dir = dst.subtract(src).normalize();
 			shoot(sl, user.user(), src, dir, dmg);
+			// 回响炮开火 → 远程武器音效
+			golem.markCombatActivity();
+			MaidSoundManager.playMaidSound(golem, MaidSoundManager.MaidSound.RANGE_ATTACK);
 		}
 		return cd;
 	}

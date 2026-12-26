@@ -7,6 +7,7 @@ import com.github.tartaricacid.touhoulittlemaid.init.InitItems;
 import com.github.tartaricacid.touhoulittlemaid.item.ItemGarageKit;
 import com.mojang.blaze3d.audio.SoundBuffer;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.common.GolemBannerUtil;
 import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
@@ -68,21 +69,32 @@ public class MaidSkinCompat {
 	@SubscribeEvent
 	public static void onScreenInit(ScreenEvent.Init.Post event) {
 		if (!(event.getScreen() instanceof EquipmentsScreen screen)) return;
-		if (!(screen.getMenu().golem instanceof HumanoidGolemEntity golem)) return;
+		var golem = screen.getMenu().golem;
+		if (golem == null) return;
 		int x = screen.getGuiLeft() + 150;
 		int y = screen.getGuiTop() + 6;
-		screen.addSkinWidget(new MaidSkinButton(x, y, golem, b -> {
-			var mc = Minecraft.getInstance();
-			if (mc.player != null) {
-				mc.setScreen(new GolemMaidModelGui(golem, screen));
-			}
-		}));
-		screen.addSkinWidget(new MaidSoundButton(x - 10, y, golem, b -> {
-			var mc = Minecraft.getInstance();
-			if (mc.player != null) {
-				GolemMaidSoundGui.open(golem, screen);
-			}
-		}));
+		if (golem instanceof HumanoidGolemEntity human) {
+			screen.addSkinWidget(new MaidSkinButton(x, y, human, b -> {
+				var mc = Minecraft.getInstance();
+				if (mc.player != null) {
+					mc.setScreen(new GolemMaidModelGui(human, screen));
+				}
+			}));
+			screen.addSkinWidget(new MaidSoundButton(x - 10, y, human, b -> {
+				var mc = Minecraft.getInstance();
+				if (mc.player != null) {
+					GolemMaidSoundGui.open(human, screen);
+				}
+			}));
+		} else {
+			// 大型 / 犬型傀儡只有女仆音效包，没有女仆模型：只给音效按钮，占人形皮肤按钮的位置
+			screen.addSkinWidget(new MaidSoundButton(x, y, golem, b -> {
+				var mc = Minecraft.getInstance();
+				if (mc.player != null) {
+					GolemMaidSoundGui.open(golem, screen);
+				}
+			}));
+		}
 	}
 
 	@SubscribeEvent
@@ -230,11 +242,16 @@ public class MaidSkinCompat {
 
 	}
 
+	/** 非人形傀儡没有女仆模型，传 null 让服务端不改 modelId。 */
+	private static String maidModelId(AbstractGolemEntity<?, ?> golem) {
+		return golem instanceof HumanoidGolemEntity human ? human.getMaidModelId() : null;
+	}
+
 	private static final class MaidSoundButton extends ImageButton {
 
-		private final HumanoidGolemEntity golem;
+		private final AbstractGolemEntity<?, ?> golem;
 
-		public MaidSoundButton(int x, int y, HumanoidGolemEntity golem, OnPress onPress) {
+		public MaidSoundButton(int x, int y, AbstractGolemEntity<?, ?> golem, OnPress onPress) {
 			super(x, y, 9, 9, 144, 43, 10, MAID_BUTTON, onPress);
 			this.golem = golem;
 			setTooltip(Tooltip.create(Component.translatable(ModularGolems.MODID + ".tooltip.maid_sound_button")));
@@ -245,7 +262,7 @@ public class MaidSkinCompat {
 			if (this.active && this.visible && this.clicked(mouseX, mouseY)) {
 				if (button == 1) {
 					this.playDownSound(Minecraft.getInstance().getSoundManager());
-					ModularGolems.HANDLER.toServer(SetMaidModelToServer.of(golem.getId(), golem.getMaidModelId(), ""));
+					ModularGolems.HANDLER.toServer(SetMaidModelToServer.of(golem.getId(), maidModelId(golem), ""));
 					golem.setSoundPackId("");
 					return true;
 				}

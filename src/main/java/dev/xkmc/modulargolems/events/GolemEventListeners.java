@@ -1,8 +1,9 @@
 package dev.xkmc.modulargolems.events;
 
+import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.dog.DogGolemEntity;
 import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
-import dev.xkmc.modulargolems.content.entity.humanoid.sound.MaidSoundManager;
+import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
 import dev.xkmc.modulargolems.content.entity.metalgolem.MetalGolemEntity;
 import dev.xkmc.modulargolems.content.item.equipments.IGolemEquipmentItem;
 import dev.xkmc.modulargolems.content.network.DropPartDataToClient;
@@ -85,7 +86,7 @@ public class GolemEventListeners {
 		// 灾变的弓（沙漠之怒等）不走 createArrow，直接生成自己的弹体（Cursed_Sandstorm_Entity 等），
 		// 所以只能按「傀儡名下的弹体出现」判定这一发确实打出去了。
 		if (event.getEntity() instanceof Projectile proj
-				&& proj.getOwner() instanceof HumanoidGolemEntity golem) {
+				&& proj.getOwner() instanceof AbstractGolemEntity<?, ?> golem) {
 			golem.markCombatActivity();
 			MaidSoundManager.playMaidSound(golem, MaidSoundManager.MaidSound.RANGE_ATTACK);
 		}

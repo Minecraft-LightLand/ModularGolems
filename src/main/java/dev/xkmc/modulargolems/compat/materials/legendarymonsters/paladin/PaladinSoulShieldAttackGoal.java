@@ -1,5 +1,6 @@
 package dev.xkmc.modulargolems.compat.materials.legendarymonsters.paladin;
 
+import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
 import dev.xkmc.modulargolems.compat.materials.legendarymonsters.LMProxy;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.special.BackstepHelper;
@@ -89,6 +90,9 @@ public class PaladinSoulShieldAttackGoal extends Goal {
 	private void launch() {
 		// Boss state5 t27：横扫正面（只斩一次），3 tick 后由 timer 分支投出幻影匕首
 		LMProxy.paladinCounterAttack(golem, golem.getTarget(), lv);
+		// 和霆浪锚一样：技能真正出手的那一 tick 播一次弹幕语音
+		golem.markCombatActivity();
+		MaidSoundManager.playMaidSound(golem, MaidSoundManager.MaidSound.DANMAKU_ATTACK);
 		timer = 3;
 	}
 

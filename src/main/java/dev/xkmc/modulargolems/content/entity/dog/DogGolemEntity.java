@@ -24,7 +24,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -445,14 +444,6 @@ public class DogGolemEntity extends AbstractGolemEntity<DogGolemEntity, DogGolem
 			this.setInSittingPose(false);
 		}
 		return super.hurt(source, amount);
-	}
-
-	protected SoundEvent getHurtSound(DamageSource p_28872_) {
-		return SoundEvents.IRON_GOLEM_HURT;
-	}
-
-	protected SoundEvent getDeathSound() {
-		return SoundEvents.IRON_GOLEM_DEATH;
 	}
 
 	@Override

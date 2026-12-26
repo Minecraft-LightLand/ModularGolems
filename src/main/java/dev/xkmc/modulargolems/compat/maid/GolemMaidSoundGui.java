@@ -3,6 +3,7 @@ package dev.xkmc.modulargolems.compat.maid;
 import com.github.tartaricacid.touhoulittlemaid.client.gui.sound.MaidSoundPackGui;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import com.github.tartaricacid.touhoulittlemaid.util.EntityCacheUtil;
+import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
 import dev.xkmc.modulargolems.init.ModularGolems;
 import net.minecraft.client.Minecraft;
@@ -23,18 +24,18 @@ import static com.github.tartaricacid.touhoulittlemaid.util.EntityCacheUtil.clea
  */
 public class GolemMaidSoundGui extends MaidSoundPackGui {
 
-	private final HumanoidGolemEntity golem;
+	private final AbstractGolemEntity<?, ?> golem;
 	private final EntityMaid proxy;
 	private final Screen back;
 
-	private GolemMaidSoundGui(HumanoidGolemEntity golem, EntityMaid proxy, Screen back) {
+	private GolemMaidSoundGui(AbstractGolemEntity<?, ?> golem, EntityMaid proxy, Screen back) {
 		super(proxy);
 		this.golem = golem;
 		this.proxy = proxy;
 		this.back = back;
 	}
 
-	public static void open(HumanoidGolemEntity golem, Screen back) {
+	public static void open(AbstractGolemEntity<?, ?> golem, Screen back) {
 		Level level = Minecraft.getInstance().level;
 		if (level == null) return;
 		EntityMaid proxy;
@@ -74,7 +75,8 @@ public class GolemMaidSoundGui extends MaidSoundPackGui {
 		String id = proxy.getSoundPackId();
 		if (!id.equals(golem.getSoundPackId())) {
 			golem.setSoundPackId(id);
-			ModularGolems.HANDLER.toServer(SetMaidModelToServer.of(golem.getId(), golem.getMaidModelId(), id));
+			String modelId = golem instanceof HumanoidGolemEntity human ? human.getMaidModelId() : null;
+			ModularGolems.HANDLER.toServer(SetMaidModelToServer.of(golem.getId(), modelId, id));
 		}
 	}
 

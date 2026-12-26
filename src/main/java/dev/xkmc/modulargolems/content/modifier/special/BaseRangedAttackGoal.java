@@ -1,8 +1,7 @@
 package dev.xkmc.modulargolems.content.modifier.special;
 
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
-import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
-import dev.xkmc.modulargolems.content.entity.humanoid.sound.MaidSoundManager;
+import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 
@@ -232,16 +231,14 @@ public abstract class BaseRangedAttackGoal extends Goal implements ICooldownSkil
 	}
 
 	/**
-	 * 技能出手时的语音：只在启用了女仆音效的人形傀儡上播，走「弹幕攻击」那一条。
+	 * 技能出手时的语音：只在启用了女仆音效的傀儡上播，走「弹幕攻击」那一条。
 	 * <p>
 	 * 各类远程技能（激光 / 蓄力 / 齐射 / 踏地…）都派生自本类，统一在
 	 * {@link #tick()} 里真正进入施放的那一 tick 触发，不需要每个 Goal 各自挂钩。
 	 */
 	protected void playCastSound() {
-		if (golem instanceof HumanoidGolemEntity human) {
-			human.markCombatActivity();
-			MaidSoundManager.playMaidSound(human, MaidSoundManager.MaidSound.DANMAKU_ATTACK);
-		}
+		golem.markCombatActivity();
+		MaidSoundManager.playMaidSound(golem, MaidSoundManager.MaidSound.DANMAKU_ATTACK);
 	}
 
 	protected abstract boolean performAttack(LivingEntity target);

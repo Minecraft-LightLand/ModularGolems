@@ -1,6 +1,6 @@
 package dev.xkmc.modulargolems.content.entity.humanoid.sound;
 
-import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
+import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.init.registrate.GolemMiscs;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -20,7 +20,7 @@ public class SoundManager {
 	}
 
 	@Nullable
-	public SoundEvent getAmbientSound(HumanoidGolemEntity e) {
+	public SoundEvent getAmbientSound(AbstractGolemEntity<?, ?> e) {
 		return getAmbientSound();
 	}
 
@@ -45,7 +45,7 @@ public class SoundManager {
 		return GolemMiscs.GOLEM_SUMMON.get();
 	}
 
-	public boolean playSound(HumanoidGolemEntity e, SoundEvent soundEvent, float volume, float pitch) {
+	public boolean playSound(AbstractGolemEntity<?, ?> e, SoundEvent soundEvent, float volume, float pitch) {
 		return false;
 	}
 
