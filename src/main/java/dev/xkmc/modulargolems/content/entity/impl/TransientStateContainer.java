@@ -21,7 +21,6 @@ public class TransientStateContainer {
 	@Nullable
 	UUID persistentAngerTarget;
 
-	private boolean suppressEquipSound;
 	private boolean meleeSwingActive;
 	private float beamProgress, prevBeamProgress;
 
@@ -85,23 +84,8 @@ public class TransientStateContainer {
 			}
 		}
 
-		default boolean isEquipSoundSuppressed() {
-			return container().suppressEquipSound;
-		}
-
-		default void runSuppressingEquipSound(Runnable action) {
-			boolean prev = container().suppressEquipSound;
-			container().suppressEquipSound = true;
-			try {
-				action.run();
-			} finally {
-				container().suppressEquipSound = prev;
-			}
-		}
-
-		default void tickBeamProgress() {
-			boolean active = entityData().get(AbstractGolemEntity.BREATH_ATTACK);
-			container().tickBeamProgress(active);
+		default void tickTransientStates() {
+			container().tickBeamProgress(entityData().get(AbstractGolemEntity.BREATH_ATTACK));
 		}
 
 		/** 上一 tick 的光束进度（供渲染做 partialTicks 插值）。 */

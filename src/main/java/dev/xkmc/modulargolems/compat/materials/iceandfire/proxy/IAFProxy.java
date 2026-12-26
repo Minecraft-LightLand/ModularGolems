@@ -3,6 +3,7 @@ package dev.xkmc.modulargolems.compat.materials.iceandfire.proxy;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -90,7 +91,7 @@ public interface IAFProxy {
 	 * 冰 / 雷弹用对应的原版粒子。
 	 */
 	default void chargeTrailParticle(Entity charge, DragonKind kind) {
-		charge.level().addParticle(net.minecraft.core.particles.ParticleTypes.FLAME,
+		charge.level().addParticle(ParticleTypes.FLAME,
 				charge.getX() + (charge.level().random.nextDouble() - 0.5D) * charge.getBbWidth(),
 				charge.getY() + (charge.level().random.nextDouble() - 0.5D) * charge.getBbWidth(),
 				charge.getZ() + (charge.level().random.nextDouble() - 0.5D) * charge.getBbWidth(),

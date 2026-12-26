@@ -13,6 +13,7 @@ import dev.xkmc.modulargolems.content.core.IGolemPart;
 import dev.xkmc.modulargolems.content.entity.goals.*;
 import dev.xkmc.modulargolems.content.entity.impl.GolemImpls;
 import dev.xkmc.modulargolems.content.entity.impl.GolemInvManager;
+import dev.xkmc.modulargolems.content.entity.impl.GolemUseItemImpl;
 import dev.xkmc.modulargolems.content.entity.impl.TransientStateContainer;
 import dev.xkmc.modulargolems.content.entity.targeting.Golem3DTargetGoal;
 import dev.xkmc.modulargolems.content.item.equipments.IGolemEquipmentItem;
@@ -85,7 +86,6 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import java.util.*;
-import java.util.function.Supplier;
 
 @SerialClass
 public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends IGolemPart<P>> extends GuardedEntity
@@ -177,7 +177,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	private double lastSize = 0;
 	private boolean sizeDirty = false;
 	private @Nullable Component autoName;
-	private int autoNameTick = -1;
 
 	@Override
 	public SynchedEntityData entityData() {
@@ -251,25 +250,12 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		return materials;
 	}
 
-	/**
-	 * Names the golem after the material of its body part, matching what the holder item shows so both
-	 * read the same. A name the player gave always wins, which also keeps name tags working.
-	 * <p>
-	 * Overrides getName rather than getDisplayName: Entity#getDisplayName delegates to getName, so hooking
-	 * getDisplayName alone left every caller of getName (the command wand overlay, Jade's ObjectNameProvider)
-	 * showing the raw entity type name.
-	 * <p>
-	 * The result is cached per tick because every nameplate, tab list entry and Jade query calls this
-	 * each frame, and building the component walks the material list and allocates.
-	 */
 	@Override
 	public Component getName() {
 		if (getCustomName() != null) return super.getName();
-		if (autoNameTick != tickCount) {
-			autoName = null;
+		if (autoName == null) {
 			var type = GolemType.getGolemType(getType());
-			if (type != null) autoName = type.describeByMaterial(materials);
-			autoNameTick = tickCount;
+			autoName = type.describeByMaterial(materials);
 		}
 		return autoName != null ? autoName : super.getName();
 	}
@@ -661,7 +647,7 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	@Override
 	public void tick() {
 		super.tick();
-		tickBeamProgress();
+		tickTransientStates();
 		if (this.inventoryTick > 0) {
 			this.inventoryTick--;
 		}
@@ -674,26 +660,13 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		tickExtraSlots();
 		// 使用中把视线对准目标：射线枪用 getViewVector() 定光束方向，傀儡的视线未必朝向目标，
 		// 会出现"打不中天上的敌人"。
-		if (!this.level().isClientSide && isUsingItem()) {
-			var aimTarget = getTarget();
-			if (aimTarget != null && aimTarget.isAlive()) {
-				var eye = getEyePosition();
-				var to = aimTarget.position().add(0, aimTarget.getBbHeight() * 0.5, 0).subtract(eye);
-				float wantYaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90.0F;
-				float wantPitch = (float) -(Mth.atan2(to.y, to.horizontalDistance()) * Mth.RAD_TO_DEG);
-				setYRot(wantYaw);
-				yBodyRot = wantYaw;
-				yHeadRot = wantYaw;
-				setXRot(Mth.clamp(wantPitch, -90.0F, 90.0F));
-			}
-		}
-
 		if (this.level().isClientSide) {
 			for (var entry : getModifiers().entrySet()) {
 				entry.getKey().onClientTick(this, entry.getValue());
 			}
 			tickClientUseItem();
 		} else {
+			tickServerUsingItem();
 			syncUsingHand();
 		}
 		tickInventory();
@@ -922,7 +895,7 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	 * <p>
 	 * vanilla 这两个方法读的是 {@code useItem} / {@code useItemRemaining} 字段，而傀儡这两项不在客户端同步，
 	 * 于是恒为 0。依赖它们计算蓄力进度的物品模型动画（拉弓、蓄力等）会永远停在第 0 帧，表现成「只播前几帧、
-	 * 来回抽搐」。客户端改用 {@link dev.xkmc.modulargolems.content.entity.impl.GolemUseItemImpl#getClientUseTick()}
+	 * 来回抽搐」。客户端改用 {@link GolemUseItemImpl#getClientUseTick()}
 	 * 自算，语义与玩家一致。
 	 */
 	@Override

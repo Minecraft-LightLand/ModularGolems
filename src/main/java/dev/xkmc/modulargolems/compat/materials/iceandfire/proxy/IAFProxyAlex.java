@@ -2,6 +2,8 @@ package dev.xkmc.modulargolems.compat.materials.iceandfire.proxy;
 
 import com.github.alexthe666.iceandfire.IafConfig;
 import com.github.alexthe666.iceandfire.IceAndFire;
+import com.github.alexthe666.iceandfire.client.particle.LightningBoltData;
+import com.github.alexthe666.iceandfire.client.particle.LightningRender;
 import com.github.alexthe666.iceandfire.entity.EntityFireDragon;
 import com.github.alexthe666.iceandfire.entity.EntityIceDragon;
 import com.github.alexthe666.iceandfire.entity.props.EntityDataProvider;
@@ -13,6 +15,7 @@ import dev.xkmc.modulargolems.compat.materials.iceandfire.IAFParticles;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.damagesource.DamageSource;
@@ -137,7 +140,7 @@ public class IAFProxyAlex implements IAFProxy {
 		} else {
 			// 原版 EntityDragonFireCharge：以 bbWidth 为幅度的居中偏移。
 			double w = charge.getBbWidth();
-			charge.level().addParticle(net.minecraft.core.particles.ParticleTypes.FLAME,
+			charge.level().addParticle(ParticleTypes.FLAME,
 					charge.getX() + (random.nextDouble() - 0.5D) * w,
 					charge.getY() + (random.nextDouble() - 0.5D) * w,
 					charge.getZ() + (random.nextDouble() - 0.5D) * w,
@@ -156,16 +159,16 @@ public class IAFProxyAlex implements IAFProxy {
 	}
 
 
-	private com.github.alexthe666.iceandfire.client.particle.LightningRender lightningRender;
+	private LightningRender lightningRender;
 
 	@Override
 	public void renderLightning(Object owner, Vec3 from, Vec3 to, float size, float partialTick,
 			PoseStack stack, MultiBufferSource source) {
-		if (lightningRender == null) lightningRender = new com.github.alexthe666.iceandfire.client.particle.LightningRender();
-		var data = new com.github.alexthe666.iceandfire.client.particle.LightningBoltData(
-				com.github.alexthe666.iceandfire.client.particle.LightningBoltData.BoltRenderInfo.ELECTRICITY, from, to, 15)
+		if (lightningRender == null) lightningRender = new LightningRender();
+		var data = new LightningBoltData(
+				LightningBoltData.BoltRenderInfo.ELECTRICITY, from, to, 15)
 				.size(size).lifespan(4)
-				.spawn(com.github.alexthe666.iceandfire.client.particle.LightningBoltData.SpawnFunction.NO_DELAY);
+				.spawn(LightningBoltData.SpawnFunction.NO_DELAY);
 		lightningRender.update(owner, data, partialTick);
 		lightningRender.render(partialTick, stack, source);
 	}

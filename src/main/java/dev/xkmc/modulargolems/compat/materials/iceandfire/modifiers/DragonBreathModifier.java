@@ -1,5 +1,6 @@
 package dev.xkmc.modulargolems.compat.materials.iceandfire.modifiers;
 
+import dev.xkmc.modulargolems.compat.materials.iceandfire.client.DragonBreathClientEffects;
 import dev.xkmc.modulargolems.compat.materials.iceandfire.proxy.IAFProxy.DragonKind;
 import dev.xkmc.modulargolems.content.core.StatFilterType;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
@@ -90,8 +91,7 @@ public class DragonBreathModifier extends GolemModifier {
 		if (!golem.isDragonBreath()) return;
 		// 客户端类，用 DistExecutor 间接调用，避免服务端加载本类时解析客户端类崩溃。
 		DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-				dev.xkmc.modulargolems.compat.materials.iceandfire.client.DragonBreathClientEffects
-						.tick(golem, kind));
+				DragonBreathClientEffects.tick(golem, kind));
 	}
 
 	@Override

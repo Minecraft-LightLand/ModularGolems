@@ -9,6 +9,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -210,12 +212,12 @@ public class DragonChargeEntity extends Fireball {
 		if (!level().isClientSide) {
 			// 音效在服务端播，由 level 广播给附近玩家。
 			var sound = switch (kind()) {
-				case FIRE -> net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE;
-				case ICE -> net.minecraft.sounds.SoundEvents.GLASS_BREAK;
-				case LIGHTNING -> net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT;
+				case FIRE -> SoundEvents.GENERIC_EXPLODE;
+				case ICE -> SoundEvents.GLASS_BREAK;
+				case LIGHTNING -> SoundEvents.LIGHTNING_BOLT_IMPACT;
 			};
 			level().playSound(null, getX(), getY(), getZ(), sound,
-					net.minecraft.sounds.SoundSource.HOSTILE, 1.2F, 1.0F);
+					SoundSource.HOSTILE, 1.2F, 1.0F);
 			return;
 		}
 		// 客户端粒子：按龙种炸一团。

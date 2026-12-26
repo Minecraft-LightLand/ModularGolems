@@ -10,7 +10,7 @@ import net.minecraft.world.item.ItemStack;
 public interface GolemSoundImpl extends GolemImplBase {
 
 	default void playItemEquipSound(ItemStack stack, EquipmentSlot slot) {
-		if (asGolem().isEquipSoundSuppressed()) return;
+		if (!asGolem().isAddedToWorld()) return;
 		SoundEvent sound = null;
 		// 傀儡专属护甲（IGolemEquipmentItem）按各自材质给音效（铁/金/钻石/下界合金）。
 		if (stack.getItem() instanceof IGolemEquipmentItem equip) {

@@ -14,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -87,7 +88,7 @@ public class MGGuardianLaserClient {
 	}
 
 	/** 青色 GLOW 发光光晕（doShotLaserEffect 蓄力期 t%4 分支的 GLOW）。 */
-	private static void glow(net.minecraft.world.level.Level level, Vec3 pos) {
+	private static void glow(Level level, Vec3 pos) {
 		AdvancedParticleBase.spawnParticle(level, ParticleInit.GLOW.get(),
 				pos.x, pos.y, pos.z,
 				0.0, 0.0, 0.0,
@@ -125,7 +126,7 @@ public class MGGuardianLaserClient {
 	}
 
 	/** 蓄力期的 ADV_ORB 汇聚球（doShotLaserEffect t%3==1 分支），靠 Ribbon 丝带才可见。 */
-	private static void chargeOrb(net.minecraft.world.level.Level level, Vec3 pos, RandomSource rnd) {
+	private static void chargeOrb(Level level, Vec3 pos, RandomSource rnd) {
 		Vec3 off = pos.offsetRandom(rnd, 5.0F);
 		AdvancedParticleBase.spawnParticle(level, ParticleInit.ADV_ORB.get(),
 				off.x, off.y, off.z,

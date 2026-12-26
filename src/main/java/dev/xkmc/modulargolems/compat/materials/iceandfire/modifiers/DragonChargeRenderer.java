@@ -1,5 +1,7 @@
 package dev.xkmc.modulargolems.compat.materials.iceandfire.modifiers;
 
+import com.github.alexthe666.iceandfire.block.IafBlockRegistry;
+import com.github.alexthe666.iceandfire.client.model.ModelDreadLichSkull;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -95,7 +97,7 @@ public class DragonChargeRenderer extends EntityRenderer<DragonChargeEntity> {
 		if (modelObj == null) return;
 		// instanceof 会解析 Alex 版专属类；CE 版没有它，用 try 兜住避免 NoClassDefFoundError。
 		if (!isDreadLichSkull(modelObj)) return;
-		var model = (com.github.alexthe666.iceandfire.client.model.ModelDreadLichSkull) modelObj;
+		var model = (ModelDreadLichSkull) modelObj;
 		stack.pushPose();
 		stack.translate(0.0F, yOffset, 0.0F);
 		stack.translate(0.0F, -0.25F, 0.0F);
@@ -109,7 +111,7 @@ public class DragonChargeRenderer extends EntityRenderer<DragonChargeEntity> {
 
 	private static boolean isDreadLichSkull(Object model) {
 		try {
-			return model instanceof com.github.alexthe666.iceandfire.client.model.ModelDreadLichSkull;
+			return model instanceof ModelDreadLichSkull;
 		} catch (Throwable ignore) {
 			return false;
 		}
@@ -118,7 +120,7 @@ public class DragonChargeRenderer extends EntityRenderer<DragonChargeEntity> {
 	/** 取冰火的龙冰方块；取不到退回蓝冰。 */
 	private static BlockState iceBlock() {
 		try {
-			return com.github.alexthe666.iceandfire.block.IafBlockRegistry.DRAGON_ICE.get().defaultBlockState();
+			return IafBlockRegistry.DRAGON_ICE.get().defaultBlockState();
 		} catch (Throwable ignore) {
 			return Blocks.BLUE_ICE.defaultBlockState();
 		}
@@ -131,14 +133,14 @@ public class DragonChargeRenderer extends EntityRenderer<DragonChargeEntity> {
 
 	/** 懒加载骷髅模型（构造它需要 Citadel 的模型注册，放到首次渲染时再建）。 */
 	private static final class LightningModelHolder {
-		private static com.github.alexthe666.iceandfire.client.model.ModelDreadLichSkull CACHE;
+		private static ModelDreadLichSkull CACHE;
 		private static boolean tried;
 
-		static com.github.alexthe666.iceandfire.client.model.ModelDreadLichSkull get() {
+		static ModelDreadLichSkull get() {
 			if (!tried) {
 				tried = true;
 				try {
-					CACHE = new com.github.alexthe666.iceandfire.client.model.ModelDreadLichSkull();
+					CACHE = new ModelDreadLichSkull();
 				} catch (Throwable ignore) {
 					CACHE = null;
 				}

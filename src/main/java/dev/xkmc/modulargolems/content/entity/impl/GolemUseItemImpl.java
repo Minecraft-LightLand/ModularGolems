@@ -2,6 +2,7 @@ package dev.xkmc.modulargolems.content.entity.impl;
 
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.init.data.MGTagGen;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 
@@ -110,6 +111,22 @@ public interface GolemUseItemImpl extends TransientStateContainer.View {
 		setClientWasUsing(using);
 		for (GolemUseItemHook.Handler handler : GolemUseItemHook.HANDLERS) {
 			handler.onItemUsePoseTick(golem);
+		}
+	}
+
+	default void tickServerUsingItem() {
+		var golem = asGolem();
+		if (!golem.isUsingItem()) return;
+		var aimTarget = golem.getTarget();
+		if (aimTarget != null && aimTarget.isAlive()) {
+			var eye = golem.getEyePosition();
+			var to = aimTarget.position().add(0, aimTarget.getBbHeight() * 0.5, 0).subtract(eye);
+			float wantYaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90.0F;
+			float wantPitch = (float) -(Mth.atan2(to.y, to.horizontalDistance()) * Mth.RAD_TO_DEG);
+			golem.setYRot(wantYaw);
+			golem.yBodyRot = wantYaw;
+			golem.yHeadRot = wantYaw;
+			golem.setXRot(Mth.clamp(wantPitch, -90.0F, 90.0F));
 		}
 	}
 }
