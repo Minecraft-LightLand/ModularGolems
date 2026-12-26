@@ -1,3 +1,8 @@
+2.7.11
+- fix crash on some compat golems when cataclysm is not present
+- add villager / illager skins for humanoid golem default skin template
+- fix golem displayed as broken when opening its inventory before summoning for the first time
+
 2.7.10
 - add Create compat: Brass Mechanical Crossbow
 - add Ice & Fire compat: dragon breath and dragon charge skills for dragonsteel golems, in fire, ice and lightning variants
