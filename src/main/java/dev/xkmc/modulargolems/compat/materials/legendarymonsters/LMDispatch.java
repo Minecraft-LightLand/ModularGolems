@@ -5,14 +5,19 @@ import com.tterrag.registrate.providers.RegistrateRecipeProvider;
 import dev.xkmc.l2library.serial.config.ConfigDataProvider;
 import dev.xkmc.modulargolems.compat.materials.common.ModDispatch;
 import dev.xkmc.modulargolems.init.loot.MGGLMGen;
+import dev.xkmc.modulargolems.mixin.EntityTypeAccessor;
 import net.miauczel.legendary_monsters.LegendaryMonsters;
+import net.miauczel.legendary_monsters.entity.ModEntities;
 import net.minecraft.data.DataGenerator;
+import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.common.MinecraftForge;
 import org.jetbrains.annotations.Nullable;
 
 public class LMDispatch extends ModDispatch {
 
 	public static final String MODID = LegendaryMonsters.MOD_ID;
+	/** 湮灭炸弹的位置同步间隔（tick）。 */
+	private static final int BOMB_SYNC_INTERVAL = 1;
 
 	public LMDispatch() {
 		super(() -> LMClient::new);
@@ -21,6 +26,17 @@ public class LMDispatch extends ModDispatch {
 		MinecraftForge.EVENT_BUS.addListener(LMBossDebug::onLivingTick);
 		// 控制气旋贴地跟随地形（Tornado 自身无重力，只在水平方向移动）
 		MinecraftForge.EVENT_BUS.addListener(LMProxyImpl::tickTornadoes);
+	}
+
+	@Override
+	public void commonSetup() {
+		// 湮灭炸弹每 tick 同步位置，避免追踪转向时客户端折线插值
+		setSyncInterval(ModEntities.ANNIHILATION_BOMB_ENTITY.get());
+		setSyncInterval(ModEntities.SMALL_ANNIHILATION_BOMB_ENTITY.get());
+	}
+
+	private static void setSyncInterval(EntityType<?> type) {
+		((EntityTypeAccessor) (Object) type).setUpdateInterval(BOMB_SYNC_INTERVAL);
 	}
 
 	@Override
