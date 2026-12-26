@@ -13,6 +13,7 @@ import net.miauczel.legendary_monsters.entity.AnimatedMonster.AnimatedEntity.The
 import net.miauczel.legendary_monsters.entity.AnimatedMonster.AnimatedEntity.TheObliteratorCloneWithArmsEntity;
 import net.miauczel.legendary_monsters.entity.AnimatedMonster.Projectile.*;
 import net.miauczel.legendary_monsters.entity.ModEntities;
+import net.miauczel.legendary_monsters.item.ModItems;
 import net.miauczel.legendary_monsters.sound.ModSounds;
 import net.miauczel.legendary_monsters.util.EntityUtil;
 import net.miauczel.legendary_monsters.util.ParticleUtils;

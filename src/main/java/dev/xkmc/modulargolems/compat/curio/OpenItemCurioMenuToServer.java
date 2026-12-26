@@ -41,6 +41,7 @@ public class OpenItemCurioMenuToServer extends SimplePacketBase {
 	public void handle(Supplier<NetworkEvent.Context> context) {
 		var player = context.get().getSender();
 		if (player == null) return;
+		if (CurioCompatRegistry.get() == null) return;
 		ItemStack found = slot.getItem(player);
 		if (!(found.getItem() instanceof GolemHolder<?, ?>)) return;
 		// dummy 造不出来时不要发界面包，否则 createMenu 返回 null 会在服务端 NPE

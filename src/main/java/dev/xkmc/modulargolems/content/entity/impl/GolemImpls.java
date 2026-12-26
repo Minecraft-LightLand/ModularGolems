@@ -6,9 +6,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PowerableMob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
-
-import javax.annotation.Nullable;
 
 public interface GolemImpls extends
 		PowerableMob,
@@ -25,6 +22,7 @@ public interface GolemImpls extends
 		GolemLeapImpl,
 		GolemCooldownImpl,
 		GolemMountImpl,
+		GolemSoundImpl,
 		GolemAttackModeImpl {
 
 	default void checkRide(LivingEntity target) {

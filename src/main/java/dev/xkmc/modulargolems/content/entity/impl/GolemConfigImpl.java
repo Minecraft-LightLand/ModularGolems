@@ -146,5 +146,12 @@ public interface GolemConfigImpl extends GolemImplBase {
 		entityData().set(AbstractGolemEntity.GUARD_POS, pos);
 	}
 
+	default int getFormAppearance() {
+		return entityData().get(AbstractGolemEntity.FORM_APPEARANCE);
+	}
+
+	default void setFormAppearance(int mode) {
+		entityData().set(AbstractGolemEntity.FORM_APPEARANCE, Math.floorMod(mode, 4));
+	}
 
 }

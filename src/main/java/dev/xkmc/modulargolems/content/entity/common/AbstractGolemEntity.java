@@ -13,15 +13,12 @@ import dev.xkmc.modulargolems.content.core.IGolemPart;
 import dev.xkmc.modulargolems.content.entity.goals.*;
 import dev.xkmc.modulargolems.content.entity.impl.GolemImpls;
 import dev.xkmc.modulargolems.content.entity.impl.GolemInvManager;
-import dev.xkmc.modulargolems.content.entity.impl.GolemUseItemHook;
 import dev.xkmc.modulargolems.content.entity.impl.TransientStateContainer;
-import dev.xkmc.modulargolems.content.entity.mode.GolemModes;
 import dev.xkmc.modulargolems.content.entity.targeting.Golem3DTargetGoal;
 import dev.xkmc.modulargolems.content.item.equipments.IGolemEquipmentItem;
 import dev.xkmc.modulargolems.content.item.equipments.IGolemModifierItem;
 import dev.xkmc.modulargolems.content.item.golem.GolemHolder;
 import dev.xkmc.modulargolems.content.item.golem.GolemPart;
-import dev.xkmc.modulargolems.content.item.ranged.CannonPoseUtil;
 import dev.xkmc.modulargolems.content.item.upgrade.IUpgradeItem;
 import dev.xkmc.modulargolems.content.item.wand.GolemTransportHandler;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
@@ -30,12 +27,10 @@ import dev.xkmc.modulargolems.init.advancement.GolemTriggers;
 import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.init.data.MGLangData;
 import dev.xkmc.modulargolems.init.data.MGTagGen;
-import dev.xkmc.modulargolems.init.registrate.GolemTypes;
 import dev.xkmc.modulargolems.init.registrate.GolemMiscs;
+import dev.xkmc.modulargolems.init.registrate.GolemTypes;
 import dev.xkmc.modulargolems.util.EsterEggUtil;
 import net.minecraft.core.BlockPos;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -48,6 +43,8 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -69,7 +66,6 @@ import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -130,6 +126,7 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	public static final EntityDataAccessor<ItemStack> ARROW_SLOT_2 = SynchedEntityData.defineId(AbstractGolemEntity.class, EntityDataSerializers.ITEM_STACK);
 	/** 形态外观：0 默认 / 1 始终初始 / 2 始终最终 / 3 跟随生命值。仅影响渲染，不影响实际效果。 */
 	public static final EntityDataAccessor<Integer> FORM_APPEARANCE = GOLEM_DATA.define(SyncedData.INT, 0, "form_appearance");
+	public static final EntityDataAccessor<Byte> DATA_USING_HAND = GOLEM_DATA.define(SyncedData.BYTE, (byte) 0, "using_hand");
 
 	protected MoveControl waterMoveControl;
 
@@ -174,24 +171,13 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	public final GolemInvManager invManager = new GolemInvManager(this);
 	public final TransientStateContainer transientManager = new TransientStateContainer();
 
-	@Nullable
-	private transient Component autoName;
-	private transient int autoNameTick = -1;
-
 	// marks opened inventory
 	public int inventoryTick = 0;
 	public int specialAttackCoolDown = 0;
 	private double lastSize = 0;
 	private boolean sizeDirty = false;
-
-	/**
-	 * 光束「渐入 / 渐出」进度，0~5 每 tick ±1，渲染时换算成宽度（× 0.2 × 1.5）。
-	 * <p>
-	 * 复刻原版 Tremorzilla 的 {@code beamProgress}：它是纯客户端推演的普通字段，不是同步数据 ——
-	 * 开火状态 {@code BREATH_ATTACK} 本身是同步的，两侧各自按它推演即可，无需再同步进度。
-	 * 之前这里固定返回 1.0，光束一出现就是满粗；补上这段才有 5 tick 的生长/收缩动画。
-	 */
-	private float beamProgress, prevBeamProgress;
+	private @Nullable Component autoName;
+	private int autoNameTick = -1;
 
 	@Override
 	public SynchedEntityData entityData() {
@@ -354,19 +340,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		return InteractionResult.PASS;
 	}
 
-	/** 召唤时批量还原已装备物品会逐件触发 setItemSlot，用它把那一批装备音压掉。 */
-	private boolean suppressEquipSound = false;
-
-	public void runSuppressingEquipSound(Runnable action) {
-		boolean prev = suppressEquipSound;
-		suppressEquipSound = true;
-		try {
-			action.run();
-		} finally {
-			suppressEquipSound = prev;
-		}
-	}
-
 	/**
 	 * 空闲音效：金属 / 犬形傀儡用 golem_idle（音高由各自的 getVoicePitch 决定），
 	 * 人形傀儡覆写为 SoundManager 的音效，这里只是给没覆写的类型兜底。
@@ -386,24 +359,8 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	public void setItemSlot(EquipmentSlot slot, ItemStack stack) {
 		ItemStack old = getItemBySlot(slot);
 		super.setItemSlot(slot, stack);
-		if (suppressEquipSound || level().isClientSide || stack.isEmpty() || ItemStack.isSameItemSameTags(old, stack)) return;
-		SoundEvent sound = null;
-		// 傀儡专属护甲（IGolemEquipmentItem）按各自材质给音效（铁/金/钻石/下界合金）。
-		if (stack.getItem() instanceof IGolemEquipmentItem equip) {
-			sound = equip.getEquipSound();
-		}
-		if (sound == null && stack.getItem() instanceof ArmorItem armor) {
-			sound = armor.getEquipSound();
-		}
-		// 1.20.1 没有按部位命名的 ARMOR_EQUIP_*（原版按材质给：iron/diamond/netherite…）。
-		// 普通 ArmorItem 走上面的 getEquipSound()；傀儡专属护甲等取不到时用通用的兜底音。
-		if (sound == null) {
-			sound = switch (slot) {
-				case HEAD, CHEST, LEGS, FEET -> SoundEvents.ARMOR_EQUIP_GENERIC;
-				default -> null;
-			};
-		}
-		if (sound != null) playSound(sound, 1.0F, 1.0F);
+		if (!level().isClientSide && !stack.isEmpty() && !ItemStack.isSameItemSameTags(old, stack))
+			playItemEquipSound(stack, slot);
 	}
 
 	@ServerOnly
@@ -490,7 +447,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		dropGolemLoot(source);
 		super.dropCustomDeathLoot(source, i, b);
 	}
-
 
 	public void markSizeDirty() {
 		sizeDirty = true;
@@ -603,15 +559,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 
 	public void setLeader(LivingEntity le) {
 		leader = le.getUUID();
-	}
-
-
-	public int getFormAppearance() {
-		return this.entityData.get(FORM_APPEARANCE);
-	}
-
-	public void setFormAppearance(int mode) {
-		this.entityData.set(FORM_APPEARANCE, Math.floorMod(mode, 4));
 	}
 
 	public void addAdditionalSaveData(CompoundTag tag) {
@@ -753,27 +700,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		tickTracker();
 	}
 
-	/**  照原版 {@code TremorzillaEntity} 推演光束渐入进度：开火时 0→5，停火时 5→0，每 tick 一步。 */
-	private void tickBeamProgress() {
-		prevBeamProgress = beamProgress;
-		boolean active = entityData().get(BREATH_ATTACK);
-		if (active) {
-			if (beamProgress < 5.0F) beamProgress += 1.0F;
-		} else if (beamProgress > 0.0F) {
-			beamProgress -= 1.0F;
-		}
-	}
-
-	/** 上一 tick 的光束进度（供渲染做 partialTicks 插值）。 */
-	public float getPrevBeamProgress() {
-		return prevBeamProgress;
-	}
-
-	/** 当前光束进度（0~5）。 */
-	public float getCurrentBeamProgress() {
-		return beamProgress;
-	}
-
 	@Override
 	public void aiStep() {
 		this.updateSwingTime();
@@ -879,38 +805,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		return isAlliedToImpl(other, super.isAlliedTo(other));
 	}
 
-	/**
-	 * 当前这次伤害是否来自<b>武器挥击</b>（{@code doHurtTarget}）。
-	 * <p>
-	 * 武器命中音效（戍卫战斧、歼灭刃锯）只应在挥击命中时播放。但
-	 * {@code ModifierEventListeners#onWeaponMeleeHit} 挂在原生 {@code LivingHurtEvent} 上，
-	 * 只能看到「攻击者是傀儡 + 主手持这把武器」，分不清这一下是挥击还是技能/爆炸/反伤 ——
-	 * 于是拿着战斧放任何技能都会响战斧的命中声。
-	 * <p>
-	 * 由 {@code MetalGolemEntity#doHurtTarget} 在造成伤害的<b>前后</b>置位/复位（伤害是同步结算的），
-	 * 音效回调据此判断。
-	 */
-	private boolean meleeSwingActive = false;
-
-	public boolean isMeleeSwingActive() {
-		return meleeSwingActive;
-	}
-
-	/**
-	 * 在「挥击」期间执行，期间的伤害都算武器挥击。
-	 * <p>
-	 * 用 {@code try/finally} 保证即使中途抛异常也会复位，不会把后续所有伤害都误判成挥击。
-	 */
-	public boolean runAsMeleeSwing(Supplier<Boolean> action) {
-		boolean prev = meleeSwingActive;
-		meleeSwingActive = true;
-		try {
-			return action.get();
-		} finally {
-			meleeSwingActive = prev;
-		}
-	}
-
 	@Override
 	public boolean doHurtTarget(Entity target) {
 		if (target instanceof LivingEntity le) {
@@ -999,8 +893,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		}
 		return super.changeDimension(level, teleporter);
 	}
-
-	public static final EntityDataAccessor<Byte> DATA_USING_HAND = GOLEM_DATA.define(SyncedData.BYTE, (byte) 0, "using_hand");
 
 	// ------ 使用中物品（onUseTick / inventoryTick）
 

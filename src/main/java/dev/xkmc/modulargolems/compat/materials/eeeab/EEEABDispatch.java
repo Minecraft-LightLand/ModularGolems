@@ -31,7 +31,7 @@ public class EEEABDispatch extends ModDispatch {
 
 	@Override
 	public void genRecipe(RegistrateRecipeProvider pvd) {
-		EEEABProxy.genRecipe(pvd);
+		EEEABRecipeGen.genRecipe(pvd);
 	}
 
 	@Override
