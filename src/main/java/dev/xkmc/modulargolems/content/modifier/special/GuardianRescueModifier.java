@@ -2,7 +2,9 @@ package dev.xkmc.modulargolems.content.modifier.special;
 
 import dev.xkmc.modulargolems.content.core.StatFilterType;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import dev.xkmc.modulargolems.content.entity.targeting.TargetManager;
 import dev.xkmc.modulargolems.content.modifier.base.GolemModifier;
+import dev.xkmc.modulargolems.util.GolemTargetUtil;
 import dev.xkmc.modulargolems.util.TauntUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -58,6 +60,24 @@ public class GuardianRescueModifier extends GolemModifier implements ICooldownSk
 		if (!teleportToOwner(golem, owner)) return;
 		data.putLong(KEY_COOLDOWN, time + COOLDOWN);
 		taunt(golem, attacker);
+		lockOnto(golem, attacker);
+	}
+
+	/**
+	 * 传送过来之后把傀儡的锁定目标切到「正在打主人的那个」，否则它会带着原来的目标回去。
+	 * <p>
+	 * 走 {@link AbstractGolemEntity#resetTarget} —— 与玩家用命令手杖右键目标的行为完全一致：
+	 * 停掉当前目标选择、把 {@code forcedTarget} 与 {@code lastHurtByMob} 设为攻击者。
+	 * {@code forcedTarget} 在 {@link TargetManager#predicateTarget} 里优先级最高（FORCED），
+	 * 之后的目标选择只会挑它。
+	 * <p>
+	 * 只在攻击者「本来就能打」时才锁 —— 主人的宠物、被配置卡排除的实体不该因为这个技能
+	 * 被强行变成目标。
+	 */
+	private static void lockOnto(AbstractGolemEntity<?, ?> golem, Entity attacker) {
+		if (!(attacker instanceof LivingEntity le)) return;
+		if (!GolemTargetUtil.canTarget(golem, le)) return;
+		golem.resetTarget(le);
 	}
 
 	private static boolean teleportToOwner(AbstractGolemEntity<?, ?> golem, Player owner) {
