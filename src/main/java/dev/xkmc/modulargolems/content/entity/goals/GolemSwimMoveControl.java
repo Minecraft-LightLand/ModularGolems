@@ -6,7 +6,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 
-public class GolemSwimMoveControl extends MoveControl {
+public class GolemSwimMoveControl extends GolemMoveControl {
 	private final AbstractGolemEntity<?, ?> golem;
 
 	public GolemSwimMoveControl(AbstractGolemEntity<?, ?> pDrowned) {

@@ -164,12 +164,19 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 		super.stop();
 	}
 
-	/** 近战 HOLD 的「拉扯」与普通武器完全一致（见 GolemMeleeGoal.tickMove）：
-	 *  进入近战距离后 moveControl.strafe(-0.5F / -1F, 0) 向后拉，离远则导航靠近。 */
+	/**
+	 * 近战 HOLD 的「拉扯」直接复用 {@link GolemKitingImpl}，与普通近战武器<b>同一份</b>判定：
+	 * 方向选择、地形 / 主人 / 活动范围约束、退无可退时的突围全部走 `tickKiting`，
+	 * 不再在这里另写一份 strafe —— 之前两处分头维护，改一处就漏一处。
+	 * <p>
+	 * 判据仍用<b>中心距</b>而非 melee 的包围盒距：HOLD 是贴着开转持续输出，
+	 * 用包围盒距会在「中心还没进转速档」时后退，看起来像原地抽。因此这里单独算一次
+	 * `dist` / `end` 后交给同一套拉扯逻辑。
+	 */
 	@Override
 	protected void strafing() {
 		ItemStack stack = mob.getItemInHand(holder.getWeaponHand());
-		if (!isMeleeOnly(stack)) {
+		if (!isMeleeOnly(stack) || !(mob instanceof AbstractGolemEntity<?, ?> golem)) {
 			super.strafing();
 			return;
 		}
@@ -180,23 +187,13 @@ public class GolemHoldAttackGoal<E extends Mob> extends SmartHoldRangedAttackGoa
 		if (sight) ++seeTime; else --seeTime;
 		double dist = Math.sqrt(mob.distanceToSqr(target));
 		double end = range(stack) - 0.5;   // melee 实际命中距离
-		double far = end - 0.5;
-		boolean hasRange = mob instanceof AbstractGolemEntity<?, ?> ag && ag.shouldAvoidMelee();
-		// 只有「已经进入拉扯距离」才后退。原条件是 `dist < far && end > 2.4 || hasRange`，
-		// 只要 hasRangeAttack 为真（傀儡带远程能力时常驻为真）就无条件后退 —— 距离再远也后退，
-		// 表现为手持近战 HOLD 武器（绞肉锯 / 歼灭战锤 / 守卫者护手等）的傀儡无限后撤、永远不贴脸。
-		if (dist < far && end > 2.4) {
-			if (!mob.getNavigation().isDone()) mob.getNavigation().stop();
-			float fw = hasRange || dist < far - 1 ? -1F : -0.5F;
-			mob.getMoveControl().strafe(fw, 0);
-		} else if (dist > far) {
-			mob.getNavigation().moveTo(target, speedModifier);
-		} else {
-			// 兜底：既不后退也不靠近的夹层（dist 落在 far 附近、或 moveTo 因目标贴边而失败）会让傀儡
-			// 原地站着不动 —— 表现为「拿着 HOLD 武器不攻击、推一下就好」。这里强制靠近，
-			// 保证每个 tick 至少有一种移动意图。
-			mob.getNavigation().moveTo(target, speedModifier);
+		if (golem.shouldKite(dist, end) && golem.tickKiting(target, dist, end)) {
+			mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
+			return;
 		}
+		// 不拉扯（离得远 / 配置卡禁用 / 退无可退却还在射程外）：贴近。每个 tick 都给出移动意图，
+		// 否则 dist 落在 far 附近时会既不退也不进，表现成「拿着 HOLD 武器站着不动」。
+		mob.getNavigation().moveTo(target, speedModifier);
 		mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
 	}
 

@@ -2,6 +2,7 @@ package dev.xkmc.modulargolems.content.menu.config;
 
 import dev.xkmc.l2library.base.menu.base.BaseContainerScreen;
 import dev.xkmc.modulargolems.content.capability.GolemConfigEntry;
+import dev.xkmc.modulargolems.content.capability.GolemKitingMode;
 import dev.xkmc.modulargolems.content.capability.GolemOwnConfigEditor;
 import dev.xkmc.modulargolems.content.entity.mode.GolemMode;
 import dev.xkmc.modulargolems.content.entity.mode.GolemModes;
@@ -40,6 +41,7 @@ public class ToggleGolemConfigScreen extends BaseContainerScreen<ToggleGolemConf
 	private CycleButton<OptionValue<GolemMode>> modeBtn;
 	private CycleButton<OptionValue<Boolean>> posBtn;
 	private CycleButton<Boolean> lockBtn;
+	private CycleButton<OptionValue<GolemKitingMode>> kitingBtn;
 	/** 每页放几个配置项：步长 22、高 18，一页 4 个底边 128，物品栏 137 开始。 */
 	private static final int PAGE_SIZE = 4;
 	private int page, pageCount = 1;
@@ -102,10 +104,21 @@ public class ToggleGolemConfigScreen extends BaseContainerScreen<ToggleGolemConf
 							MGLangData.CONFIG_LOCK.get(), this::lockChange));
 		}
 
+		kitingBtn = addRenderableWidget(new CycleButton.Builder<OptionValue<GolemKitingMode>>(
+				o -> o.value() == null ? MGLangData.CONFIG_FOLLOW_CARD.get() : o.value().getName())
+				.withValues(kitingOptions())
+				.withInitialValue(hasCard && !ownCfg.isOverridden(GolemConfigEntry.OV_KITING_MODE)
+						? new OptionValue<>(null) : new OptionValue<>(menu.editor.getKitingMode()))
+				.withTooltip(o -> Tooltip.create(o.value() == null
+						? MGLangData.CONFIG_FOLLOW_CARD_TOOLTIP.get() : o.value().getTooltip()))
+				.create(left + 7, top + 40 + step * 2, width - 14, 18,
+						MGLangData.CONFIG_KITING_MODE.get(), this::kitingChange));
+
 		// 超出 PAGE_SIZE 的配置项翻到下一页显示
 		List<AbstractWidget> all = new ArrayList<>();
 		all.add(modeBtn);
 		all.add(posBtn);
+		all.add(kitingBtn);
 		if (lockBtn != null) all.add(lockBtn);
 		pageCount = (all.size() + ConfigScreenLayout.PAGE_SIZE - 1) / ConfigScreenLayout.PAGE_SIZE;
 		page = Mth.clamp(page, 0, pageCount - 1);
@@ -146,6 +159,13 @@ public class ToggleGolemConfigScreen extends BaseContainerScreen<ToggleGolemConf
 		if (menu.editor instanceof GolemOwnConfigEditor own && own.hasCard()) ans.add(new OptionValue<>(null));
 		ans.add(new OptionValue<>(true));
 		ans.add(new OptionValue<>(false));
+		return ans;
+	}
+
+	private List<OptionValue<GolemKitingMode>> kitingOptions() {
+		List<OptionValue<GolemKitingMode>> ans = new ArrayList<>();
+		if (menu.editor instanceof GolemOwnConfigEditor own && own.hasCard()) ans.add(new OptionValue<>(null));
+		for (var v : GolemKitingMode.values()) ans.add(new OptionValue<>(v));
 		return ans;
 	}
 
@@ -217,6 +237,15 @@ public class ToggleGolemConfigScreen extends BaseContainerScreen<ToggleGolemConf
 				lockBtn.setValue(bool);
 				return true;
 			}
+			if (kitingBtn != null && kitingBtn.isMouseOver(mx, my)) {
+				kitingBtn.playDownSound(Minecraft.getInstance().getSoundManager());
+				var opts = kitingOptions();
+				var prev = opts.get(Mth.positiveModulo(opts.indexOf(kitingBtn.getValue()) - 1, opts.size()));
+				kitingBtn.setValue(prev);
+				if (prev.value() == null) setFollow(GolemConfigEntry.OV_KITING_MODE);
+				else menu.editor.setKitingMode(prev.value());
+				return true;
+			}
 		}
 		boolean ans = super.mouseClicked(mx, my, btn);
 		// 点击后按钮会保持键盘焦点 → isHoveredOrFocused() 一直为真 → 鼠标移开高亮也不消失。
@@ -280,6 +309,11 @@ public class ToggleGolemConfigScreen extends BaseContainerScreen<ToggleGolemConf
 
 	private void lockChange(CycleButton<Boolean> btn, Boolean lock) {
 		menu.editor.setLocked(lock);
+	}
+
+	private void kitingChange(CycleButton<OptionValue<GolemKitingMode>> btn, OptionValue<GolemKitingMode> choice) {
+		if (choice.value() == null) setFollow(GolemConfigEntry.OV_KITING_MODE);
+		else menu.editor.setKitingMode(choice.value());
 	}
 
 	@Override

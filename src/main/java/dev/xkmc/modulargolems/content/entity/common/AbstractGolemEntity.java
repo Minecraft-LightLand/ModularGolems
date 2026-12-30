@@ -160,6 +160,7 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	protected AbstractGolemEntity(EntityType<T> type, Level level) {
 		super(type, level);
 		registerBannerSlot(() -> bannerSlot, e -> bannerSlot = e);
+		this.moveControl = new GolemMoveControl(this);
 		waterMoveControl = new GolemSwimMoveControl(this);
 		this.waterNavigation = new AmphibiousPathNavigation(this, level);
 		this.groundNavigation = new FastGroundPathNavigation(this, level);
@@ -1102,6 +1103,7 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 
 	@Override
 	public void onRemove(RemovalReason reason) {
+		clearKitingScan();
 		if (reason.shouldDestroy())
 			untrackRemoved(null);
 	}

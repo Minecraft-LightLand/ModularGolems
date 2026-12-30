@@ -143,6 +143,13 @@ public class GolemOwnConfigEditor implements GolemConfigEditor {
 	}
 
 	@Override
+	public void setKitingMode(GolemKitingMode mode) {
+		entry().kitingMode = mode.getId();
+		entry().ownOverrideMask |= GolemConfigEntry.OV_KITING_MODE;
+		sync();
+	}
+
+	@Override
 	public void setFollowDistance(double distance) {
 		entry().followDistance = distance;
 		entry().ownOverrideMask |= GolemConfigEntry.OV_FOLLOW_DISTANCE;

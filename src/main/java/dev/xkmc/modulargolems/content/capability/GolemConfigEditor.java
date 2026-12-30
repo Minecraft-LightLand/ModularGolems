@@ -97,6 +97,15 @@ public interface GolemConfigEditor {
 		sync();
 	}
 
+	default GolemKitingMode getKitingMode() {
+		return GolemKitingMode.get(entry().kitingMode);
+	}
+
+	default void setKitingMode(GolemKitingMode mode) {
+		entry().kitingMode = mode.getId();
+		sync();
+	}
+
 	default boolean locked() {
 		return view().locked;
 	}

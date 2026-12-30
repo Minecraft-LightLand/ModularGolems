@@ -46,13 +46,16 @@ public class GolemConfigEntry {
 	/** 停止距离；0 = 使用默认 3 格。 */
 	@SerialClass.SerialField
 	public double stopDistance;
+	/** 拉扯模式：{@link GolemKitingMode} 的序号。 */
 	@SerialClass.SerialField
+	public int kitingMode;
 	/** 傀儡自身配置专用：按位记录被玩家改过的配置项；没改过的项跟随配置卡（无卡则回全局默认）。 */
 	@SerialClass.SerialField
 	public int ownOverrideMask;
 
 	public static final int OV_DEFAULT_MODE = 1;
 	public static final int OV_SUMMON_TO_POSITION = 1 << 1;
+	public static final int OV_KITING_MODE = 1 << 2;
 	public static final int OV_FOLLOW_DISTANCE = 1 << 3;
 	public static final int OV_STOP_DISTANCE = 1 << 4;
 	public static final int OV_TELEPORT_DISTANCE = 1 << 5;
@@ -159,6 +162,7 @@ public class GolemConfigEntry {
 		ans.ownOverrideMask = m;
 		ans.defaultMode = (m & OV_DEFAULT_MODE) != 0 ? own.defaultMode : fallback.defaultMode;
 		ans.summonToPosition = (m & OV_SUMMON_TO_POSITION) != 0 ? own.summonToPosition : fallback.summonToPosition;
+		ans.kitingMode = (m & OV_KITING_MODE) != 0 ? own.kitingMode : fallback.kitingMode;
 		ans.followDistance = (m & OV_FOLLOW_DISTANCE) != 0 ? own.followDistance : fallback.followDistance;
 		ans.stopDistance = (m & OV_STOP_DISTANCE) != 0 ? own.stopDistance : fallback.stopDistance;
 		ans.teleportDistance = (m & OV_TELEPORT_DISTANCE) != 0 ? own.teleportDistance : fallback.teleportDistance;

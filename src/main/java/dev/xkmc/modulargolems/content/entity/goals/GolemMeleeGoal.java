@@ -3,21 +3,23 @@ package dev.xkmc.modulargolems.content.entity.goals;
 import dev.xkmc.mob_weapon_api.api.ai.IWeaponHolder;
 import dev.xkmc.mob_weapon_api.api.goals.IMeleeGoal;
 import dev.xkmc.mob_weapon_api.registry.WeaponRegistry;
+import dev.xkmc.modulargolems.content.capability.GolemKitingMode;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.modifier.special.EarthquakeHelper;
 import dev.xkmc.modulargolems.init.data.MGConfig;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.common.ForgeMod;
 
+import javax.annotation.Nullable;
 import java.util.EnumSet;
 
 public class GolemMeleeGoal extends Goal implements IMeleeGoal {
@@ -229,26 +231,21 @@ public class GolemMeleeGoal extends Goal implements IMeleeGoal {
 
 	protected void tickMove(LivingEntity target, double distSqr) {
 		double dist = Math.sqrt(distSqr);
-		double reach = getAttackReachSqr(target);
-		double end = Math.sqrt(reach);
+		double end = Math.sqrt(getAttackReachSqr(target));
 		double far = end - 0.5;
 		this.repathDelay = Math.max(this.repathDelay - 1, 0);
-		// 用 shouldAvoidMelee() 而非 hasRangeAttack()：后者只表示「手里有能远程用的武器」，
-		// 手持 OFFENSIVE 武器（神怒长槊 / 霆浪锚戟 / 擎雷巨锤 / 漩涡护手 / 壁垒护手…）时恒为真，
-		// 于是近战 goal 无条件后撤 —— 冲锋/大跳进不了身、贴上了也打不着，
-		// 表现就是「一直后退、不放技能、也不近战」。
-		// 它同时覆盖「手持射线枪这类纯远程武器」的情况：那时确实该保持距离。
-		// 大跳的「太近要后撤」已交给 GolemJumpAttackGoal 的后撤步处理，这里不再包含 shouldRetreat
-		// （否则后撤步落地后 melee goal 恢复 tick 会再 strafe 一次，看起来像连续后撤步两下）。
-		boolean hasRange = golem.shouldAvoidMelee();
-		if (dist < far && end > 2.4 || hasRange) {
-			if (!golem.getNavigation().isDone())
-				golem.getNavigation().stop();
-			golem.getMoveControl().strafe(hasRange || dist < far - 1 ? -1f : -0.5F, 0);
-		} else if (dist > far) {
-			repath(target, distSqr);
+		// 拉扯模式：默认按实体距离属性；始终 = 一律保持距离；禁用 = 死战不退。
+		if (golem.getKitingMode() == GolemKitingMode.DISABLED) {
+			if (dist > far) repath(target, distSqr);
+			return;
+		}
+		// 拉扯的全部方向选择 / 突围 / 地形判定都在 GolemKitingImpl 里（见该类注释）。
+		// 它返回 false 表示这一帧改成贴近追击，不能既不退也不追。
+		if (!golem.shouldKite(dist, end) || !golem.tickKiting(target, dist, end)) {
+			if (dist > far) repath(target, distSqr);
 		}
 	}
+
 
 	public void clearDelay() {
 		activeRepathTime = golem.tickCount + 10;
