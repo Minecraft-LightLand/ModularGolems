@@ -157,6 +157,13 @@ public class GolemOwnConfigEditor implements GolemConfigEditor {
 	}
 
 	@Override
+	public void setTargetingMode(GolemTargetingMode mode) {
+		entry().targetingMode = mode.getId();
+		entry().ownOverrideMask |= GolemConfigEntry.OV_TARGETING_MODE;
+		sync();
+	}
+
+	@Override
 	public void setFollowDistance(double distance) {
 		entry().followDistance = distance;
 		entry().ownOverrideMask |= GolemConfigEntry.OV_FOLLOW_DISTANCE;

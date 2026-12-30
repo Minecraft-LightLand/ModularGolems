@@ -52,6 +52,9 @@ public class GolemConfigEntry {
 	/** 震动幅度：{@link GolemScreenShakeMode} 的序号。 */
 	@SerialClass.SerialField
 	public int screenShakeMode;
+	/** 索敌模式：{@link GolemTargetingMode} 的序号。 */
+	@SerialClass.SerialField
+	public int targetingMode;
 	/** 傀儡自身配置专用：按位记录被玩家改过的配置项；没改过的项跟随配置卡（无卡则回全局默认）。 */
 	@SerialClass.SerialField
 	public int ownOverrideMask;
@@ -73,6 +76,7 @@ public class GolemConfigEntry {
 	public static final int OV_TARGET_HOSTILE = 1 << 13;
 	/** 攻击目标过滤：friendly 行独立配置。 */
 	public static final int OV_TARGET_FRIENDLY = 1 << 14;
+	public static final int OV_TARGETING_MODE = 1 << 15;
 
 	@SerialClass.SerialField
 	public PickupFilterConfig pickupFilter = new PickupFilterConfig();
@@ -168,6 +172,7 @@ public class GolemConfigEntry {
 		ans.summonToPosition = (m & OV_SUMMON_TO_POSITION) != 0 ? own.summonToPosition : fallback.summonToPosition;
 		ans.kitingMode = (m & OV_KITING_MODE) != 0 ? own.kitingMode : fallback.kitingMode;
 		ans.screenShakeMode = (m & OV_SCREEN_SHAKE_MODE) != 0 ? own.screenShakeMode : fallback.screenShakeMode;
+		ans.targetingMode = (m & OV_TARGETING_MODE) != 0 ? own.targetingMode : fallback.targetingMode;
 		ans.followDistance = (m & OV_FOLLOW_DISTANCE) != 0 ? own.followDistance : fallback.followDistance;
 		ans.stopDistance = (m & OV_STOP_DISTANCE) != 0 ? own.stopDistance : fallback.stopDistance;
 		ans.teleportDistance = (m & OV_TELEPORT_DISTANCE) != 0 ? own.teleportDistance : fallback.teleportDistance;

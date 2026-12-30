@@ -73,7 +73,7 @@ public class TargetManager {
 
 	@Nullable
 	public static LivingEntity findBestTarget(AbstractGolemEntity<?, ?> self, ArrayList<TargetingStatus> list) {
-		double best = -100000;
+		double best = -Double.MAX_VALUE;
 		LivingEntity ans = null;
 		for (var e : list) {
 			double score = e.eval(self);

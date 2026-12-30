@@ -37,6 +37,7 @@ public record GolemUser(
 		// 节流在 MaidSound#play 里，连射不会刷屏。
 		user.markCombatActivity();
 		MaidSound.RANGE_ATTACK.play(user);
+		user.refreshTargetAfterAttack();
 		return arrow;
 	}
 

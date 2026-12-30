@@ -98,7 +98,7 @@ public interface GolemConfigEditor {
 	}
 
 	default GolemKitingMode getKitingMode() {
-		return GolemKitingMode.get(entry().kitingMode);
+		return GolemKitingMode.get(view().kitingMode);
 	}
 
 	default void setKitingMode(GolemKitingMode mode) {
@@ -107,11 +107,20 @@ public interface GolemConfigEditor {
 	}
 
 	default GolemScreenShakeMode getScreenShakeMode() {
-		return GolemScreenShakeMode.get(entry().screenShakeMode);
+		return GolemScreenShakeMode.get(view().screenShakeMode);
 	}
 
 	default void setScreenShakeMode(GolemScreenShakeMode mode) {
 		entry().screenShakeMode = mode.getId();
+		sync();
+	}
+
+	default GolemTargetingMode getTargetingMode() {
+		return GolemTargetingMode.get(view().targetingMode);
+	}
+
+	default void setTargetingMode(GolemTargetingMode mode) {
+		entry().targetingMode = mode.getId();
 		sync();
 	}
 

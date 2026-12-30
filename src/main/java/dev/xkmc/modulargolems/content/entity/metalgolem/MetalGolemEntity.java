@@ -231,6 +231,7 @@ public class MetalGolemEntity extends SweepGolemEntity<MetalGolemEntity, MetalGo
 			// 近战普攻（含横扫）→ 女仆音效的攻击音
 			markCombatActivity();
 			MaidSound.ATTACK.play(this);
+			refreshTargetAfterAttack();
 		}
 		if (flag && shouldHurtWeapon(getMainHandItem())) {
 			getMainHandItem().hurtAndBreak(1, this, self -> self.broadcastBreakEvent(EquipmentSlot.MAINHAND));

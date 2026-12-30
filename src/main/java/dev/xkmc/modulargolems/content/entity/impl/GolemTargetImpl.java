@@ -1,5 +1,6 @@
 package dev.xkmc.modulargolems.content.entity.impl;
 
+import dev.xkmc.modulargolems.content.capability.GolemTargetingMode;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.compat.maid.MaidSound;
 import dev.xkmc.modulargolems.content.entity.hostile.HostileGolemRegistry;
@@ -19,6 +20,11 @@ public interface GolemTargetImpl extends GolemImplBase, NeutralMob {
 
 	default boolean predicateTarget(LivingEntity e) {
 		return TargetManager.predicateTarget(asGolem(), e) != null;
+	}
+
+	default GolemTargetingMode getTargetingMode() {
+		var config = asGolem().getConfigEntry(null);
+		return config == null ? GolemTargetingMode.DEFAULT : GolemTargetingMode.get(config.targetingMode);
 	}
 
 	default void postSetTarget(@Nullable LivingEntity prev, @Nullable LivingEntity target) {

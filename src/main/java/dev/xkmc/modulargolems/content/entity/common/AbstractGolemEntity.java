@@ -11,6 +11,7 @@ import dev.xkmc.modulargolems.compat.maid.MaidSound;
 import dev.xkmc.modulargolems.content.capability.GolemConfigEntry;
 import dev.xkmc.modulargolems.content.capability.GolemConfigStorage;
 import dev.xkmc.modulargolems.content.capability.GolemOwnConfigEditor;
+import dev.xkmc.modulargolems.content.capability.GolemTargetingMode;
 import dev.xkmc.modulargolems.content.capability.GolemTracker;
 import dev.xkmc.modulargolems.content.config.GolemMaterial;
 import dev.xkmc.modulargolems.content.core.GolemType;
@@ -193,6 +194,8 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	public final Set<MobEffect> effectImmunity = new HashSet<>();
 	private final List<Goal> modifierGoals = new ArrayList<>();
 	private Golem3DTargetGoal targeter;
+	private long nextRiddenTargetSearch;
+	private long lastTargetRefreshTick = Long.MIN_VALUE;
 	public LivingEntity forcedTarget;
 	public GolemMeleeGoal meleeGoal;
 	public final GolemInvManager invManager = new GolemInvManager(this);
@@ -833,7 +836,32 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 				entry.getKey().onAiStep(this, entry.getValue());
 			}
 			tickTarget();
+			tickRiddenTargeting();
 		}
+	}
+
+	private void tickRiddenTargeting() {
+		if (getControllingPassenger() == null) return;
+		if (getTargetingMode() != GolemTargetingMode.SELF) return;
+		if (forcedTarget != null && forcedTarget.isAlive()) return;
+		long now = level().getGameTime();
+		if (now < nextRiddenTargetSearch) return;
+		nextRiddenTargetSearch = now + 20;
+		if (targeter == null || !targeter.hasTargetInReach()) return;
+		targeter.findTarget();
+		setTarget(targeter.getTarget());
+	}
+
+	/** 傀儡主动命中目标后重新评估索敌；命令手杖指定的目标不会被覆盖。 */
+	public void refreshTargetAfterAttack() {
+		if (level().isClientSide || !isAlive()) return;
+		if (forcedTarget != null && forcedTarget.isAlive()) return;
+		long now = level().getGameTime();
+		if (now == lastTargetRefreshTick) return;
+		lastTargetRefreshTick = now;
+		if (targeter == null) return;
+		targeter.findTarget();
+		setTarget(targeter.getTarget());
 	}
 
 	protected int decreaseAirSupply(int air) {
@@ -927,6 +955,7 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 			// 近战（含横扫）→ 近战攻击音效；节流窗口与 HumanoidGolemEntity#onMeleeHit 共用
 			markCombatActivity();
 			MaidSound.ATTACK.play(this);
+			refreshTargetAfterAttack();
 		}
 		return ans;
 	}

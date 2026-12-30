@@ -5,6 +5,7 @@ import dev.xkmc.modulargolems.content.capability.GolemConfigEntry;
 import dev.xkmc.modulargolems.content.capability.GolemKitingMode;
 import dev.xkmc.modulargolems.content.capability.GolemOwnConfigEditor;
 import dev.xkmc.modulargolems.content.capability.GolemScreenShakeMode;
+import dev.xkmc.modulargolems.content.capability.GolemTargetingMode;
 import dev.xkmc.modulargolems.content.entity.mode.GolemMode;
 import dev.xkmc.modulargolems.content.entity.mode.GolemModes;
 import dev.xkmc.modulargolems.content.menu.CardLink;
@@ -44,12 +45,15 @@ public class ToggleGolemConfigScreen extends BaseContainerScreen<ToggleGolemConf
 	private CycleButton<Boolean> lockBtn;
 	private CycleButton<OptionValue<GolemKitingMode>> kitingBtn;
 	private CycleButton<OptionValue<GolemScreenShakeMode>> screenShakeBtn;
+	private CycleButton<OptionValue<GolemTargetingMode>> targetingBtn;
 	/** 每页放几个配置项：步长 22、高 18，一页 4 个底边 128，物品栏 137 开始。 */
 	private static final int PAGE_SIZE = 4;
 	private int page, pageCount = 1;
 	private Button pagePrev, pageNext;
 	private boolean hoverReset, hoverCard;
-	private static final int PAGE_OVERRIDE_MASK = GolemConfigEntry.OV_DEFAULT_MODE | GolemConfigEntry.OV_SUMMON_TO_POSITION;
+	private static final int PAGE_OVERRIDE_MASK = GolemConfigEntry.OV_DEFAULT_MODE | GolemConfigEntry.OV_SUMMON_TO_POSITION
+			| GolemConfigEntry.OV_KITING_MODE | GolemConfigEntry.OV_SCREEN_SHAKE_MODE
+			| GolemConfigEntry.OV_TARGETING_MODE;
 
 	public ToggleGolemConfigScreen(ToggleGolemConfigMenu cont, Inventory plInv, Component title) {
 		super(cont, plInv, title);
@@ -113,7 +117,9 @@ public class ToggleGolemConfigScreen extends BaseContainerScreen<ToggleGolemConf
 						? new OptionValue<>(null) : new OptionValue<>(menu.editor.getKitingMode()))
 				.withTooltip(o -> Tooltip.create(o.value() == null
 						? MGLangData.CONFIG_FOLLOW_CARD_TOOLTIP.get() : o.value().getTooltip()))
-				.create(left + 7, top + 40 + step * 2, width - 14, 18,
+				.create(left + ConfigScreenLayout.MARGIN,
+						top + ConfigScreenLayout.FIRST_ROW + ConfigScreenLayout.ROW_STEP * 2,
+						width - ConfigScreenLayout.MARGIN * 2, ConfigScreenLayout.ROW_HEIGHT,
 						MGLangData.CONFIG_KITING_MODE.get(), this::kitingChange));
 
 		screenShakeBtn = addRenderableWidget(new CycleButton.Builder<OptionValue<GolemScreenShakeMode>>(
@@ -123,14 +129,29 @@ public class ToggleGolemConfigScreen extends BaseContainerScreen<ToggleGolemConf
 						? new OptionValue<>(null) : new OptionValue<>(menu.editor.getScreenShakeMode()))
 				.withTooltip(o -> Tooltip.create(o.value() == null
 						? MGLangData.CONFIG_FOLLOW_CARD_TOOLTIP.get() : MGLangData.CONFIG_SCREEN_SHAKE_TOOLTIP.get()))
-				.create(left + 7, top + 40 + step * 3, width - 14, 18,
+				.create(left + ConfigScreenLayout.MARGIN,
+						top + ConfigScreenLayout.FIRST_ROW + ConfigScreenLayout.ROW_STEP * 3,
+						width - ConfigScreenLayout.MARGIN * 2, ConfigScreenLayout.ROW_HEIGHT,
 						MGLangData.CONFIG_SCREEN_SHAKE.get(), this::screenShakeChange));
+
+		targetingBtn = addRenderableWidget(new CycleButton.Builder<OptionValue<GolemTargetingMode>>(
+				o -> o.value() == null ? MGLangData.CONFIG_FOLLOW_CARD.get() : o.value().getName())
+				.withValues(targetingOptions())
+				.withInitialValue(hasCard && !ownCfg.isOverridden(GolemConfigEntry.OV_TARGETING_MODE)
+						? new OptionValue<>(null) : new OptionValue<>(menu.editor.getTargetingMode()))
+				.withTooltip(o -> Tooltip.create(o.value() == null
+						? MGLangData.CONFIG_FOLLOW_CARD_TOOLTIP.get() : o.value().getTooltip()))
+				.create(left + ConfigScreenLayout.MARGIN,
+						top + ConfigScreenLayout.FIRST_ROW + ConfigScreenLayout.ROW_STEP * 4,
+						width - ConfigScreenLayout.MARGIN * 2, ConfigScreenLayout.ROW_HEIGHT,
+						MGLangData.CONFIG_TARGETING_MODE.get(), this::targetingChange));
 
 		// 超出 PAGE_SIZE 的配置项翻到下一页显示
 		List<AbstractWidget> all = new ArrayList<>();
 		all.add(modeBtn);
 		all.add(posBtn);
 		all.add(kitingBtn);
+		all.add(targetingBtn);
 		all.add(screenShakeBtn);
 		if (lockBtn != null) all.add(lockBtn);
 		pageCount = (all.size() + ConfigScreenLayout.PAGE_SIZE - 1) / ConfigScreenLayout.PAGE_SIZE;
@@ -186,6 +207,13 @@ public class ToggleGolemConfigScreen extends BaseContainerScreen<ToggleGolemConf
 		List<OptionValue<GolemScreenShakeMode>> ans = new ArrayList<>();
 		if (menu.editor instanceof GolemOwnConfigEditor own && own.hasCard()) ans.add(new OptionValue<>(null));
 		for (var v : GolemScreenShakeMode.values()) ans.add(new OptionValue<>(v));
+		return ans;
+	}
+
+	private List<OptionValue<GolemTargetingMode>> targetingOptions() {
+		List<OptionValue<GolemTargetingMode>> ans = new ArrayList<>();
+		if (menu.editor instanceof GolemOwnConfigEditor own && own.hasCard()) ans.add(new OptionValue<>(null));
+		for (var v : GolemTargetingMode.values()) ans.add(new OptionValue<>(v));
 		return ans;
 	}
 
@@ -275,6 +303,15 @@ public class ToggleGolemConfigScreen extends BaseContainerScreen<ToggleGolemConf
 				else menu.editor.setScreenShakeMode(prev.value());
 				return true;
 			}
+			if (targetingBtn != null && targetingBtn.isMouseOver(mx, my)) {
+				targetingBtn.playDownSound(Minecraft.getInstance().getSoundManager());
+				var opts = targetingOptions();
+				var prev = opts.get(Mth.positiveModulo(opts.indexOf(targetingBtn.getValue()) - 1, opts.size()));
+				targetingBtn.setValue(prev);
+				if (prev.value() == null) setFollow(GolemConfigEntry.OV_TARGETING_MODE);
+				else menu.editor.setTargetingMode(prev.value());
+				return true;
+			}
 		}
 		boolean ans = super.mouseClicked(mx, my, btn);
 		// 点击后按钮会保持键盘焦点 → isHoveredOrFocused() 一直为真 → 鼠标移开高亮也不消失。
@@ -348,6 +385,11 @@ public class ToggleGolemConfigScreen extends BaseContainerScreen<ToggleGolemConf
 	private void screenShakeChange(CycleButton<OptionValue<GolemScreenShakeMode>> btn, OptionValue<GolemScreenShakeMode> choice) {
 		if (choice.value() == null) setFollow(GolemConfigEntry.OV_SCREEN_SHAKE_MODE);
 		else menu.editor.setScreenShakeMode(choice.value());
+	}
+
+	private void targetingChange(CycleButton<OptionValue<GolemTargetingMode>> btn, OptionValue<GolemTargetingMode> choice) {
+		if (choice.value() == null) setFollow(GolemConfigEntry.OV_TARGETING_MODE);
+		else menu.editor.setTargetingMode(choice.value());
 	}
 
 	@Override
