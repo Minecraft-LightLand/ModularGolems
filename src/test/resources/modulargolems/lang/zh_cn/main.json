@@ -4,7 +4,8 @@
 		"golem_sweep": "范围攻击",
 		"golem_size": "傀儡体型",
 		"golem_jump": "傀儡跳跃",
-		"dynamic_reduction": "动态减伤时间"
+		"dynamic_reduction": "动态减伤时间",
+		"charge_damage": "冲锋伤害"
 	},
 	"modulargolems.ui.golem_name": "命名",
 	"modulargolems.ui.default": "默认",
