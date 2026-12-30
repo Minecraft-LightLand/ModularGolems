@@ -106,6 +106,15 @@ public interface GolemConfigEditor {
 		sync();
 	}
 
+	default GolemScreenShakeMode getScreenShakeMode() {
+		return GolemScreenShakeMode.get(entry().screenShakeMode);
+	}
+
+	default void setScreenShakeMode(GolemScreenShakeMode mode) {
+		entry().screenShakeMode = mode.getId();
+		sync();
+	}
+
 	default boolean locked() {
 		return view().locked;
 	}

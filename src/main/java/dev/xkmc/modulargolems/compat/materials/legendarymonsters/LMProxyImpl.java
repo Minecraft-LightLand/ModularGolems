@@ -18,6 +18,7 @@ import net.miauczel.legendary_monsters.sound.ModSounds;
 import net.miauczel.legendary_monsters.util.EntityUtil;
 import net.miauczel.legendary_monsters.util.ParticleUtils;
 import dev.xkmc.modulargolems.init.ModularGolems;
+import dev.xkmc.modulargolems.content.capability.GolemScreenShakeMode;
 import dev.xkmc.modulargolems.compat.materials.legendarymonsters.armor.LMArmorEffects;
 import dev.xkmc.modulargolems.compat.materials.legendarymonsters.obliterator.ObliteratorLargeBombModifier;
 import dev.xkmc.modulargolems.compat.materials.legendarymonsters.armor.LMArmorHelper;
@@ -110,12 +111,16 @@ public class LMProxyImpl {
 	}
 
 	public static void shake(LivingEntity user, Vec3 pos) {
-		CameraShakeEntity.cameraShake(user.level(), pos, 15.0F, 0.3F, 0, 15);
+		float factor = GolemScreenShakeMode.factorOf(user);
+		if (factor <= 0) return;
+		CameraShakeEntity.cameraShake(user.level(), pos, 15.0F, 0.3F * factor, 0, 15);
 	}
 
 	/** 技能震屏统一入口（骑乘者由客户端按玩家过滤，不影响服务端发包）。 */
 	private static void skillShake(LivingEntity golem, Vec3 pos, float scale, float intensity, int dur, int interval) {
-		CameraShakeEntity.cameraShake(golem.level(), pos, scale, intensity, dur, interval);
+		float factor = GolemScreenShakeMode.factorOf(golem);
+		if (factor <= 0) return;
+		CameraShakeEntity.cameraShake(golem.level(), pos, scale, intensity * factor, dur, interval);
 	}
 
 	public static void anchorParticle(ServerLevel level, double x, double y, double z,  float reach) {

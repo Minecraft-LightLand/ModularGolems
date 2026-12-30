@@ -4,6 +4,7 @@ import dev.xkmc.l2library.base.menu.base.BaseContainerScreen;
 import dev.xkmc.modulargolems.content.capability.GolemConfigEntry;
 import dev.xkmc.modulargolems.content.capability.GolemKitingMode;
 import dev.xkmc.modulargolems.content.capability.GolemOwnConfigEditor;
+import dev.xkmc.modulargolems.content.capability.GolemScreenShakeMode;
 import dev.xkmc.modulargolems.content.entity.mode.GolemMode;
 import dev.xkmc.modulargolems.content.entity.mode.GolemModes;
 import dev.xkmc.modulargolems.content.menu.CardLink;
@@ -42,6 +43,7 @@ public class ToggleGolemConfigScreen extends BaseContainerScreen<ToggleGolemConf
 	private CycleButton<OptionValue<Boolean>> posBtn;
 	private CycleButton<Boolean> lockBtn;
 	private CycleButton<OptionValue<GolemKitingMode>> kitingBtn;
+	private CycleButton<OptionValue<GolemScreenShakeMode>> screenShakeBtn;
 	/** 每页放几个配置项：步长 22、高 18，一页 4 个底边 128，物品栏 137 开始。 */
 	private static final int PAGE_SIZE = 4;
 	private int page, pageCount = 1;
@@ -114,11 +116,22 @@ public class ToggleGolemConfigScreen extends BaseContainerScreen<ToggleGolemConf
 				.create(left + 7, top + 40 + step * 2, width - 14, 18,
 						MGLangData.CONFIG_KITING_MODE.get(), this::kitingChange));
 
+		screenShakeBtn = addRenderableWidget(new CycleButton.Builder<OptionValue<GolemScreenShakeMode>>(
+				o -> o.value() == null ? MGLangData.CONFIG_FOLLOW_CARD.get() : o.value().getName())
+				.withValues(screenShakeOptions())
+				.withInitialValue(hasCard && !ownCfg.isOverridden(GolemConfigEntry.OV_SCREEN_SHAKE_MODE)
+						? new OptionValue<>(null) : new OptionValue<>(menu.editor.getScreenShakeMode()))
+				.withTooltip(o -> Tooltip.create(o.value() == null
+						? MGLangData.CONFIG_FOLLOW_CARD_TOOLTIP.get() : MGLangData.CONFIG_SCREEN_SHAKE_TOOLTIP.get()))
+				.create(left + 7, top + 40 + step * 3, width - 14, 18,
+						MGLangData.CONFIG_SCREEN_SHAKE.get(), this::screenShakeChange));
+
 		// 超出 PAGE_SIZE 的配置项翻到下一页显示
 		List<AbstractWidget> all = new ArrayList<>();
 		all.add(modeBtn);
 		all.add(posBtn);
 		all.add(kitingBtn);
+		all.add(screenShakeBtn);
 		if (lockBtn != null) all.add(lockBtn);
 		pageCount = (all.size() + ConfigScreenLayout.PAGE_SIZE - 1) / ConfigScreenLayout.PAGE_SIZE;
 		page = Mth.clamp(page, 0, pageCount - 1);
@@ -166,6 +179,13 @@ public class ToggleGolemConfigScreen extends BaseContainerScreen<ToggleGolemConf
 		List<OptionValue<GolemKitingMode>> ans = new ArrayList<>();
 		if (menu.editor instanceof GolemOwnConfigEditor own && own.hasCard()) ans.add(new OptionValue<>(null));
 		for (var v : GolemKitingMode.values()) ans.add(new OptionValue<>(v));
+		return ans;
+	}
+
+	private List<OptionValue<GolemScreenShakeMode>> screenShakeOptions() {
+		List<OptionValue<GolemScreenShakeMode>> ans = new ArrayList<>();
+		if (menu.editor instanceof GolemOwnConfigEditor own && own.hasCard()) ans.add(new OptionValue<>(null));
+		for (var v : GolemScreenShakeMode.values()) ans.add(new OptionValue<>(v));
 		return ans;
 	}
 
@@ -246,6 +266,15 @@ public class ToggleGolemConfigScreen extends BaseContainerScreen<ToggleGolemConf
 				else menu.editor.setKitingMode(prev.value());
 				return true;
 			}
+			if (screenShakeBtn != null && screenShakeBtn.isMouseOver(mx, my)) {
+				screenShakeBtn.playDownSound(Minecraft.getInstance().getSoundManager());
+				var opts = screenShakeOptions();
+				var prev = opts.get(Mth.positiveModulo(opts.indexOf(screenShakeBtn.getValue()) - 1, opts.size()));
+				screenShakeBtn.setValue(prev);
+				if (prev.value() == null) setFollow(GolemConfigEntry.OV_SCREEN_SHAKE_MODE);
+				else menu.editor.setScreenShakeMode(prev.value());
+				return true;
+			}
 		}
 		boolean ans = super.mouseClicked(mx, my, btn);
 		// 点击后按钮会保持键盘焦点 → isHoveredOrFocused() 一直为真 → 鼠标移开高亮也不消失。
@@ -314,6 +343,11 @@ public class ToggleGolemConfigScreen extends BaseContainerScreen<ToggleGolemConf
 	private void kitingChange(CycleButton<OptionValue<GolemKitingMode>> btn, OptionValue<GolemKitingMode> choice) {
 		if (choice.value() == null) setFollow(GolemConfigEntry.OV_KITING_MODE);
 		else menu.editor.setKitingMode(choice.value());
+	}
+
+	private void screenShakeChange(CycleButton<OptionValue<GolemScreenShakeMode>> btn, OptionValue<GolemScreenShakeMode> choice) {
+		if (choice.value() == null) setFollow(GolemConfigEntry.OV_SCREEN_SHAKE_MODE);
+		else menu.editor.setScreenShakeMode(choice.value());
 	}
 
 	@Override

@@ -7,6 +7,7 @@ import dev.xkmc.cataclysm_mux.GolemCataProxy;
 import dev.xkmc.l2library.serial.config.ConfigDataProvider;
 import dev.xkmc.mob_weapon_api.integration.cataclysm.WeaponStates;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.CataArmorHelper;
+import dev.xkmc.modulargolems.content.capability.GolemScreenShakeMode;
 import dev.xkmc.modulargolems.compat.materials.cataclysm.armor.IgnisArmorItem;
 import dev.xkmc.modulargolems.compat.materials.common.ModDispatch;
 import dev.xkmc.modulargolems.content.entity.common.GolemFormAppearance;
@@ -24,6 +25,8 @@ public class CataDispatch extends ModDispatch {
 	public CataDispatch() {
 		super(() -> CataClient::new);
 		CataCompatRegistry.register();
+		// 屏幕震动幅度：mux 内部各技能都会用这个倍率缩放 ScreenShake_Entity 的 magnitude
+		GolemCataProxy.setScreenShakeFactor(GolemScreenShakeMode::factorOf);
 		MinecraftForge.EVENT_BUS.register(CataEventHandler.class);
 		// 把腾炎（ignis）状态判定交给 mob_weapon_api：炎葬法阵的蓝焰形态等需要它
 		// 注意用 visualFinal 而不是 ignisBlue：外观模式（初始/最终/跟随血量）会影响技能特效配色，

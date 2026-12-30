@@ -2,6 +2,7 @@ package dev.xkmc.modulargolems.compat.materials.legendarymonsters.cloud;
 
 import dev.xkmc.l2library.base.BaseEntity;
 import dev.xkmc.l2serial.serialization.SerialClass;
+import dev.xkmc.modulargolems.content.capability.GolemScreenShakeMode;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.entity.impl.GolemBeamSource;
 import dev.xkmc.modulargolems.util.GolemTargetUtil;
@@ -162,7 +163,8 @@ public class CloudLaserEntity extends BaseEntity {
 		}
 		if (tickCount <= chargeTicks) return;
 		if (!level().isClientSide) {
-			CameraShakeEntity.cameraShake(level(), position(), 20.0F, 0.2F, 0, 2);
+			float factor = GolemScreenShakeMode.factorOf(getOwner());
+			if (factor > 0) CameraShakeEntity.cameraShake(level(), position(), 20.0F, 0.2F * factor, 0, 2);
 		} else {
 			spawnSpiralParticles(origin, hitEnd);
 		}

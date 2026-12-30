@@ -206,6 +206,10 @@ public enum MGLangData {
 	CONFIG_KITING_DEFAULT_TOOLTIP("config.kiting_default_tooltip", "Keep distance from the target when the golem's entity reach is long enough, otherwise do not kite.", 0, null),
 	CONFIG_KITING_ALWAYS_TOOLTIP("config.kiting_always_tooltip", "Always keep distance from the target.", 0, null),
 	CONFIG_KITING_DISABLED_TOOLTIP("config.kiting_disabled_tooltip", "Never kite under any circumstances. Fight to the death.", 0, null),
+	CONFIG_SCREEN_SHAKE("config.screen_shake", "Screen Shake", 0, null),
+	CONFIG_SCREEN_SHAKE_REDUCED("config.screen_shake_reduced", "Reduced", 0, ChatFormatting.AQUA),
+	CONFIG_SCREEN_SHAKE_OFF("config.screen_shake_off", "Off", 0, ChatFormatting.AQUA),
+	CONFIG_SCREEN_SHAKE_TOOLTIP("config.screen_shake_tooltip", "Screen shake amplitude caused by golem skills", 0, null),
 
 	UI_WHITELIST("config.whitelist", "Using whitelist. Click to switch to blacklist.", 0, null),
 	UI_BLACKLIST("config.blacklist", "Using blacklist. Click to switch to whitelist.", 0, null),

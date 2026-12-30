@@ -1,6 +1,7 @@
 package dev.xkmc.modulargolems.compat.materials.eeeab;
 
 import com.eeeab.eeeabsmobs.sever.entity.effect.EntityCameraShake;
+import dev.xkmc.modulargolems.content.capability.GolemScreenShakeMode;
 import com.eeeab.eeeabsmobs.sever.entity.effect.EntityElectromagnetic;
 import com.eeeab.eeeabsmobs.sever.entity.effect.EntityGuardianBlade;
 import dev.xkmc.modulargolems.mixin.compat.AnnihilatorMissileTargetAccessor;
@@ -301,7 +302,8 @@ public class EEEABProxyImpl {
 		if (golem.level().isClientSide) return;
 		golem.playSound(SoundInit.REALM_WARDEN_SHAKE_GROUND.get(), 1.2F, 1.2F);
 		if (secondPhase) golem.playSound(SoundInit.REALM_WARDEN_SHOCK.get(), 1F, 1.3F);
-		EntityCameraShake.cameraShake(golem.level(), pos, 24, 0.2F * scale, 4, 6);
+		float factor = GolemScreenShakeMode.factorOf(golem);
+		if (factor > 0) EntityCameraShake.cameraShake(golem.level(), pos, 24, 0.2F * scale * factor, 4, 6);
 	}
 
 	public static void realmWardenJumpSmashClientEffect(LivingEntity golem, Vec3 pos, float scale, float yBlockPtcScale,
@@ -328,13 +330,14 @@ public class EEEABProxyImpl {
 			EEEABClientFx.leapImpact(golem, slam);
 			return;
 		}
+		float factor = GolemScreenShakeMode.factorOf(golem);
 		if (slam) {
 			golem.playSound(SoundInit.REALM_WARDEN_ATTACK.get(), 1.5F, 1F);
-			EntityCameraShake.cameraShake(level, golem.position(), 24, 0.2F, 6, 5);
+			if (factor > 0) EntityCameraShake.cameraShake(level, golem.position(), 24, 0.2F * factor, 6, 5);
 		} else {
 			golem.playSound(SoundInit.REALM_WARDEN_LANDING.get());
 			golem.playSound(SoundInit.REALM_WARDEN_SHAKE_GROUND.get(), 1.5F, 1.2F);
-			EntityCameraShake.cameraShake(level, golem.position(), 24, 0.2F, 4, 6);
+			if (factor > 0) EntityCameraShake.cameraShake(level, golem.position(), 24, 0.2F * factor, 4, 6);
 		}
 	}
 
