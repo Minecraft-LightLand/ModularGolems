@@ -31,7 +31,7 @@ public class HarbingerChargeAttackGoal extends BaseChargeGoal {
 
 	/**
 	 * 按生命值决定本次连续冲锋段数：满血 1 段；50% 以下 75% 概率 2 段、25% 概率 3 段。
-	 * 佩戴先行者护腿时固定为上限。
+	 * 穿先行者胸甲时「无视生命值要求」，直接给满段冲锋。
 	 */
 	public static int maxDashFor(AbstractGolemEntity<?, ?> golem) {
 		if (CataArmorHelper.harbingerChest(golem))

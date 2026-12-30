@@ -26,7 +26,7 @@ public class MaledictusChargeAttackGoal extends BaseChargeGoal {
 
 	/**
 	 * 按生命值比例决定本次连续冲锋段数：满血 1 段，50% 以下 2 段，25% 以下 3 段。
-	 * 佩戴咒魂护腿时固定为上限。
+	 * 穿咒魂胸甲时「无视生命值要求」，直接给满段冲锋。
 	 */
 	public static int maxDashFor(AbstractGolemEntity<?, ?> golem) {
 		if (CataArmorHelper.maledictusChest(golem))
