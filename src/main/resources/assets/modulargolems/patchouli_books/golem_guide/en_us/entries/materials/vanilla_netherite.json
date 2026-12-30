@@ -7,7 +7,7 @@
 	{
 	  "type": "patchouli:spotlight",
 	  "item": "minecraft:netherite_ingot",
-	  "text": "Main material to craft netherite golem parts. Netherite golem parts feature high health, fire immune, high damage, and most importantly, area attack. But netherite is heavy, which reduce golem speed.$(br2)This is strongly recommended for arms, and could be used for body and legs for high stats."
+	  "text": "Main material to craft netherite golem parts. Netherite golem parts feature high health, fire immunity, explosion resistance, toughness up, high damage, and most importantly, area attack. But netherite is heavy, which reduce golem speed.$(br2)This is strongly recommended for arms, and could be used for body and legs for high stats."
 	},
 	{
 	  "type": "patchouli:spotlight",

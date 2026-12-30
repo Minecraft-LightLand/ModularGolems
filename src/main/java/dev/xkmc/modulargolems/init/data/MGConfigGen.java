@@ -56,7 +56,10 @@ public class MGConfigGen extends ConfigDataProvider {
 				.addStat(GolemTypes.STAT_WEIGHT.get(), -0.4)
 				.addStat(GolemTypes.STAT_KBRES.get(), 1)
 				.addStat(GolemTypes.STAT_SWEEP.get(), 2)
-				.addModifier(GolemModifiers.FIRE_IMMUNE.get(), 1).end()
+				.addStat(GolemTypes.STAT_ARMOR.get(), 15)
+				.addStat(GolemTypes.STAT_TOUGH.get(), 6)
+				.addModifier(GolemModifiers.FIRE_IMMUNE.get(), 1)
+				.addModifier(GolemModifiers.EXPLOSION_RES.get(), 2).end()
 		);
 		map.add(ModularGolems.MATERIALS, new ResourceLocation(ModularGolems.MODID, "sculk"), new GolemMaterialConfig()
 				.addMaterial(new ResourceLocation(ModularGolems.MODID, "sculk"), Ingredient.of(MGTagGen.SCULK_MATS))
