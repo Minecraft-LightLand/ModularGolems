@@ -10,10 +10,10 @@ import net.minecraft.world.item.ItemStack;
 /**
  * 傀儡的"正在使用物品"状态。
  * <p>
- * vanilla 的 {@code DATA_LIVING_ENTITY_FLAGS} 不可靠：{@code startUsingItem} 只在服务端设 flag，
- * 而 {@code useItem} 字段不同步；客户端 {@code updatingUsingItem} 发现 {@code useItem} 为空就会
- * 调 {@code stopUsingItem} 把 flag 清掉，之后客户端 {@code isUsingItem()} 恒为 false——
- * 射线枪的光束、音效、充能消耗（都在 onUseTick / inventoryTick 里）于是完全不发生。
+ * vanilla 的 {@code DATA_LIVING_ENTITY_FLAGS} 在客户端还会通过 {@code onSyncedDataUpdated}
+ * 填充私有 {@code useItem}，让 {@code updatingUsingItem} 自行派发 {@code onUseTick}；
+ * 傀儡需要独立同步使用手，并在客户端屏蔽这条分支，否则 {@code onUseTick} 会被原版和
+ * {@code tickClientUseItem} 各调用一次。
  * <p>
  * 这里用独立的同步字段接管客户端的"使用中"状态，不再依赖 vanilla 那套。
  * <p>
@@ -23,6 +23,7 @@ public interface GolemUseItemImpl extends TransientStateContainer.View {
 
 	String KEY_USE_TICK = "golem_use_tick";
 	String KEY_WAS_USING = "golem_was_using";
+	String KEY_LAST_USE_HAND = "golem_last_use_hand";
 
 	/** 0 = 未使用，1 = 主手，2 = 副手。 */
 	default byte getUsingHandFlag() {
@@ -69,9 +70,18 @@ public interface GolemUseItemImpl extends TransientStateContainer.View {
 		setTransientState(KEY_WAS_USING, value ? Boolean.TRUE : null);
 	}
 
+	default InteractionHand getClientLastUseHand() {
+		Byte value = getTransientState(KEY_LAST_USE_HAND);
+		return value != null && value == 2 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+	}
+
+	default void setClientLastUseHand(InteractionHand hand) {
+		setTransientState(KEY_LAST_USE_HAND, hand == InteractionHand.OFF_HAND ? (byte) 2 : (byte) 1);
+	}
+
 	/**
-	 * 客户端：原版不会为傀儡派发 {@code Item#onUseTick} / {@code Item#inventoryTick}（装备槽不在背包里，
-	 * 且 useItem 字段不同步），这里按同步来的使用状态手动推进。
+	 * 客户端：原版派发分支已在 {@link AbstractGolemEntity#onSyncedDataUpdated} 屏蔽，这里按同步来的
+	 * 使用状态手动推进 {@code Item#onUseTick} / {@code Item#inventoryTick}。
 	 * <p>
 	 * {@code timeUsing} 用 {@code getUseDuration() - clientUseTick} 还原成原版语义：物品内部普遍按
 	 * {@code i = getUseDuration() - timeUsing} 算已用时长，从 0 开始递增。
@@ -81,6 +91,7 @@ public interface GolemUseItemImpl extends TransientStateContainer.View {
 		boolean using = golem.isUsingItem();
 		ItemStack stack = golem.getUseItem();
 		if (using && !stack.isEmpty()) {
+			setClientLastUseHand(golem.getUsedItemHand());
 			if (!getClientWasUsing()) {
 				setClientUseTick(0);
 			}
@@ -103,7 +114,8 @@ public interface GolemUseItemImpl extends TransientStateContainer.View {
 			}
 		} else if (getClientWasUsing()) {
 			// 服务端停止使用：触发 releaseUsing，客户端算出的充能消耗才会随 UpdateItemTagMessage 发回服务端。
-			ItemStack last = golem.getItemInHand(golem.getUsedItemHand());
+			// 此时同步字段已归零，getUsedItemHand() 会退回主手，必须用停止前记录的手。
+			ItemStack last = golem.getItemInHand(getClientLastUseHand());
 			if (!last.isEmpty()) {
 				last.getItem().releaseUsing(last, golem.level(), golem, 0);
 			}

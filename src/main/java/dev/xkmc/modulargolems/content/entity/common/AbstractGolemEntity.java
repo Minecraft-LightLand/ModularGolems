@@ -142,6 +142,15 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	public static final EntityDataAccessor<ItemStack> ARROW_SLOT_2 = SynchedEntityData.defineId(AbstractGolemEntity.class, EntityDataSerializers.ITEM_STACK);
 	/** 形态外观：0 默认 / 1 始终初始 / 2 始终最终 / 3 跟随生命值。仅影响渲染，不影响实际效果。 */
 	public static final EntityDataAccessor<Integer> FORM_APPEARANCE = GOLEM_DATA.define(SyncedData.INT, 0, "form_appearance");
+	/**
+	 * 服务端把"正在使用哪只手"同步给客户端（0 = 未使用，1 = 主手，2 = 副手）。
+	 * <p>
+	 * vanilla 的 {@code DATA_LIVING_ENTITY_FLAGS} 在客户端还会通过 {@code onSyncedDataUpdated}
+	 * 填充私有 {@code useItem}，让 {@code updatingUsingItem} 自行派发 {@code onUseTick}；
+	 * 傀儡需要独立同步使用手，并在客户端屏蔽这条分支，否则 {@code onUseTick} 会被原版和
+	 * {@code tickClientUseItem} 各调用一次。
+	 * 这里用独立字段接管客户端的"使用中"状态，不再依赖 vanilla 那套。
+	 */
 	public static final EntityDataAccessor<Byte> DATA_USING_HAND = GOLEM_DATA.define(SyncedData.BYTE, (byte) 0, "using_hand");
 	/** 女仆音效包 id（TLM 音效包）；空字符串表示未选用。 */
 	public static final EntityDataAccessor<String> DATA_SOUND_PACK_ID = GOLEM_DATA.define(SyncedData.STRING, "", "soundPackId");
@@ -393,24 +402,11 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	 * 只在实际换上一件新物品时播：{@code stack.isEmpty()}（卸下）与内容相同（同步回写）都跳过。
 	 * 客户端侧也收到同步，靠 {@code level().isClientSide} 挡掉，避免播两遍。
 	 */
-	private boolean suppressEquipSound = false;
-
-	/** 召唤时批量还原已装备物品会逐件触发 setItemSlot，用它把那一批装备音压掉。 */
-	public void runSuppressingEquipSound(Runnable action) {
-		boolean prev = suppressEquipSound;
-		suppressEquipSound = true;
-		try {
-			action.run();
-		} finally {
-			suppressEquipSound = prev;
-		}
-	}
-
 	@Override
 	public void setItemSlot(EquipmentSlot slot, ItemStack stack) {
 		ItemStack old = getItemBySlot(slot);
 		super.setItemSlot(slot, stack);
-		if (!suppressEquipSound && !level().isClientSide && !stack.isEmpty() && !ItemStack.isSameItemSameTags(old, stack))
+		if (!level().isClientSide && !stack.isEmpty() && !ItemStack.isSameItemSameTags(old, stack))
 			playItemEquipSound(stack, slot);
 	}
 
@@ -676,14 +672,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 			own.sync.heartBeat((ServerLevel) level(), player.getUUID());
 			own.sendToPlayer(player, true);
 		}
-	}
-
-	public int getFormAppearance() {
-		return this.entityData.get(FORM_APPEARANCE);
-	}
-
-	public void setFormAppearance(int mode) {
-		this.entityData.set(FORM_APPEARANCE, Math.floorMod(mode, 4));
 	}
 
 	public void addAdditionalSaveData(CompoundTag tag) {
@@ -1028,6 +1016,22 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	@Override
 	public boolean isUsingItem() {
 		return level().isClientSide ? getUsingHandFlag() != 0 : super.isUsingItem();
+	}
+
+	/**
+	 * 客户端不能沿用原版的 {@code useItem} 同步：{@code LivingEntity} 在
+	 * {@code DATA_LIVING_ENTITY_FLAGS} 更新时会把 {@code useItem} 填成当前物品，随后
+	 * {@code updatingUsingItem()} 会自行调用一次 {@code onUseTick}。傀儡已经由
+	 * {@code GolemUseItemImpl#tickClientUseItem()} 单独派发，两边同时调用会让绞肉锯在起手同一 tick
+	 * 把同一个循环音效入队两次；第二次播放覆盖声道引用后，第一次的声道会固定在原地播放到退出世界。
+	 * 这里阻断这条原版同步分支，客户端只保留傀儡自己的派发。
+	 */
+	@Override
+	public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+		if (level().isClientSide && DATA_LIVING_ENTITY_FLAGS.equals(accessor) && getUsingHandFlag() != 0) {
+			return;
+		}
+		super.onSyncedDataUpdated(accessor);
 	}
 
 	@Override

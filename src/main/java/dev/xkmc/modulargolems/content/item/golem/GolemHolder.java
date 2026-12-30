@@ -740,7 +740,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 				getGolemConfig(stack).ifPresent(e -> golem.setConfigCard(e.getFirst(), e.getSecond()));
 				UUID ownConfigId = getOwnConfigId(stack);
 				if (ownConfigId != null) golem.setOwnConfigId(ownConfigId);
-				golem.runSuppressingEquipSound(() -> GolemEquipUtil.addItemsToGolem(golem, root, true));
+				GolemEquipUtil.addItemsToGolem(golem, root, true);
 				if (stack.hasCustomHoverName()) {
 					golem.setCustomName(stack.getHoverName());
 				}
