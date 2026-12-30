@@ -11,11 +11,89 @@
 		}
 	},
 	"side": {
-		"altas_golem": {
+		"slot": {
 			"x": 176,
 			"y": 0,
+			"w": 18,
+			"h": 18
+		},
+		"altas_golem": {
+			"x": 176,
+			"y": 18,
 			"w": 16,
 			"h": 16
+		},
+		"page_prev_on": {
+			"x": 176,
+			"y": 34,
+			"w": 11,
+			"h": 11
+		},
+		"page_prev_on_hover": {
+			"x": 187,
+			"y": 34,
+			"w": 11,
+			"h": 11
+		},
+		"page_prev_down": {
+			"x": 198,
+			"y": 34,
+			"w": 11,
+			"h": 11
+		},
+		"page_prev_down_hover": {
+			"x": 209,
+			"y": 34,
+			"w": 11,
+			"h": 11
+		},
+		"page_prev_ban": {
+			"x": 220,
+			"y": 34,
+			"w": 11,
+			"h": 11
+		},
+		"page_prev_ban_hover": {
+			"x": 231,
+			"y": 34,
+			"w": 11,
+			"h": 11
+		},
+		"page_next_on": {
+			"x": 242,
+			"y": 34,
+			"w": 11,
+			"h": 11
+		},
+		"page_next_on_hover": {
+			"x": 176,
+			"y": 45,
+			"w": 11,
+			"h": 11
+		},
+		"page_next_down": {
+			"x": 187,
+			"y": 45,
+			"w": 11,
+			"h": 11
+		},
+		"page_next_down_hover": {
+			"x": 198,
+			"y": 45,
+			"w": 11,
+			"h": 11
+		},
+		"page_next_ban": {
+			"x": 209,
+			"y": 45,
+			"w": 11,
+			"h": 11
+		},
+		"page_next_ban_hover": {
+			"x": 220,
+			"y": 45,
+			"w": 11,
+			"h": 11
 		}
 	}
 }

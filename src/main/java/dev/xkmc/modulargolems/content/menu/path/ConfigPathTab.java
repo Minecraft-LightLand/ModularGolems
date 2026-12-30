@@ -17,8 +17,7 @@ public class ConfigPathTab extends GolemTabBase<ConfigGroup, ConfigPathTab> {
 
 	@Override
 	public void onTabClicked() {
-		var entry = manager.token.editor.entry();
-		ModularGolems.HANDLER.toServer(new OpenConfigMenuToServer(entry.getID(), entry.getColor(), OpenConfigMenuToServer.Type.PATH));
+		manager.token.editor.openConfigMenu(OpenConfigMenuToServer.Type.PATH);
 	}
 
 }

@@ -26,6 +26,8 @@ public class GolemSlotClickListener extends WritableStackClickHandler {
 	protected void handle(ServerPlayer player, ClickedPlayerSlotResult result) {
 		if (!player.containerMenu.getCarried().isEmpty()) return;
 		if (!(result.stack().getItem() instanceof GolemHolder<?, ?>)) return;
+		GolemHolder.migrateOwnConfig(result.stack(), player.level());
+		GolemHolder.syncOwnConfigTo(result.stack(), player);
 		// 从箱子、饰品栏等其它容器打开时，关闭界面后要回到原来的容器
 		if (result.container() instanceof RealContainerCallback) {
 			ScreenTracker.onServerOpen(player);

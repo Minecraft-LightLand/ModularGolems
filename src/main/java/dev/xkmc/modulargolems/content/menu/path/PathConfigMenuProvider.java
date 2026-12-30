@@ -32,6 +32,6 @@ public record PathConfigMenuProvider(UUID id, int color, GolemConfigEditor edito
 	@Override
 	public AbstractContainerMenu createMenu(int wid, Inventory inv, Player player) {
 		var path = editor().getPath();
-		return new PathConfigMenu(GolemMiscs.CONFIG_PATH.get(), wid, inv, path, path);
+		return new PathConfigMenu(GolemMiscs.CONFIG_PATH.get(), wid, inv, path, path, false);
 	}
 }

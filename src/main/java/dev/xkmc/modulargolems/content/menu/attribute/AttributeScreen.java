@@ -5,14 +5,19 @@ import dev.xkmc.l2tabs.init.data.L2TabsLangData;
 import dev.xkmc.l2tabs.tabs.contents.AttributeEntry;
 import dev.xkmc.l2tabs.tabs.contents.BaseTextScreen;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
+import dev.xkmc.modulargolems.content.capability.GolemOwnConfigEditor;
+import dev.xkmc.modulargolems.content.menu.registry.ConfigGroup;
 import dev.xkmc.modulargolems.content.menu.registry.EquipmentGroup;
 import dev.xkmc.modulargolems.content.menu.registry.GolemTabRegistry;
 import dev.xkmc.modulargolems.content.menu.tabs.GolemTabManager;
+import dev.xkmc.modulargolems.content.menu.tabs.GolemTabType;
 import dev.xkmc.modulargolems.content.menu.tabs.ITabScreen;
 import dev.xkmc.modulargolems.editor.base.EditorSaveState;
 import dev.xkmc.modulargolems.editor.base.EditorText;
 import dev.xkmc.modulargolems.editor.material.MaterialHomeScreen;
+import dev.xkmc.modulargolems.content.item.equipments.IGolemEquipmentItem;
 import dev.xkmc.modulargolems.init.registrate.GolemTypes;
+import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -21,6 +26,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -65,12 +71,39 @@ public class AttributeScreen extends BaseTextScreen implements ITabScreen {
 		this.golem = golem;
 		this.source = source;
 		this.sourceSlot = sourceSlot;
+		applyEquipmentModifiers();
+	}
+
+	/**
+	 * 物品形态的傀儡是临时 dummy：它从不 tick，服务端的 {@code collectEquipmentChanges} 不会跑，
+	 * 属性实例里没有装备的属性加成（世界里真正的傀儡有）。这里按同一套规则补上：
+	 * {@link IGolemEquipmentItem} 走 {@code getGolemModifiers}（与 LivingEntityMixin 一致），
+	 * 其余物品走原版 {@code ItemStack#getAttributeModifiers}。
+	 */
+	private void applyEquipmentModifiers() {
+		if (source == null) return;
+		for (EquipmentSlot slot : EquipmentSlot.values()) {
+			ItemStack stack = golem.getItemBySlot(slot);
+			if (stack.isEmpty()) continue;
+			Multimap<Attribute, AttributeModifier> mods = stack.getItem() instanceof IGolemEquipmentItem item
+					? item.getGolemModifiers(stack, golem, slot)
+					: stack.getAttributeModifiers(slot);
+			for (var e : mods.entries()) {
+				AttributeInstance ins = golem.getAttribute(e.getKey());
+				if (ins == null) continue;
+				if (ins.getModifier(e.getValue().getId()) == null) ins.addTransientModifier(e.getValue());
+			}
+		}
 	}
 
 	public void init() {
 		super.init();
-		new GolemTabManager<>(this, new EquipmentGroup(golem, source, sourceSlot))
+		new GolemTabManager<>(this, new EquipmentGroup(golem, source, sourceSlot), GolemTabType.ABOVE, -1, false)
 				.init(this::addRenderableWidget, GolemTabRegistry.ATTRIBUTE);
+		new GolemTabManager<>(this, new ConfigGroup(new GolemOwnConfigEditor(golem,
+				GolemOwnConfigEditor.effectiveCopy(golem), golem.getOwnConfig() != null, sourceSlot)),
+				GolemTabType.RIGHT, -1)
+				.init(this::addRenderableWidget, null);
 		if (EditorSaveState.canEdit()) {
 			addRenderableWidget(Button.builder(EditorText.OPEN.get(), b ->
 							Minecraft.getInstance().setScreen(new MaterialHomeScreen(this)))

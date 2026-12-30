@@ -1,26 +1,47 @@
 {
   "side": [
-	"filter_on",
-	"match_on"
+    "slot",
+    "altas_golem",
+    "filter_on",
+    "match_on",
+    "page_prev_on",
+    "page_prev_on_hover",
+    "page_prev_down",
+    "page_prev_down_hover",
+    "page_prev_ban",
+    "page_prev_ban_hover",
+    "page_next_on",
+    "page_next_on_hover",
+    "page_next_down",
+    "page_next_down_hover",
+    "page_next_ban",
+    "page_next_ban_hover"
   ],
   "comp": {
-	"grid": {
-	  "sprite": "slot",
-	  "x": 16,
-	  "y": 0,
-	  "rx": 9,
-	  "ry": 3
-	},
-	"filter": {
-	  "sprite": "filter_off",
-	  "x": 16,
-	  "y": 58
-	},
-	"match": {
-	  "sprite": "match_off",
-	  "x": 52,
-	  "y": 58
-	}
+    "hand": {
+      "sprite": "empty",
+      "x": 16,
+      "y": 0,
+      "rx": 9,
+      "ry": 1
+    },
+    "grid": {
+      "sprite": "slot",
+      "x": 16,
+      "y": 22,
+      "rx": 9,
+      "ry": 3
+    },
+    "filter": {
+      "sprite": "filter_off",
+      "x": 114,
+      "y": 78
+    },
+    "match": {
+      "sprite": "match_off",
+      "x": 134,
+      "y": 78
+    }
   },
   "height": 220,
   "isContainer": true

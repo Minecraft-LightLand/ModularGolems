@@ -4,7 +4,9 @@ import com.mojang.datafixers.util.Pair;
 import com.tterrag.registrate.util.CreativeModeTabModifier;
 import com.tterrag.registrate.util.entry.RegistryEntry;
 import dev.xkmc.l2library.util.nbt.ItemCompoundTag;
+import dev.xkmc.modulargolems.content.capability.GolemConfigEntry;
 import dev.xkmc.modulargolems.content.capability.GolemConfigStorage;
+import dev.xkmc.modulargolems.content.capability.GolemOwnConfigEditor;
 import dev.xkmc.modulargolems.content.config.GolemMaterial;
 import dev.xkmc.modulargolems.content.config.GolemMaterialConfig;
 import dev.xkmc.modulargolems.content.core.GolemStatType;
@@ -34,6 +36,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -81,6 +84,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 			KEY_DISPLAY = "golem_display",
 			KEY_ICON = "golem_icon",
 			KEY_CONFIG = "golem_config",
+			KEY_OWN_CONFIG_ID = "golem_own_config_id",
 			KEY_BOND = "golem_bond",
 			KEY_BONDS = "golem_bonds",
 			KEY_BOND_ID = "golem_bond_id",
@@ -156,6 +160,59 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 		tag.putInt("color", color);
 	}
 
+	@Nullable
+	public static UUID getOwnConfigId(ItemStack stack) {
+		CompoundTag tag = stack.getTag();
+		if (tag != null && tag.hasUUID(KEY_OWN_CONFIG_ID)) {
+			return tag.getUUID(KEY_OWN_CONFIG_ID);
+		}
+		return null;
+	}
+
+	public static void setOwnConfigId(ItemStack stack, @Nullable UUID id) {
+		if (id == null) {
+			CompoundTag tag = stack.getTag();
+			if (tag != null) tag.remove(KEY_OWN_CONFIG_ID);
+		} else {
+			stack.getOrCreateTag().putUUID(KEY_OWN_CONFIG_ID, id);
+		}
+	}
+
+	/**
+	 * 旧存档物品的自身配置迁移：把 golem_entity.auto-serial.ownConfig 搬进世界级存储，
+	 * 物品只留下 golem_own_config_id 引用。服务端在把物品发给客户端前调用，避免旧的大 NBT
+	 * 继续随界面包发送。
+	 */
+	public static void migrateOwnConfig(ItemStack stack, Level level) {
+		if (level.isClientSide()) return;
+		CompoundTag root = stack.getTag();
+		if (root == null || !root.contains(KEY_ENTITY, Tag.TAG_COMPOUND)) return;
+		CompoundTag entityTag = root.getCompound(KEY_ENTITY);
+		if (!entityTag.contains("auto-serial", Tag.TAG_COMPOUND)) return;
+		CompoundTag auto = entityTag.getCompound("auto-serial");
+		if (!auto.contains("ownConfig", Tag.TAG_COMPOUND)) return;
+		GolemConfigEntry legacy = GolemOwnConfigEditor.readTag(auto.getCompound("ownConfig"));
+		UUID id = getOwnConfigId(stack);
+		if (id == null && entityTag.hasUUID("UUID")) id = entityTag.getUUID("UUID");
+		if (id == null) id = UUID.randomUUID();
+		legacy.init(id, 0);
+		var storage = GolemConfigStorage.get(level);
+		var stored = storage.getOrCreateOwnConfig(id, legacy.getRawDisplayName());
+		GolemOwnConfigEditor.copyInto(legacy, stored);
+		setOwnConfigId(stack, id);
+		auto.remove("ownConfig");
+	}
+
+	/** 把物品引用的自身配置同步给该玩家（物品界面打开前调用，客户端才能读到自身配置）。 */
+	public static void syncOwnConfigTo(ItemStack stack, ServerPlayer player) {
+		UUID id = getOwnConfigId(stack);
+		if (id == null) return;
+		GolemConfigEntry entry = GolemConfigStorage.get(player.level()).getOwnConfig(id);
+		if (entry == null) return;
+		entry.sync.heartBeat(player.serverLevel(), player.getUUID());
+		entry.sendToPlayer(player, true);
+	}
+
 	public static void addMaterial(ItemStack stack, GolemPart<?, ?> item, ResourceLocation material) {
 		ResourceLocation rl = ForgeRegistries.ITEMS.getKey(item);
 		assert rl != null;
@@ -195,7 +252,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 		GolemHolder<T, P> holder = GolemType.getGolemHolder(entity.getType());
 		ItemStack stack = new ItemStack(holder);
 		ItemCompoundTag tag = ItemCompoundTag.of(stack);
-		var config = entity.getConfigEntry(null);
+		var config = entity.getCardConfigEntry(null);
 		if (config != null) {
 			setGolemConfig(stack, config.getID(), config.getColor());
 		}
@@ -217,6 +274,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 		entity.validateGuardedData();
 		var hp = entity.getGuardedDataImpl();
 		entity.saveToItem(entityTag);
+		setOwnConfigId(stack, entity.getOwnConfigId());
 		setHealth(stack, hp);
 
 		var name = entity.getCustomName();
@@ -649,6 +707,8 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 				golem.updateAttributes(getMaterial(stack), getUpgrades(stack), id);
 				setPos(level, golem, pos);
 				getGolemConfig(stack).ifPresent(e -> golem.setConfigCard(e.getFirst(), e.getSecond()));
+				UUID ownConfigId = getOwnConfigId(stack);
+				if (ownConfigId != null) golem.setOwnConfigId(ownConfigId);
 				if (stack.hasCustomHoverName()) {
 					golem.setCustomName(stack.getHoverName());
 				}
@@ -678,7 +738,9 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 				UUID id = player == null ? null : player.getUUID();
 				golem.onCreate(getMaterial(stack), getUpgrades(stack), id);
 				getGolemConfig(stack).ifPresent(e -> golem.setConfigCard(e.getFirst(), e.getSecond()));
-				GolemEquipUtil.addItemsToGolem(golem, root, true);
+				UUID ownConfigId = getOwnConfigId(stack);
+				if (ownConfigId != null) golem.setOwnConfigId(ownConfigId);
+				golem.runSuppressingEquipSound(() -> GolemEquipUtil.addItemsToGolem(golem, root, true));
 				if (stack.hasCustomHoverName()) {
 					golem.setCustomName(stack.getHoverName());
 				}
@@ -827,6 +889,7 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 
 	@Nullable
 	public T createDummy(ItemStack stack, Level level) {
+		if (!level.isClientSide()) migrateOwnConfig(stack, level);
 		CompoundTag root = stack.getTag();
 		if (root == null) return null;
 		T golem;
@@ -839,6 +902,14 @@ public class GolemHolder<T extends AbstractGolemEntity<T, P>, P extends IGolemPa
 			GolemEquipUtil.addItemsToGolem(golem, root, false);
 		} else return null;
 		getGolemConfig(stack).ifPresent(e -> golem.setConfigCard(e.getFirst(), e.getSecond()));
+		UUID ownConfigId = getOwnConfigId(stack);
+		if (ownConfigId != null) {
+			golem.setOwnConfigId(ownConfigId);
+		} else if (!level.isClientSide()) {
+			// 旧存档物品迁移后，把实体上的引用写回物品根标签，供后续召唤/回收沿用
+			UUID migrated = golem.getOwnConfigId();
+			if (migrated != null) setOwnConfigId(stack, migrated);
+		}
 		if (stack.hasCustomHoverName()) {
 			golem.setCustomName(stack.getHoverName());
 		}

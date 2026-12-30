@@ -16,6 +16,7 @@ import java.util.Locale;
 
 public enum MGLangData {
 	UI_GOLEM_NAME("ui.golem_name", "Name", 0, null),
+	UI_DEFAULT("ui.default", "Default", 0, ChatFormatting.AQUA),
 	HEALTH("tooltip.health", "Health: %s/%s", 2, null),
 	SLOT("tooltip.slot", "Remaining Upgrade Slot: %s", 1, null),
 	BOUND_GOLEM("tooltip.bound_golem", "Bound to: %s", 1, ChatFormatting.GRAY),
@@ -73,7 +74,6 @@ public enum MGLangData {
 	FORM_APPEARANCE_TITLE("tooltip.form_appearance_title", "Switch Form Appearance", 0, ChatFormatting.WHITE),
 	FORM_APPEARANCE_DESC("tooltip.form_appearance_desc", "Click to switch the appearance shown once wearing equipment that unleashes full power", 0, ChatFormatting.GRAY),
 	FORM_APPEARANCE_CURRENT("tooltip.form_appearance_current", "Current appearance: %s", 1, ChatFormatting.GREEN),
-	FORM_APPEARANCE_DEFAULT("tooltip.form_appearance_default", "Default", 0, ChatFormatting.AQUA),
 	FORM_APPEARANCE_INITIAL("tooltip.form_appearance_initial", "Always Initial Form", 0, ChatFormatting.AQUA),
 	FORM_APPEARANCE_FINAL("tooltip.form_appearance_final", "Always Final Form", 0, ChatFormatting.AQUA),
 	FORM_APPEARANCE_FOLLOW("tooltip.form_appearance_follow", "Follow Health", 0, ChatFormatting.AQUA),
@@ -191,6 +191,15 @@ public enum MGLangData {
 	CONFIG_MODE_TOOLTIP("config.mode_tooltip", "The default mode golem will take when summoned. Does not affect golem in world already. Retrieved golems will take this mode instead of old mode when summoned.", 0, null),
 	CONFIG_TO_POSITION_TOOLTIP("config.pos_original_tooltip", "If golem is retrieved, summon this golem to the original position. It would not take effect if the golem is fresh. If the original position is too far away, summon would fail.", 0, null),
 	CONFIG_TO_TARGET_TOOLTIP("config.pos_target_tooltip", "Summon golem to the position player points to.", 0, null),
+	CONFIG_INDEPENDENT("config.independent", "Independent Config", 0, ChatFormatting.AQUA),
+	CONFIG_STATE_HEAD("config.state", "Current state: %s", 1, null),
+	CONFIG_STATE_HAS_CARD("config.state_has_card", "Bound: %s", 1, null),
+	CONFIG_STATE_NO_CARD("config.state_no_card", "No config card bound", 0, null),
+	CONFIG_STATE_CHANGED("config.state_changed", "Changed", 0, null),
+	CONFIG_STATE_UNCHANGED("config.state_unchanged", "Unchanged", 0, null),
+	CONFIG_CHOICE("config.choice", "Config Choice", 0, null),
+	CONFIG_FOLLOW_CARD("config.follow_card", "Follow Config Card", 0, ChatFormatting.AQUA),
+	CONFIG_FOLLOW_CARD_TOOLTIP("config.follow_card_tooltip", "No change; follow the config card's setting", 0, null),
 
 	UI_WHITELIST("config.whitelist", "Using whitelist. Click to switch to blacklist.", 0, null),
 	UI_BLACKLIST("config.blacklist", "Using blacklist. Click to switch to whitelist.", 0, null),
@@ -199,6 +208,8 @@ public enum MGLangData {
 	UI_TARGET_HOSTILE("config.hostile", "Hostile List", 0, null),
 	UI_TARGET_FRIENDLY("config.friendly", "Friendly List", 0, null),
 	UI_TARGET_RESET("config.reset", "Reset", 0, null),
+	CONFIG_ROUTE_HINT_LINE1("config.route_hint_line1", "Drag: rotate · Right: pan", 0, null),
+	CONFIG_ROUTE_HINT_LINE2("config.route_hint_line2", "Wheel: zoom · Middle: reset", 0, null),
 
 	TAB_TOGGLE("tab.toggle", "General Config", 0, null),
 	TAB_PARAM("tab.param", "Parameter Config", 0, null),

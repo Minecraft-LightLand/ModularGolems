@@ -91,6 +91,23 @@ public class GolemMiscs {
 			REGISTRATE.menu("config_path", PathConfigMenu::fromNetwork, () -> PathConfigScreen::new)
 					.register();
 
+	// 装备界面右侧：傀儡自身配置的五个标签页
+	public static final MenuEntry<ToggleGolemConfigMenu> GOLEM_CONFIG_TOGGLE =
+			REGISTRATE.menu("golem_config_toggle", ToggleGolemConfigMenu::fromNetworkGolem, () -> ToggleGolemConfigScreen::new)
+					.register();
+	public static final MenuEntry<ToggleGolemConfigMenu> GOLEM_CONFIG_PARAM =
+			REGISTRATE.menu("golem_config_param", ToggleGolemConfigMenu::fromNetworkGolem, () -> ParamConfigScreen::new)
+					.register();
+	public static final MenuEntry<ItemConfigMenu> GOLEM_CONFIG_PICKUP =
+			REGISTRATE.menu("golem_config_pickup", ItemConfigMenu::fromNetworkGolem, () -> ItemConfigScreen::new)
+					.register();
+	public static final MenuEntry<TargetConfigMenu> GOLEM_CONFIG_TARGET =
+			REGISTRATE.menu("golem_config_target", TargetConfigMenu::fromNetworkGolem, () -> TargetConfigScreen::new)
+					.register();
+	public static final MenuEntry<PathConfigMenu> GOLEM_CONFIG_PATH =
+			REGISTRATE.menu("golem_config_path", PathConfigMenu::fromNetworkGolem, () -> PathConfigScreen::new)
+					.register();
+
 	public static final MenuEntry<GolemUpgradeMenu> UPGRADES =
 			REGISTRATE.menu("upgrades", GolemUpgradeMenu::fromNetwork, () -> GolemUpgradeScreen::new)
 					.register();

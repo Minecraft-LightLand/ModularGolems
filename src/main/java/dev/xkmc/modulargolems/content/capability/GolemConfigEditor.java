@@ -2,6 +2,8 @@ package dev.xkmc.modulargolems.content.capability;
 
 import dev.xkmc.l2library.util.Proxy;
 import dev.xkmc.modulargolems.content.entity.mode.GolemMode;
+import dev.xkmc.modulargolems.content.menu.registry.OpenConfigMenuToServer;
+import dev.xkmc.modulargolems.init.ModularGolems;
 import dev.xkmc.modulargolems.content.entity.mode.GolemModes;
 import dev.xkmc.modulargolems.init.data.MGConfig;
 import dev.xkmc.modulargolems.init.data.MGLangData;
@@ -23,12 +25,22 @@ public interface GolemConfigEditor {
 
 	GolemConfigEntry entry();
 
-	default Component getDisplayName() {
-		return entry().getDisplayName();
+	/**
+	 * 当前生效的配置（只读）。傀儡自身配置按「跟随 / 独立」标记解析，跟随配置卡的项取配置卡的值；
+	 * 配置卡自身的编辑器直接返回 {@link #entry()}。解析结果是临时副本，不能写回存储。
+	 */
+	default GolemConfigEntry view() {
+		return entry();
 	}
 
+	/** 配置界面的标题不跟随配置卡颜色（傀儡面板 GolemStatusOverlay 仍然用 entry().getDisplayName() 上色）。 */
+	default Component getDisplayName() {
+		return entry().getRawDisplayName();
+	}
+
+	/** 当前生效的模式（跟随配置卡时取配置卡的值）。 */
 	default GolemMode getDefaultMode() {
-		return GolemModes.get(entry().defaultMode);
+		return GolemModes.get(view().defaultMode);
 	}
 
 	default void setDefaultMode(GolemMode mode) {
@@ -37,7 +49,7 @@ public interface GolemConfigEditor {
 	}
 
 	default boolean summonToPosition() {
-		return entry().summonToPosition;
+		return view().summonToPosition;
 	}
 
 	default void setSummonToPosition(boolean bool) {
@@ -46,7 +58,8 @@ public interface GolemConfigEditor {
 	}
 
 	default double getFollowDistance() {
-		return entry().followDistance > 0 ? entry().followDistance : MGConfig.COMMON.startFollowRadius.get();
+		double raw = view().followDistance;
+		return raw > 0 ? raw : MGConfig.COMMON.startFollowRadius.get();
 	}
 
 	default void setFollowDistance(double distance) {
@@ -55,7 +68,8 @@ public interface GolemConfigEditor {
 	}
 
 	default double getStopDistance() {
-		return entry().stopDistance > 0 ? entry().stopDistance : 3;
+		double raw = view().stopDistance;
+		return raw > 0 ? raw : 3;
 	}
 
 	default void setStopDistance(double distance) {
@@ -64,7 +78,8 @@ public interface GolemConfigEditor {
 	}
 
 	default double getTeleportDistance() {
-		return entry().teleportDistance > 0 ? entry().teleportDistance : MGConfig.COMMON.maxWanderRadius.get();
+		double raw = view().teleportDistance;
+		return raw > 0 ? raw : MGConfig.COMMON.maxWanderRadius.get();
 	}
 
 	default void setTeleportDistance(double distance) {
@@ -73,7 +88,8 @@ public interface GolemConfigEditor {
 	}
 
 	default double getWanderRadius() {
-		return entry().wanderRadius > 0 ? entry().wanderRadius : MGConfig.COMMON.stopWanderRadius.get();
+		double raw = view().wanderRadius;
+		return raw > 0 ? raw : MGConfig.COMMON.stopWanderRadius.get();
 	}
 
 	default void setWanderRadius(double distance) {
@@ -82,7 +98,7 @@ public interface GolemConfigEditor {
 	}
 
 	default boolean locked() {
-		return entry().locked;
+		return view().locked;
 	}
 
 	default void setLocked(boolean lock) {
@@ -92,6 +108,12 @@ public interface GolemConfigEditor {
 
 	default void sync() {
 		entry().sync(level());
+	}
+
+	/** 点击配置标签页：打开对应配置界面（配置卡 → OpenConfigMenuToServer；傀儡自身配置会覆盖）。 */
+	default void openConfigMenu(OpenConfigMenuToServer.Type type) {
+		var entry = entry();
+		ModularGolems.HANDLER.toServer(new OpenConfigMenuToServer(entry.getID(), entry.getColor(), type));
 	}
 
 	default PickupFilterEditor getFilter() {
@@ -110,7 +132,17 @@ public interface GolemConfigEditor {
 		return new PathEditor(this);
 	}
 
-	record Writable(Level level, GolemConfigEntry entry) implements GolemConfigEditor {
+	record Writable(Level level, GolemConfigEntry entry, boolean own) implements GolemConfigEditor {
+
+		public Writable(Level level, GolemConfigEntry entry) {
+			this(level, entry, false);
+		}
+
+		@Override
+		public void sync() {
+			if (own) entry.syncOwn(level);
+			else entry.sync(level);
+		}
 
 	}
 
@@ -118,7 +150,9 @@ public interface GolemConfigEditor {
 
 		@Override
 		public GolemConfigEntry entry() {
-			return GolemConfigStorage.get(level).getOrCreateStorage(id, color, MGLangData.LOADING.get());
+			var ans = GolemConfigStorage.get(level).getOrCreateStorage(id, color, MGLangData.LOADING.get());
+			if (level.isClientSide()) ans.clientTick(level, false);
+			return ans;
 		}
 
 	}

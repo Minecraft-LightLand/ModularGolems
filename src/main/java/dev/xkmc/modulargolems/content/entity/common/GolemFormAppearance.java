@@ -54,7 +54,7 @@ public final class GolemFormAppearance {
 			case INITIAL -> MGLangData.FORM_APPEARANCE_INITIAL.get();
 			case FINAL -> MGLangData.FORM_APPEARANCE_FINAL.get();
 			case FOLLOW -> MGLangData.FORM_APPEARANCE_FOLLOW.get();
-			default -> MGLangData.FORM_APPEARANCE_DEFAULT.get();
+			default -> MGLangData.UI_DEFAULT.get();
 		};
 	}
 

@@ -29,7 +29,7 @@ public class PathConfig {
 		return null;
 	}
 
-	private List<PathRecordCard.Pos> getList() {
+	public List<PathRecordCard.Pos> getList() {
 		for (var e : path) {
 			if (e.getItem() instanceof PathRecordCard) {
 				return PathRecordCard.getList(e);

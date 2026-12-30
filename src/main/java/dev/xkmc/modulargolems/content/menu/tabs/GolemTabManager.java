@@ -27,6 +27,7 @@ public class GolemTabManager<G extends GolemTabGroup<G>> {
 	public final G token;
 	public final GolemTabType type;
 	private final int split;
+	private final boolean centered;
 
 	public int tabPage;
 	public GolemTabToken<G, ?> selected;
@@ -43,10 +44,16 @@ public class GolemTabManager<G extends GolemTabGroup<G>> {
 	}
 
 	public GolemTabManager(ITabScreen screen, G token, GolemTabType type, int split) {
+		this(screen, token, type, split, true);
+	}
+
+	/** centered = false：顶部标签页不再居中，从左侧开始排。 */
+	public GolemTabManager(ITabScreen screen, G token, GolemTabType type, int split, boolean centered) {
 		this.screen = screen;
 		this.token = token;
 		this.type = type;
 		this.split = split;
+		this.centered = centered;
 	}
 
 	public GolemTabManager(ITabScreen screen, G token) {
@@ -64,7 +71,7 @@ public class GolemTabManager<G extends GolemTabGroup<G>> {
 		for (int i = 0; i < token_list.size(); i++) {
 			GolemTabToken<G, ?> token = token_list.get(i);
 			GolemTabBase<G, ?> tab = token.create(i, this);
-			tab.setX(guiLeft + type.getX(w, h, tab.index, split, token_list.size()));
+			tab.setX(guiLeft + type.getX(w, h, tab.index, split, token_list.size(), centered));
 			tab.setY(guiTop + type.getY(w, h, tab.index, split));
 			tab.init(guiLeft, guiTop);
 			adder.accept(tab);
@@ -86,6 +93,18 @@ public class GolemTabManager<G extends GolemTabGroup<G>> {
 
 	public Screen getScreen() {
 		return screen.asScreen();
+	}
+
+	/** 画单个标签（把「本组是否居中 / 一共几个」传下去，靠左排列时才能用上左右端盖贴图）。 */
+	public void drawTab(net.minecraft.client.gui.GuiGraphics g, GolemTabBase<G, ?> tab) {
+		int count = Math.min(list.size(), type.max);
+		int w = screen.getXSize(), h = screen.getYSize();
+		// 只有标签条真的排到远侧边缘时才用末端端盖贴图（没排满就不该出现「最右/最底」贴图）
+		boolean farEdge = switch (type) {
+			case ABOVE, BELOW -> (type.width + 1) * count - 1 >= w;
+			case LEFT, RIGHT -> (type.height + 1) * count - 1 >= h;
+		};
+		type.draw(g, tab.getX(), tab.getY(), selected == tab.token, tab.index, count, centered, farEdge);
 	}
 
 	public void onToolTipRender(GuiGraphics stack, int mouseX, int mouseY) {

@@ -29,7 +29,7 @@ public record GolemItemCuriosMenuPvd(ItemStack stack, PlayerSlot<?> slot, int pa
 	}
 
 	public void writeBuffer(FriendlyByteBuf buf) {
-		buf.writeItem(stack);
+		// 只发槽位：客户端直接从自己背包里取物品，避免大 NBT 走网络包导致界面打不开。
 		slot.write(buf);
 		buf.writeInt(page);
 	}

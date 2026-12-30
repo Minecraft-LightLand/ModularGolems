@@ -49,7 +49,7 @@ public class ConfigCard extends Item implements GolemInteractItem {
 		if (stack.getItem() instanceof ConfigCard card) {
 			UUID uuid = getUUID(stack);
 			if (uuid != null) {
-				return Optional.ofNullable(golem.getConfigEntry(null))
+				return Optional.ofNullable(golem.getCardConfigEntry(null))
 						.map(x -> x.getID().equals(uuid) && x.getColor() == card.color.getId())
 						.orElse(false);
 			}
@@ -75,7 +75,7 @@ public class ConfigCard extends Item implements GolemInteractItem {
 		if (stack.getItem() instanceof ConfigCard card) {
 			UUID uuid = getUUID(stack);
 			UUID owner = uuid == null ? player.getUUID() : uuid;
-			return e -> Optional.ofNullable(e.getConfigEntry(null))
+			return e -> Optional.ofNullable(e.getCardConfigEntry(null))
 					.map(x -> x.getID().equals(owner) && x.getColor() == card.color.getId())
 					.orElse(false);
 		}
@@ -123,7 +123,9 @@ public class ConfigCard extends Item implements GolemInteractItem {
 			if (uuid == null) {
 				stack.getOrCreateTag().putUUID(KEY_OWNER, uuid = player.getUUID());
 			}
-			var old = golem.getConfigEntry(null);
+			// 只看配置卡本身：傀儡用了自身配置时，getConfigEntry 会返回自身配置（id 是傀儡 UUID），
+			// 那样再点同一张卡就判不出「已绑定」→ 绑不上 / 解不开
+			var old = golem.getCardConfigEntry(null);
 			if (old != null && old.getID().equals(uuid) && old.getColor() == color.getId()) {
 				golem.setConfigCard(null, 0);
 			} else {

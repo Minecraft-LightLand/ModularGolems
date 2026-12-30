@@ -28,6 +28,19 @@ public interface GolemConfigImpl extends GolemImplBase {
 
 	@Nullable
 	default GolemConfigEntry getConfigEntry(@Nullable Component dummy) {
+		var own = asGolem().getOwnConfig();
+		if (own == null) return getCardConfigEntry(dummy);
+		// 自身配置永不被配置卡覆盖：按「跟随 / 独立」标记解析成临时结果，own 本身只读
+		// 这个方法是 AI 热路径（索敌 / 拾取 / 跟随 / 拉扯）每 tick 都要调的，所以走按 tick 的缓存；
+		// 界面侧（view()）不缓存，否则会读到上一个 tick 的旧值。
+		var card = getCardConfigEntry(null);
+		return own.resolveCached(card != null ? card : GolemConfigEntry.defaultFallback(),
+				asGolem().level().getGameTime());
+	}
+
+	/** 只取配置卡的配置（忽略傀儡自身配置）。 */
+	@Nullable
+	default GolemConfigEntry getCardConfigEntry(@Nullable Component dummy) {
 		var self = asGolem();
 		int configColor = getConfigColor();
 		var opt = HostileGolemRegistry.tryGetFaction(self);

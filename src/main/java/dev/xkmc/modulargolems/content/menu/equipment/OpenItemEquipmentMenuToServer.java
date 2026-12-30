@@ -40,6 +40,8 @@ public class OpenItemEquipmentMenuToServer extends SimplePacketBase {
 		if (player == null) return;
 		ItemStack found = slot.getItem(player);
 		if (!(found.getItem() instanceof GolemHolder<?, ?>)) return;
+		GolemHolder.migrateOwnConfig(found, player.level());
+		GolemHolder.syncOwnConfigTo(found, player);
 		ItemEquipmentsMenuProvider pvd = new ItemEquipmentsMenuProvider(found, slot);
 		NetworkHooks.openScreen(player, pvd, pvd::writeBuffer);
 	}

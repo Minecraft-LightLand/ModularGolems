@@ -44,6 +44,8 @@ public class OpenItemCurioMenuToServer extends SimplePacketBase {
 		if (CurioCompatRegistry.get() == null) return;
 		ItemStack found = slot.getItem(player);
 		if (!(found.getItem() instanceof GolemHolder<?, ?>)) return;
+		GolemHolder.migrateOwnConfig(found, player.level());
+		GolemHolder.syncOwnConfigTo(found, player);
 		// dummy 造不出来时不要发界面包，否则 createMenu 返回 null 会在服务端 NPE
 		if (GolemItemCuriosMenuPvd.createDummy(found, player.level()) == null) return;
 		var pvd = new GolemItemCuriosMenuPvd(found, slot, 0);

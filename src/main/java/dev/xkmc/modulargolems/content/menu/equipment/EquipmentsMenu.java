@@ -11,6 +11,7 @@ import dev.xkmc.modulargolems.content.core.GolemMenuControl;
 import dev.xkmc.modulargolems.content.core.GolemType;
 import dev.xkmc.modulargolems.content.entity.common.AbstractGolemEntity;
 import dev.xkmc.modulargolems.content.item.golem.GolemHolder;
+import dev.xkmc.modulargolems.content.menu.SourceItemGuard;
 import dev.xkmc.modulargolems.init.ModularGolems;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -61,6 +62,12 @@ public class EquipmentsMenu extends BaseContainerMenu<EquipmentsMenu> {
 	private final ItemStack sourceStack;
 	@Nullable
 	private final PlayerSlot<?> sourceSlot;
+	/**
+	 * 物品形态：来源物品保护。点击槽位里的当前物品必须与来源槽位里的当前物品是同一个实例；
+	 * 不能用建菜单时的副本或内容比较，背包同步会换实例、写回 NBT 会改内容。
+	 */
+	@Nullable
+	private final SourceItemGuard sourceGuard;
 
 	protected EquipmentsMenu(MenuType<?> type, int wid, Inventory plInv, @Nullable AbstractGolemEntity<?, ?> golem) {
 		this(type, wid, plInv, golem, null, null);
@@ -72,6 +79,7 @@ public class EquipmentsMenu extends BaseContainerMenu<EquipmentsMenu> {
 		this.golem = golem;
 		this.sourceStack = sourceStack;
 		this.sourceSlot = sourceSlot;
+		this.sourceGuard = SourceItemGuard.of(sourceSlot, sourceStack);
 		if (golem == null) {
 			ctrl = null;
 			return;
@@ -81,8 +89,8 @@ public class EquipmentsMenu extends BaseContainerMenu<EquipmentsMenu> {
 	}
 
 	public static EquipmentsMenu fromNetworkItem(MenuType<EquipmentsMenu> type, int wid, Inventory inv, FriendlyByteBuf buf) {
-		ItemStack stack = buf.readItem();
 		PlayerSlot<?> slot = PlayerSlot.read(buf);
+		ItemStack stack = slot.getItem(inv.player);
 		return createItemMenu(type, wid, inv, stack, slot);
 	}
 
@@ -138,9 +146,8 @@ public class EquipmentsMenu extends BaseContainerMenu<EquipmentsMenu> {
 	@Override
 	public void broadcastChanges() {
 		super.broadcastChanges();
-		if (sourceStack == null || sourceSlot == null || golem == null || inventory.player.level().isClientSide) return;
-		ItemStack actual = sourceSlot.getItem(inventory.player);
-		if (actual != sourceStack || actual.isEmpty() || !(actual.getItem() instanceof GolemHolder<?, ?>)) {
+		if (sourceGuard == null || golem == null || inventory.player.level().isClientSide) return;
+		if (sourceGuard.isGone(inventory.player)) {
 			inventory.player.closeContainer();
 			return;
 		}
@@ -153,17 +160,16 @@ public class EquipmentsMenu extends BaseContainerMenu<EquipmentsMenu> {
 		if (sourceStack != null && golem != null && !inventory.player.level().isClientSide) saveSource();
 	}
 
-	private boolean isSourceSlot(int slotId, Player player) {
-		if (sourceStack == null || sourceSlot == null || slotId < 0 || slotId >= slots.size()) return false;
-		Slot slot = slots.get(slotId);
-		if (slot.getItem().isEmpty()) return false;
-		return slot.getItem() == sourceStack || ItemStack.matches(slot.getItem(), sourceStack);
+	@Override
+	public void clicked(int slotId, int button, ClickType type, Player player) {
+		if (sourceGuard != null && sourceGuard.isSourceSlot(slotId, slots, player)) return;
+		super.clicked(slotId, button, type, player);
 	}
 
 	@Override
-	public void clicked(int slotId, int button, ClickType type, Player player) {
-		if (isSourceSlot(slotId, player)) return;
-		super.clicked(slotId, button, type, player);
+	public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
+		if (sourceGuard != null && sourceGuard.isSourceStack(slot.getItem(), inventory.player)) return false;
+		return super.canTakeItemForPickAll(stack, slot);
 	}
 
 	@Override
@@ -186,11 +192,7 @@ public class EquipmentsMenu extends BaseContainerMenu<EquipmentsMenu> {
 
 	@Override
 	public ItemStack quickMoveStack(Player pl, int id) {
-		if (sourceStack != null && id >= 0 && id < slots.size()) {
-			Slot slot = slots.get(id);
-			if (!slot.getItem().isEmpty() && (slot.getItem() == sourceStack || ItemStack.matches(slot.getItem(), sourceStack)))
-				return ItemStack.EMPTY;
-		}
+		if (sourceGuard != null && sourceGuard.isSourceSlot(id, slots, pl)) return ItemStack.EMPTY;
 		if (golem != null && ctrl != null) {
 			ItemStack stack = this.slots.get(id).getItem();
 			boolean placed;

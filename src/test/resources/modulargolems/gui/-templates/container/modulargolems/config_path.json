@@ -1,14 +1,23 @@
 {
   "side": [
+    "slot",
+    "altas_golem"
   ],
   "comp": {
-	"grid": {
-	  "sprite": "slot",
-	  "x": 16,
-	  "y": 0,
-	  "rx": 1,
-	  "ry": 1
-	}
+    "hand": {
+      "sprite": "empty",
+      "x": 16,
+      "y": 0,
+      "rx": 9,
+      "ry": 1
+    },
+    "grid": {
+      "sprite": "slotbg_route",
+      "x": 16,
+      "y": 90,
+      "rx": 1,
+      "ry": 1
+    }
   },
   "height": 220,
   "isContainer": true

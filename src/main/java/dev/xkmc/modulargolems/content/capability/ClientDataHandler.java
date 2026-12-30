@@ -7,11 +7,23 @@ import java.util.UUID;
 
 public class ClientDataHandler {
 
-	public static void handleUpdate(GolemConfigEntry init) {
+	private record Key(UUID id, int color, boolean own) {
+	}
+
+	private static final GolemConfigNetwork.Assembler<Key> ASSEMBLER = new GolemConfigNetwork.Assembler<>();
+
+	public static void handleSync(UUID id, int color, boolean own, int index, int total, byte[] data) {
 		ClientLevel level = Proxy.getClientWorld();
 		if (level == null) return;
+		GolemConfigEntry entry = ASSEMBLER.accept(new Key(id, color, own), index, total, data);
+		if (entry == null) return;
+		entry.init(id, color);
 		GolemConfigStorage storage = GolemConfigStorage.get(level);
-		storage.replaceStorage(init);
+		if (own) {
+			storage.replaceOwnConfig(entry);
+		} else {
+			storage.replaceStorage(entry);
+		}
 	}
 
 	public static void handleTracked(UUID id, GolemTracker data) {

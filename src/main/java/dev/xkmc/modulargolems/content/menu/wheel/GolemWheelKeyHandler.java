@@ -39,7 +39,7 @@ public class GolemWheelKeyHandler {
 		if (action == DefaultKeyHandler.ActionCode.SWITCH && wheel instanceof GolemModeWheel golemWheel) {
 			var golem = golemWheel.golem();
 			if (ctx.code().switcher() < 0) {
-				var entry = golem.getConfigEntry(MGLangData.LOADING.get());
+				var entry = golem.getCardConfigEntry(MGLangData.LOADING.get());
 				if (entry != null) {
 					ModularGolems.HANDLER.toServer(new OpenConfigMenuToServer(entry.getID(), entry.getColor(), OpenConfigMenuToServer.Type.TOGGLE));
 				}

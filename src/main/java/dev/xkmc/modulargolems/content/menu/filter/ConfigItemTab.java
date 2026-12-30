@@ -17,8 +17,7 @@ public class ConfigItemTab extends GolemTabBase<ConfigGroup, ConfigItemTab> {
 
 	@Override
 	public void onTabClicked() {
-		var entry = manager.token.editor.entry();
-		ModularGolems.HANDLER.toServer(new OpenConfigMenuToServer(entry.getID(), entry.getColor(), OpenConfigMenuToServer.Type.ITEM));
+		manager.token.editor.openConfigMenu(OpenConfigMenuToServer.Type.ITEM);
 	}
 
 }

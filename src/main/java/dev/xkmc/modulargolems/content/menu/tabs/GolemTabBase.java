@@ -34,7 +34,7 @@ public abstract class GolemTabBase<G extends GolemTabGroup<G>, T extends GolemTa
 
 	public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
 		if (this.visible) {
-			manager.type.draw(g, getX(), getY(), manager.selected == token, index);
+			manager.drawTab(g, this);
 			renderIcon(g);
 		}
 		if (this == manager.list.get(manager.list.size() - 1)) { // draw on last

@@ -15,9 +15,7 @@ public record ItemEquipmentsMenuProvider(ItemStack stack, PlayerSlot<?> slot) im
 
 	@Override
 	public void writeBuffer(FriendlyByteBuf buf) {
-		buf.writeItem(stack);
-		// 槽位也要发到客户端：物品界面里的标签页（数值/饰品）切回来时要靠它重新定位那件物品，
-		// 只发物品会因为大 NBT 在服务端比对不相等而找不到。
+		// 只发槽位：客户端直接从自己背包里取物品，避免大 NBT 走网络包导致界面打不开。
 		slot.write(buf);
 	}
 

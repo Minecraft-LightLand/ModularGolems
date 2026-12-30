@@ -8,9 +8,12 @@ import dev.xkmc.modulargolems.content.entity.common.GolemFormAppearance;
 import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
 import dev.xkmc.modulargolems.content.entity.humanoid.skin.PlayerSkinButton;
 import dev.xkmc.modulargolems.content.entity.humanoid.skin.PlayerSkinInputScreen;
+import dev.xkmc.modulargolems.content.capability.GolemOwnConfigEditor;
+import dev.xkmc.modulargolems.content.menu.registry.ConfigGroup;
 import dev.xkmc.modulargolems.content.menu.registry.EquipmentGroup;
 import dev.xkmc.modulargolems.content.menu.registry.GolemTabRegistry;
 import dev.xkmc.modulargolems.content.menu.tabs.GolemTabManager;
+import dev.xkmc.modulargolems.content.menu.tabs.GolemTabType;
 import dev.xkmc.modulargolems.content.menu.tabs.ITabScreen;
 import dev.xkmc.modulargolems.util.GolemPreviewUtil;
 import net.minecraft.client.Minecraft;
@@ -62,9 +65,18 @@ public class EquipmentsScreen extends BaseContainerScreen<EquipmentsMenu> implem
 		super.init();
 		formButton = null;
 		if (menu.golem == null) return;
-		// 物品界面也给出标签页：数值页直接可用，饰品页会带着物品重新打开饰品界面。
-		new GolemTabManager<>(this, new EquipmentGroup(menu.golem, menu.getSourceStack(), menu.getSourceSlot()))
+		// 原来的装备/数值标签页移到上方；右侧是配置卡的那五个标签页（作为傀儡自身配置）
+		new GolemTabManager<>(this, new EquipmentGroup(menu.golem, menu.getSourceStack(), menu.getSourceSlot()),
+				GolemTabType.ABOVE, -1, false)
 				.init(this::addRenderableWidget, GolemTabRegistry.EQUIPMENT);
+		// 右侧配置标签页（傀儡自身配置）：物品形态也可以（slot 非 null → 改动写回物品 NBT）
+		GolemOwnConfigEditor ownEditor = menu.isItemMode()
+				? new GolemOwnConfigEditor(menu.golem, GolemOwnConfigEditor.effectiveCopy(menu.golem),
+				menu.golem.getOwnConfig() != null, menu.getSourceSlot())
+				: new GolemOwnConfigEditor(menu.golem, GolemOwnConfigEditor.effectiveCopy(menu.golem));
+		// 选中态只给顶部那组：右侧这组传 null，否则两组同时显示选中
+		new GolemTabManager<>(this, new ConfigGroup(ownEditor), GolemTabType.RIGHT, -1)
+				.init(this::addRenderableWidget, null);
 		if (menu.golem instanceof HumanoidGolemEntity golem) {
 			addRenderableWidget(new PlayerSkinButton(leftPos + 160, topPos + 6, golem, b ->
 					Minecraft.getInstance().setScreen(new PlayerSkinInputScreen(golem, menu.isItemMode() ? this : null))));

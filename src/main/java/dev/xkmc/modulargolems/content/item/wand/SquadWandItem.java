@@ -65,9 +65,13 @@ public class SquadWandItem extends BaseWandItem implements GolemInteractItem, IG
 		if (!ConfigCard.getFilter(user).test(golem)) return false;
 		if (!golem.canWandModify(user)) return false;
 		if (level.isClientSide()) return true;
-		GolemConfigEntry entry = golem.getConfigEntry(null);
+		// 编队配置只存在于傀儡自身配置 / 配置卡里：写回必须落到真实存储对象，
+		// 不能写 getConfigEntry 的解析结果（那是临时副本）
+		GolemConfigEntry entry = golem.getOwnConfig();
+		boolean own = entry != null;
+		if (entry == null) entry = golem.getCardConfigEntry(null);
 		if (entry != null) {
-			var editor = new GolemConfigEditor.Writable(level, entry).getSquad();
+			var editor = new GolemConfigEditor.Writable(level, entry, own).getSquad();
 			UUID capId = editor.getCaptainId();
 			UUID golemId = golem.getUUID();
 			if (capId != null && capId.equals(golemId)) {

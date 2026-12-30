@@ -7,6 +7,7 @@
 		"dynamic_reduction": "动态减伤时间"
 	},
 	"modulargolems.ui.golem_name": "命名",
+	"modulargolems.ui.default": "默认",
 	"itemGroup.l2library.golems": "傀儡装配 - 傀儡",
 	"itemGroup.l2library.golems_parts": "傀儡装配 - 部件",
 	"itemGroup.l2library.golem_items": "傀儡装配 - 物品",
@@ -17,7 +18,6 @@
 			"form_appearance_title": "切换形态外观",
 			"form_appearance_desc": "当穿戴了解放完整力量的装备后，可点击切换外观显示",
 			"form_appearance_current": "当前外观：%s",
-			"form_appearance_default": "默认",
 			"form_appearance_initial": "始终初始形态",
 			"form_appearance_final": "始终最终形态",
 			"form_appearance_follow": "跟随生命值变化",
@@ -152,6 +152,15 @@
 			"teleport_distance_tooltip": "傀儡离跟随目标超过该距离时会传送回目标身边。",
 			"wander_radius": "游荡半径",
 			"wander_radius_tooltip": "游荡模式下回到原点前允许的活动半径。",
+			"independent": "独立配置",
+			"state": "当前状态：%s",
+			"state_has_card": "已绑定：%s",
+			"state_no_card": "未绑定配置卡",
+			"state_changed": "已更改",
+			"state_unchanged": "未更改",
+			"choice": "配置选择",
+			"follow_card": "跟随配置卡",
+			"follow_card_tooltip": "不改动，跟随配置卡的配置",
 			"lock": "锁定交互",
 			"lock_tooltip": "锁定后将无法与傀儡进行任何交互",
 			"match_item": "匹配物品。点击启用匹配NBT",
@@ -159,7 +168,9 @@
 			"whitelist": "使用白名单。点击切换至黑名单",
 			"friendly": "友好列表",
 			"hostile": "主动攻击目标",
-			"reset": "重置"
+			"reset": "重置",
+			"route_hint_line1": "左键拖拽旋转 · 右键拖拽平移",
+			"route_hint_line2": "滚轮缩放 · 中键重置视角"
 		},
 		"tab": {
 			"attribute": "傀儡数值",

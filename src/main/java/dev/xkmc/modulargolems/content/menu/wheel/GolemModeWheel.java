@@ -38,7 +38,7 @@ public record GolemModeWheel(
 	public @Nullable WheelAdaptor<?> getAtIndex(Player player, int index, boolean main) {
 		if (!main && index != 0) {
 			if (index < 0) {
-				var entry = golem.getConfigEntry(MGLangData.LOADING.get());
+				var entry = golem.getCardConfigEntry(MGLangData.LOADING.get());
 				if (entry == null || !entry.getID().equals(player.getUUID())) return null;
 				return new GolemFakeWheel(GolemItems.CARD[entry.getColor()].asStack(), MGLangData.TAB_TOGGLE.get());
 			} else {

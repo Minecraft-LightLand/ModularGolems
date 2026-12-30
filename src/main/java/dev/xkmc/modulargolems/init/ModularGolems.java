@@ -28,7 +28,12 @@ import dev.xkmc.modulargolems.content.entity.humanoid.weapon.GolemWeaponRegistry
 import dev.xkmc.modulargolems.content.entity.mode.GolemModes;
 import dev.xkmc.modulargolems.content.item.wand.OmniWandKeyToServer;
 import dev.xkmc.modulargolems.content.menu.ghost.SetItemFilterToServer;
+import dev.xkmc.modulargolems.content.menu.ghost.SetFilterPageToServer;
+import dev.xkmc.modulargolems.content.capability.GolemOwnConfigItemUpdateToServer;
+import dev.xkmc.modulargolems.content.capability.GolemOwnConfigUpdateToServer;
+import dev.xkmc.modulargolems.content.menu.registry.OpenItemGolemConfigMenuToServer;
 import dev.xkmc.modulargolems.content.menu.registry.OpenConfigMenuToServer;
+import dev.xkmc.modulargolems.content.menu.registry.OpenGolemConfigMenuToServer;
 import dev.xkmc.modulargolems.content.menu.equipment.OpenItemEquipmentMenuToServer;
 import dev.xkmc.modulargolems.content.menu.registry.OpenEquipmentMenuToServer;
 import dev.xkmc.modulargolems.content.menu.table.GolemUpgradeMenu;
@@ -76,11 +81,16 @@ public class ModularGolems {
 
 	public static final PacketHandlerWithConfig HANDLER = new PacketHandlerWithConfig(
 			new ResourceLocation(ModularGolems.MODID, "main"), 6,
-			e -> e.create(ConfigSyncToClient.class, NetworkDirection.PLAY_TO_CLIENT),
-			e -> e.create(ConfigUpdateToServer.class, NetworkDirection.PLAY_TO_SERVER),
+			e -> e.create(ConfigSyncToClient.class, ConfigSyncToClient::fromNetwork, NetworkDirection.PLAY_TO_CLIENT),
+			e -> e.create(ConfigUpdateToServer.class, ConfigUpdateToServer::fromNetwork, NetworkDirection.PLAY_TO_SERVER),
 			e -> e.create(ConfigHeartBeatToServer.class, NetworkDirection.PLAY_TO_SERVER),
 			e -> e.create(SetItemFilterToServer.class, NetworkDirection.PLAY_TO_SERVER),
+			e -> e.create(SetFilterPageToServer.class, NetworkDirection.PLAY_TO_SERVER),
 			e -> e.create(OpenConfigMenuToServer.class, NetworkDirection.PLAY_TO_SERVER),
+			e -> e.create(OpenGolemConfigMenuToServer.class, NetworkDirection.PLAY_TO_SERVER),
+			e -> e.create(GolemOwnConfigUpdateToServer.class, GolemOwnConfigUpdateToServer::fromNetwork, NetworkDirection.PLAY_TO_SERVER),
+			e -> e.create(GolemOwnConfigItemUpdateToServer.class, GolemOwnConfigItemUpdateToServer::fromNetwork, NetworkDirection.PLAY_TO_SERVER),
+			e -> e.create(OpenItemGolemConfigMenuToServer.class, NetworkDirection.PLAY_TO_SERVER),
 			e -> e.create(OpenEquipmentMenuToServer.class, NetworkDirection.PLAY_TO_SERVER),
 			e -> e.create(OpenItemEquipmentMenuToServer.class, OpenItemEquipmentMenuToServer::fromNetwork, NetworkDirection.PLAY_TO_SERVER),
 			e -> e.create(OpenItemCurioMenuToServer.class, OpenItemCurioMenuToServer::fromNetwork, NetworkDirection.PLAY_TO_SERVER),

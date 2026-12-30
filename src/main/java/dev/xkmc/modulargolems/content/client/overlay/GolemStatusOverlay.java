@@ -83,13 +83,18 @@ public class GolemStatusOverlay implements IGuiOverlay {
 			}
 		}
 		text.add(golem.getMode().getDesc(golem));
-		var config = golem.getConfigEntry(MGLangData.LOADING.get());
+		// 配置卡一行：只看配置卡（傀儡自身配置不影响这一行的显示）
+		var config = golem.getCardConfigEntry(MGLangData.LOADING.get());
 		if (config != null) {
 			config.clientTick(player.level(), false);
 			text.add(config.getDisplayName());
 			if (config.locked) {
 				text.add(MGLangData.CONFIG_LOCK.get().withStyle(ChatFormatting.RED));
 			}
+		}
+		var own = golem.getOwnConfig();
+		if (own != null && own.ownOverrideMask != 0) {
+			text.add(MGLangData.CONFIG_INDEPENDENT.get().withStyle(ChatFormatting.GRAY));
 		}
 		if (golem.getModifiers().size() > 8) {
 			text.add(MGLangData.UPGRADE_COUNT.get(golem.getModifiers().size(), golem.getUpgrades().size()));

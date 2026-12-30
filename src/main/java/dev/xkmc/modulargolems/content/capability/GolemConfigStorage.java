@@ -45,6 +45,12 @@ public class GolemConfigStorage {
 
 	@SerialClass.SerialField
 	private final HashMap<UUID, GolemConfigEntry[]> storage = new HashMap<>();
+	/**
+	 * 傀儡自身配置：按傀儡/物品的配置 UUID 索引，与配置卡的 (UUID, 颜色) 存储分开。
+	 * 傀儡实体与傀儡物品本身只保存这个 UUID，不再把整份配置写进实体 NBT。
+	 */
+	@SerialClass.SerialField
+	private final HashMap<UUID, GolemConfigEntry> ownStorage = new HashMap<>();
 	@SerialClass.SerialField
 	private final HashMap<UUID, GolemTracker> tracker = new HashMap<>();
 
@@ -61,6 +67,25 @@ public class GolemConfigStorage {
 		return entries[color].init(id, color);
 	}
 
+	public GolemConfigEntry getOrCreateOwnConfig(UUID id, Component comp) {
+		return ownStorage.computeIfAbsent(id, k -> GolemConfigEntry.getDefault(id, 0, comp)).init(id, 0);
+	}
+
+	@Nullable
+	public GolemConfigEntry getOwnConfig(UUID id) {
+		var ans = ownStorage.get(id);
+		if (ans != null) ans.init(id, 0);
+		return ans;
+	}
+
+	public void replaceOwnConfig(GolemConfigEntry entry) {
+		ownStorage.put(entry.getID(), entry.copyFrom(ownStorage.get(entry.getID())));
+	}
+
+	public void removeOwnConfig(UUID id) {
+		ownStorage.remove(id);
+	}
+
 	public GolemTracker getTracker(UUID id) {
 		return tracker.computeIfAbsent(id, k -> new GolemTracker());
 	}
@@ -69,6 +94,18 @@ public class GolemConfigStorage {
 	public GolemConfigEntry getStorage(UUID id, int color) {
 		if (color < 0 || color > 15) return null;
 		GolemConfigEntry[] entries = storage.computeIfAbsent(id, k -> new GolemConfigEntry[16]);
+		var ans = entries[color];
+		if (ans == null) return null;
+		ans.init(id, color);
+		return ans;
+	}
+
+	/** 只查询不创建，避免心跳等探测路径在 storage 里留下空数组。 */
+	@Nullable
+	public GolemConfigEntry getStorageIfPresent(UUID id, int color) {
+		if (color < 0 || color > 15) return null;
+		GolemConfigEntry[] entries = storage.get(id);
+		if (entries == null) return null;
 		var ans = entries[color];
 		if (ans == null) return null;
 		ans.init(id, color);

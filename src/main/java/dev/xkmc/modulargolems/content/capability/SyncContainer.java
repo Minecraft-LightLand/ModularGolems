@@ -1,6 +1,6 @@
 package dev.xkmc.modulargolems.content.capability;
 
-import dev.xkmc.l2serial.network.SerialPacketBase;
+import dev.xkmc.l2serial.network.SimplePacketBase;
 import dev.xkmc.modulargolems.init.ModularGolems;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,7 +30,7 @@ public class SyncContainer {
 		return players.put(uuid, level.getGameTime()) == null;
 	}
 
-	public void sendToAllTracking(ServerLevel level, SerialPacketBase packet) {
+	public void sendToAllTracking(ServerLevel level, SimplePacketBase packet) {
 		serverUpdate(level);
 		for (var e : players.keySet()) {
 			ServerPlayer player = level.getServer().getPlayerList().getPlayer(e);

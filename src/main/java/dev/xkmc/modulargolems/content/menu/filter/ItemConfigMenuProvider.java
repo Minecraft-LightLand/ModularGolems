@@ -32,6 +32,6 @@ public record ItemConfigMenuProvider(UUID id, int color, GolemConfigEditor edito
 	@Override
 	public AbstractContainerMenu createMenu(int wid, Inventory inv, Player player) {
 		var filter = editor().getFilter();
-		return new ItemConfigMenu(GolemMiscs.CONFIG_PICKUP.get(), wid, inv, filter, filter);
+		return new ItemConfigMenu(GolemMiscs.CONFIG_PICKUP.get(), wid, inv, filter, filter, false);
 	}
 }

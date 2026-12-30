@@ -8,6 +8,9 @@ import dev.xkmc.l2serial.util.Wrappers;
 import dev.xkmc.mob_weapon_api.api.ai.ItemWrapper;
 import dev.xkmc.modulargolems.compat.maid.MaidSoundManager;
 import dev.xkmc.modulargolems.compat.maid.MaidSound;
+import dev.xkmc.modulargolems.content.capability.GolemConfigEntry;
+import dev.xkmc.modulargolems.content.capability.GolemConfigStorage;
+import dev.xkmc.modulargolems.content.capability.GolemOwnConfigEditor;
 import dev.xkmc.modulargolems.content.capability.GolemTracker;
 import dev.xkmc.modulargolems.content.config.GolemMaterial;
 import dev.xkmc.modulargolems.content.core.GolemType;
@@ -40,6 +43,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -110,6 +114,10 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	public static final EntityDataAccessor<Optional<UUID>> CONFIG_ID = GOLEM_DATA.define(SyncedData.UUID, Optional.empty(), "config_owner");
 	public static final EntityDataAccessor<Integer> CONFIG_COLOR = GOLEM_DATA.define(SyncedData.INT, 0, "config_color");
 	public static final EntityDataAccessor<Integer> PATROL_STAGE = GOLEM_DATA.define(SyncedData.INT, 0, "patrol_stage");
+	/** 自身配置在世界级存储中的 UUID；实体 NBT 只保存这个引用，不再保存整份配置。 */
+	public static final EntityDataAccessor<Optional<UUID>> OWN_CONFIG_ID = GOLEM_DATA.define(SyncedData.UUID, Optional.empty(), "own_config_id");
+	/** 是否有傀儡自身配置（同步给客户端，用于 HUD 显示「独立配置」）。 */
+	public static final EntityDataAccessor<Boolean> HAS_OWN_CONFIG = GOLEM_DATA.define(SyncedData.BOOL, false, "has_own_config");
 	public static final EntityDataAccessor<Integer> DATA_REMAINING_ANGER_TIME = GOLEM_DATA.define(SyncedData.INT, 0, null);
 	public static final EntityDataAccessor<Boolean> IS_IN_RANGE_ATTACK = GOLEM_DATA.define(SyncedData.BOOL, false, null);
 	public static final EntityDataAccessor<Boolean> BREATH_ATTACK = GOLEM_DATA.define(SyncedData.BOOL, false, null);
@@ -170,7 +178,6 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	private ItemStack bannerSlot = ItemStack.EMPTY,
 			arrowSlot = ItemStack.EMPTY,
 			arrowSlot2 = ItemStack.EMPTY;
-
 	protected final PathNavigation waterNavigation;
 	protected final GroundPathNavigation groundNavigation;
 	public final Set<MobEffect> effectImmunity = new HashSet<>();
@@ -386,11 +393,24 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	 * 只在实际换上一件新物品时播：{@code stack.isEmpty()}（卸下）与内容相同（同步回写）都跳过。
 	 * 客户端侧也收到同步，靠 {@code level().isClientSide} 挡掉，避免播两遍。
 	 */
+	private boolean suppressEquipSound = false;
+
+	/** 召唤时批量还原已装备物品会逐件触发 setItemSlot，用它把那一批装备音压掉。 */
+	public void runSuppressingEquipSound(Runnable action) {
+		boolean prev = suppressEquipSound;
+		suppressEquipSound = true;
+		try {
+			action.run();
+		} finally {
+			suppressEquipSound = prev;
+		}
+	}
+
 	@Override
 	public void setItemSlot(EquipmentSlot slot, ItemStack stack) {
 		ItemStack old = getItemBySlot(slot);
 		super.setItemSlot(slot, stack);
-		if (!level().isClientSide && !stack.isEmpty() && !ItemStack.isSameItemSameTags(old, stack))
+		if (!suppressEquipSound && !level().isClientSide && !stack.isEmpty() && !ItemStack.isSameItemSameTags(old, stack))
 			playItemEquipSound(stack, slot);
 	}
 
@@ -600,6 +620,72 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		leader = le.getUUID();
 	}
 
+	@Nullable
+	public UUID getOwnConfigId() {
+		return entityData.get(OWN_CONFIG_ID).orElse(null);
+	}
+
+	/** 只记录引用；是否真的有自身配置由存储中是否存在对应条目决定。 */
+	public void setOwnConfigId(@Nullable UUID id) {
+		entityData.set(OWN_CONFIG_ID, Optional.ofNullable(id));
+		if (level().isClientSide() && id != null) {
+			entityData.set(HAS_OWN_CONFIG, true);
+		}
+	}
+
+	@Nullable
+	public GolemConfigEntry getOwnConfig() {
+		UUID id = getOwnConfigId();
+		if (id == null) return null;
+		return GolemConfigStorage.get(level()).getOwnConfig(id);
+	}
+
+	public void setOwnConfig(@Nullable GolemConfigEntry config) {
+		if (config == null) {
+			UUID id = getOwnConfigId();
+			if (id != null) GolemConfigStorage.get(level()).removeOwnConfig(id);
+			entityData.set(HAS_OWN_CONFIG, false);
+			return;
+		}
+		UUID id = getOwnConfigId();
+		if (id == null) id = config.getID();
+		if (id == null) id = getUUID();
+		entityData.set(OWN_CONFIG_ID, Optional.of(id));
+		config.init(id, 0);
+		var storage = GolemConfigStorage.get(level());
+		var stored = storage.getOrCreateOwnConfig(id, config.getRawDisplayName());
+		GolemOwnConfigEditor.copyInto(config, stored);
+		stored.init(id, 0);
+		if (!level().isClientSide()) {
+			entityData.set(HAS_OWN_CONFIG, true);
+		}
+	}
+
+	/** 是否有自身配置（客户端也能读）。 */
+	public boolean hasOwnConfig() {
+		if (!level().isClientSide()) return getOwnConfig() != null;
+		return entityData.get(HAS_OWN_CONFIG);
+	}
+
+	/** 玩家开始追踪该实体时，把自身配置同步给该客户端（不再随实体 NBT 一起发送）。 */
+	@Override
+	public void startSeenByPlayer(ServerPlayer player) {
+		super.startSeenByPlayer(player);
+		GolemConfigEntry own = getOwnConfig();
+		if (own != null) {
+			own.sync.heartBeat((ServerLevel) level(), player.getUUID());
+			own.sendToPlayer(player, true);
+		}
+	}
+
+	public int getFormAppearance() {
+		return this.entityData.get(FORM_APPEARANCE);
+	}
+
+	public void setFormAppearance(int mode) {
+		this.entityData.set(FORM_APPEARANCE, Math.floorMod(mode, 4));
+	}
+
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
 		this.addPersistentAngerSaveData(tag);
@@ -610,14 +696,24 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
 		this.readPersistentAngerSaveData(this.level(), tag);
-		if (tag.contains("auto-serial")) {
-			Wrappers.run(() -> {
-				TagCodec.fromTag(tag.getCompound("auto-serial"), this.getClass(), this, (f) -> true);
-			});
+		CompoundTag auto = tag.contains("auto-serial") ? tag.getCompound("auto-serial") : null;
+		if (auto != null) {
+			Wrappers.run(() -> TagCodec.fromTag(auto, this.getClass(), this, (f) -> true));
 		}
 		updateAttributes(materials, Wrappers.cast(getUpgrades()), owner);
 		GOLEM_DATA.read(tag, entityData);
-
+		if (auto != null && auto.contains("ownConfig", Tag.TAG_COMPOUND)) {
+			GolemConfigEntry legacy = GolemOwnConfigEditor.readTag(auto.getCompound("ownConfig"));
+			UUID id = getOwnConfigId();
+			if (id == null) id = getUUID();
+			legacy.init(id, 0);
+			GolemConfigStorage.get(level()).replaceOwnConfig(legacy);
+			entityData.set(OWN_CONFIG_ID, Optional.of(id));
+			entityData.set(HAS_OWN_CONFIG, true);
+			if (!level().isClientSide()) {
+				auto.remove("ownConfig");
+			}
+		}
 	}
 
 	public Packet<ClientGamePacketListener> getAddEntityPacket() {

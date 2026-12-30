@@ -49,7 +49,8 @@ public interface GolemPermissionImpl extends GolemImplBase, OwnableEntity {
 
 	default boolean canModify(Player player, boolean checkLock) {
 		var self = asGolem();
-		var entry = self.getConfigEntry(null);
+		// 锁定只看配置卡：傀儡自身配置没有能打开它的外部入口，一旦锁上就再也解不开了
+		var entry = self.getCardConfigEntry(null);
 		if (checkLock && entry != null && entry.locked)
 			return false;
 		LivingEntity owner = self.getOwner();

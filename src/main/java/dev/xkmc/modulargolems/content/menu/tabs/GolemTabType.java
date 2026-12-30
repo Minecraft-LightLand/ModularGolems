@@ -32,16 +32,25 @@ public enum GolemTabType {
 	}
 
 	public void draw(GuiGraphics g, int x, int y, boolean selected, int index) {
+		draw(g, x, y, selected, index, -1, true, true);
+	}
+
+	/**
+	 * @param count    本组标签数；&lt;= 0 表示按整页 {@link #max} 处理（分页时的旧行为）
+	 * @param centered 顶部标签是否居中。居中时不用端盖（对齐不上），靠左时才需要左侧端盖
+	 * @param farEdge  标签条是否真的排到了远侧边缘（贴边才用末端端盖；没排满就不该用）
+	 */
+	public void draw(GuiGraphics g, int x, int y, boolean selected, int index, int count, boolean centered, boolean farEdge) {
 		index = index % max;
-		// the top strip is centered instead of hugging the gui edge, so its end caps would no
-		// longer line up with anything and every tab just uses the plain middle sprite
-		boolean plain = this == ABOVE;
+		// 居中的顶部条不贴 GUI 边缘，端盖对不上，所以一律用中间贴图；靠左时按实际首尾取端盖
+		boolean plain = this == ABOVE && centered;
 		int tx = this.textureX;
 		if (plain || index > 0) {
 			tx += this.width;
 		}
 
-		if (!plain && index == max - 1) {
+		boolean last = count > 0 ? index == count - 1 : index == max - 1;
+		if (!plain && farEdge && last) {
 			tx += this.width;
 		}
 
@@ -71,11 +80,15 @@ public enum GolemTabType {
 	}
 
 public int getX(int w, int h, int index, int split, int count) {
+		return getX(w, h, index, split, count, true);
+	}
+
+	public int getX(int w, int h, int index, int split, int count, boolean centered) {
 		int space = split < 0 ? 0 : w - (width + 1) * max + 1;
 		return switch (this) {
-		case ABOVE, BELOW -> center(w, count) + (width + 1) * index + (index >= split ? space : 0);
-		case LEFT -> -width + 4;
-		case RIGHT -> w - 4;
+			case ABOVE, BELOW -> (centered ? center(w, count) : 0) + (width + 1) * index + (index >= split ? space : 0);
+			case LEFT -> -width + 4;
+			case RIGHT -> w - 4;
 		};
 	}
 

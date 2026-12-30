@@ -30,9 +30,15 @@ public class ConfigHeartBeatToServer extends SerialPacketBase {
 	public void handle(NetworkEvent.Context context) {
 		ServerPlayer player = context.getSender();
 		if (player == null) return;
-		var entry = GolemConfigStorage.get(player.level()).getStorage(id, color);
-		if (entry == null) return;
-		entry.heartBeat(player.serverLevel(), player);
+		var storage = GolemConfigStorage.get(player.level());
+		var entry = storage.getStorageIfPresent(id, color);
+		if (entry != null) {
+			entry.heartBeat(player.serverLevel(), player);
+			return;
+		}
+		var own = color == 0 ? storage.getOwnConfig(id) : null;
+		if (own == null) return;
+		own.heartBeat(player.serverLevel(), player, true);
 	}
 
 }

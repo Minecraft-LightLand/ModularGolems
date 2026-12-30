@@ -64,6 +64,7 @@ public class OpenConfigMenuToServer extends SerialPacketBase {
 		var entry = GolemConfigStorage.get(player.level()).getStorage(uuid, color);
 		if (entry == null) return;
 		if (!player.getUUID().equals(uuid)) return;
+		entry.heartBeat(player.serverLevel(), player);
 		IMenuPvd pvd = type.construct(player.serverLevel(), entry);
 		NetworkHooks.openScreen(player, pvd, pvd::writeBuffer);
 	}
