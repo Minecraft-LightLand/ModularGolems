@@ -74,7 +74,7 @@ public class PickupGoal extends Goal {
 		var config = golem.getConfigEntry(null);
 		for (var item : items) {
 			if (config != null) {
-				if (!config.pickupFilter.allowPickup(item.getItem())) {
+				if (!config.pickupFilter.allowPickup(golem.level(), item.getItem())) {
 					continue;
 				}
 			}

@@ -48,6 +48,7 @@ public class CreateDispatch extends ModDispatch {
 	public CreateDispatch() {
 		super(() -> CreateClient::new);
 		CreateCompatRegistry.register();
+		CreateFilterCompat.register();
 		MinecraftForge.EVENT_BUS.register(CreateRecipeEvents.class);
 		MinecraftForge.EVENT_BUS.register(CreateDispatch.class);
 		if (ModList.get().isLoaded("jei")) {
