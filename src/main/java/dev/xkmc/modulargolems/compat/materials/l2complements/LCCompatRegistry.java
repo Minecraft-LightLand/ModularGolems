@@ -26,9 +26,10 @@ public class LCCompatRegistry {
 	public static final RegistryEntry<PotionAttackModifier> CURSE, INCARCERATE;
 	public static final RegistryEntry<CleanseModifier> CLEANSE;
 	public static final RegistryEntry<TargetBonusModifier> POSEIDITE, TOTEMIC_GOLD;
+	public static final RegistryEntry<SuperBodyModifier> SUPER_BODY;
 
 	public static final ItemEntry<SimpleUpgradeItem> FORCE_FIELD, FREEZE_UP, FLAME_UP, TELEPORT_UP, ATK_UP, SPEED_UP,
-			UPGRADE_CURSE, UPGRADE_INCARCERATE, UPGRADE_CLEANSE;
+			UPGRADE_CURSE, UPGRADE_INCARCERATE, UPGRADE_CLEANSE, UPGRADE_SUPER_BODY;
 
 	static {
 		CONDUIT = reg("conduit", () -> new ConduitModifier(StatFilterType.MASS, 4), "When in water: Reduce damage taken to %s. Every %s seconds, deal %s conduit damage to target in water/rain remotely. Boost following stats:");
@@ -48,6 +49,7 @@ public class LCCompatRegistry {
 		TOTEMIC_GOLD = reg("totemic_gold", () -> new TargetBonusModifier(e -> e.getMobType() == MobType.UNDEAD),
 				"Deal %s more damage to undead mobs");
 		CLEANSE = reg("cleanse", CleanseModifier::new, "Potion Upgrade: Cleanse", null);
+		SUPER_BODY = reg("super_body", SuperBodyModifier::new, "Super Armor", "Immune to common control effects.");
 
 		FORCE_FIELD = regModUpgrade("force_field", () -> GolemModifiers.PROJECTILE_REJECT, LCDispatch.MODID).lang("Wither Armor Upgrade").register();
 		FREEZE_UP = regModUpgrade("freezing", () -> FREEZE, LCDispatch.MODID).lang("Potion Upgrade: Freezing").register();
@@ -58,6 +60,7 @@ public class LCCompatRegistry {
 		UPGRADE_CURSE = regModUpgrade("curse", () -> CURSE, LCDispatch.MODID).lang("Potion Upgrade: Curse").register();
 		UPGRADE_INCARCERATE = regModUpgrade("incarcerate", () -> INCARCERATE, LCDispatch.MODID).lang("Potion Upgrade: Incarceration").register();
 		UPGRADE_CLEANSE = regModUpgrade("cleanse", () -> CLEANSE, LCDispatch.MODID).lang("Potion Upgrade: Cleanse").register();
+		UPGRADE_SUPER_BODY = regModUpgrade("super_body", () -> SUPER_BODY, LCDispatch.MODID).lang("Super Armor Upgrade").register();
 	}
 
 	public static void register() {
@@ -74,7 +77,8 @@ public class LCCompatRegistry {
 		MGTagGen.OPTIONAL_ITEM.add(e -> e.addTag(MGTagGen.BLUE_UPGRADES)
 				.addOptional(UPGRADE_CLEANSE.getId()));
 		MGTagGen.OPTIONAL_ITEM.add(e -> e.addTag(MGTagGen.GREEN_UPGRADES)
-				.addOptional(FORCE_FIELD.getId()));
+				.addOptional(FORCE_FIELD.getId())
+				.addOptional(UPGRADE_SUPER_BODY.getId()));
 	}
 
 }

@@ -24,6 +24,10 @@
       "id": "modulargolems:force_field",
       "required": false
     },
+    {
+      "id": "modulargolems:super_body",
+      "required": false
+    },
     "modulargolems:diamond",
     "modulargolems:netherite",
     "modulargolems:gold",

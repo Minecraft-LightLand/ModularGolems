@@ -31,6 +31,7 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.EntityMountEvent;
 import net.minecraftforge.event.entity.EntityMobGriefingEvent;
 import net.minecraftforge.event.entity.living.*;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -111,6 +112,28 @@ public class ModifierEventListeners {
 	public static void onAttacked(LivingAttackEvent event) {
 		if (event.getEntity() instanceof AbstractGolemEntity<?, ?> entity) {
 			entity.getModifiersExtended().forEach((k, v) -> k.onAttacked(entity, event, v));
+		}
+	}
+
+	/**
+	 * 霸体：免疫原版 knockback 通道产生的击退/击飞
+	 * （近战附魔、多数模组攻击的 knockback 调用都会经过这里）。
+	 */
+	@SubscribeEvent
+	public static void onKnockBack(LivingKnockBackEvent event) {
+		if (event.getEntity() instanceof AbstractGolemEntity<?, ?> golem
+				&& golem.isSuperBody()) {
+			event.setCanceled(true);
+		}
+	}
+
+	/** 霸体：免疫其他生物的抓取/叼起（灾变 boss 的投技都是把目标变成自己的乘客）。 */
+	@SubscribeEvent
+	public static void onEntityMount(EntityMountEvent event) {
+		if (!event.isMounting()) return;
+		if (event.getEntityMounting() instanceof AbstractGolemEntity<?, ?> golem
+				&& golem.blocksForcedRiding(event.getEntityBeingMounted())) {
+			event.setCanceled(true);
 		}
 	}
 

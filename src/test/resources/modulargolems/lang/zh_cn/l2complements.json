@@ -9,7 +9,8 @@
 	"force_field": "凋灵护甲升级",
 	"freezing": "药水升级：寒流",
 	"soul_flame": "药水升级：魂火",
-	"teleport": "瞬移升级"
+	"teleport": "瞬移升级",
+	"super_body": "霸体升级"
   },
   "modifier.modulargolems": {
 	"conduit": "潮涌之力",
@@ -28,6 +29,8 @@
 	"totemic_gold": "生命之触",
 	"totemic_gold.desc": "对亡灵生物造成的伤害提升%s",
 	"poseidon_riptide": "激流勇进",
-	"poseidon_riptide.desc": "当自身在水中/雨中时，可向较远目标发起冲锋，对路径上的所有目标造成伤害，冲锋期间受到的伤害降低%s。"
+	"poseidon_riptide.desc": "当自身在水中/雨中时，可向较远目标发起冲锋，对路径上的所有目标造成伤害，冲锋期间受到的伤害降低%s。",
+	"super_body": "霸体",
+	"super_body.desc": "免疫各类常见控制效果"
   }
 }

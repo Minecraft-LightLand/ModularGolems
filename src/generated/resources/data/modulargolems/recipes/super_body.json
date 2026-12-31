@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "l2complements"
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "modulargolems:empty_upgrade"
+    },
+    {
+      "type": "l2library:enchantment",
+      "enchantment": "l2complements:stable_body",
+      "min_level": 1
+    },
+    {
+      "item": "l2complements:eternium_ingot"
+    }
+  ],
+  "result": {
+    "item": "modulargolems:super_body"
+  }
+}

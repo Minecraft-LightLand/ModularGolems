@@ -23,6 +23,10 @@ public class TransientStateContainer {
 
 	private boolean meleeSwingActive;
 	private float beamProgress, prevBeamProgress;
+	/** 当前是否处于傀儡自身 tick 内（霸体据此区分内外来位移）。 */
+	boolean inOwnTick;
+	/** 当前是否处于效果 tick 内（霸体据此屏蔽效果施加的强制改速，如石笼清零）。 */
+	boolean inEffectTick;
 
 	/** 照原版 {@code TremorzillaEntity} 推演光束渐入进度：开火时 0→5，停火时 5→0，每 tick 一步。 */
 	private void tickBeamProgress(boolean active) {

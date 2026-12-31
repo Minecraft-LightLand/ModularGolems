@@ -20,6 +20,7 @@ import dev.xkmc.modulargolems.content.entity.goals.*;
 import dev.xkmc.modulargolems.content.entity.humanoid.HumanoidGolemEntity;
 import dev.xkmc.modulargolems.content.entity.impl.GolemImpls;
 import dev.xkmc.modulargolems.content.entity.impl.GolemInvManager;
+import dev.xkmc.modulargolems.content.entity.impl.GolemSuperBodyImpl;
 import dev.xkmc.modulargolems.content.entity.impl.GolemUseItemImpl;
 import dev.xkmc.modulargolems.content.entity.impl.TransientStateContainer;
 import dev.xkmc.modulargolems.content.entity.targeting.Golem3DTargetGoal;
@@ -787,6 +788,8 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 
 	@Override
 	public void tick() {
+		beginOwnTick();
+		stripActiveControlModifiers();
 		super.tick();
 		tickTransientStates();
 		if (this.inventoryTick > 0) {
@@ -813,6 +816,7 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 		tickInventory();
 		tickTracker();
 		if (!this.level().isClientSide) tickRangedAttackSound();
+		endOwnTick();
 	}
 
 	@Override
@@ -1120,6 +1124,26 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	}
 
 	@Override
+	protected void tickEffects() {
+		beginEffectTick();
+		super.tickEffects();
+		endEffectTick();
+	}
+
+	@Override
+	public boolean hasEffect(MobEffect effect) {
+		if (hidesControlEffect(effect)) return false;
+		return super.hasEffect(effect);
+	}
+
+	@Override
+	@Nullable
+	public MobEffectInstance getEffect(MobEffect effect) {
+		if (hidesControlEffect(effect)) return null;
+		return super.getEffect(effect);
+	}
+
+	@Override
 	protected boolean isEffectImmune() {
 		return hasFlag(GolemFlags.EFFECT_IMMUNE);
 	}
@@ -1128,6 +1152,17 @@ public class AbstractGolemEntity<T extends AbstractGolemEntity<T, P>, P extends 
 	public void makeStuckInBlock(BlockState state, Vec3 vec) {
 		if (hasFlag(GolemFlags.FREE_MOVE)) return;
 		super.makeStuckInBlock(state, vec);
+	}
+
+	/**
+	 * 霸体：自身 tick 之外对速度的改动一律无视，判定见 {@link GolemSuperBodyImpl}。
+	 * 灾变 boss 的击飞/挑飞/拉拽、爆炸击退、{@code push} 等最终都走这里，
+	 * 按「是否处于自身 tick」区分内外。
+	 */
+	@Override
+	public void setDeltaMovement(Vec3 vec) {
+		if (ignoresExternalMotion(vec)) return;
+		super.setDeltaMovement(vec);
 	}
 
 	@Override

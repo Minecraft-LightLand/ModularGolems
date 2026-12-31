@@ -97,6 +97,10 @@
       "required": false
     },
     {
+      "id": "modulargolems:super_body",
+      "required": false
+    },
+    {
       "id": "modulargolems:hostility_core",
       "required": false
     },

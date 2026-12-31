@@ -3,6 +3,7 @@ package dev.xkmc.modulargolems.compat.materials.l2complements;
 import com.tterrag.registrate.providers.RegistrateLangProvider;
 import com.tterrag.registrate.providers.RegistrateRecipeProvider;
 import dev.xkmc.l2complements.init.data.LCConfig;
+import dev.xkmc.l2complements.init.materials.LCMats;
 import dev.xkmc.l2complements.init.registrate.LCEnchantments;
 import dev.xkmc.l2complements.init.registrate.LCItems;
 import dev.xkmc.l2library.serial.config.ConfigDataProvider;
@@ -159,6 +160,12 @@ public class LCDispatch extends ModDispatch {
 				.define('B', GolemItems.EMPTY_UPGRADE.get())
 				.define('1', new EnchantmentIngredient(LCEnchantments.CURSE_BLADE.get(), 1))
 				.define('2', Items.HEART_OF_THE_SEA)
+				.save(ConditionalRecipeWrapper.mod(pvd, MODID));
+
+		safeUpgrade(pvd, new ShapelessRecipeBuilder(RecipeCategory.MISC, LCCompatRegistry.UPGRADE_SUPER_BODY.get(), 1)::unlockedBy, LCMats.ETERNIUM.getIngot())
+				.requires(GolemItems.EMPTY_UPGRADE.get())
+				.requires(new EnchantmentIngredient(LCEnchantments.STABLE_BODY.get(), 1))
+				.requires(LCMats.ETERNIUM.getIngot())
 				.save(ConditionalRecipeWrapper.mod(pvd, MODID));
 	}
 
